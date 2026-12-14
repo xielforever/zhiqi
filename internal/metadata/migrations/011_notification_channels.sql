@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS zhiqi.notification_channels (
-  org_id uuid NOT NULL REFERENCES zhiqi.organizations(id),
+  org_id uuid NOT NULL REFERENCES zhiqi.authorization_heads(org_id),
   id uuid NOT NULL,
   name text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 100),
   kind text NOT NULL CHECK (kind IN ('feishu','wecom','dingtalk','telegram','webhook')),
