@@ -2,7 +2,7 @@
 
 <img src="design-system/zhiqi/brand/zhiqi-seal-concept.png" width="400" alt="执契的白文方印与碑刻字标">
 
-执契（原 执契）让 AI 客户端按授权访问企业应用，对敏感操作提供审批和审计。管理员在[执契控制台](docs/console-connectors.md)登记 PostgreSQL、MySQL、Redis、Jenkins 和 Kubernetes 等应用，再按身份授予调用权限。
+执契让 AI 客户端按授权访问企业应用，对敏感操作提供审批和审计。管理员在[执契控制台](docs/console-connectors.md)登记 PostgreSQL、MySQL、Redis、Jenkins 和 Kubernetes 等应用，再按身份授予调用权限。
 
 [华为云 xyc CCE 隔离验收](deploy/helm/zhiqi/README.md)提供 Helm 发布包、Nacos 元库配置和本机 DSH Desktop 的接入流程。
 
@@ -10,7 +10,7 @@
 
 标准 MCP 客户端可通过 `/mcp` 使用 Streamable HTTP，支持 stdio 的客户端可通过 `zhiqi-connect` 接入同一个网关。DeepSeek Harness（DSH）可在内置 MCP 设置中添加该入口，按[接入说明](docs/console-connectors.md#客户端接入)发现获准应用，或复用 [Jenkins 受控构建流程](docs/jenkins-integration.md)。
 
-MCP 握手通过 `serverInfo.title` 提供展示名。已有接入可继续使用原服务标识 `serverInfo.name`、`zhiqi-*` 命令、`ZHIQI_*` 环境变量及原有工具和路径。
+MCP 握手通过 `serverInfo.title` 提供展示名，`serverInfo.name` 为 `zhiqi`；客户端使用 `zhiqi-*` 命令、`ZHIQI_*` 环境变量及现有工具和路径。
 
 ## 本机运行记录
 
@@ -135,3 +135,7 @@ RA-10 已补齐原生 HTTP 私有头 helper、有界同步 worker、可选 stdio
 ## 2026-11-26：执契 CCE 隔离验收
 
 在华为云 xyc CCE 的 `zhiqi` 命名空间以单副本 `Recreate` 发布 `zhiqi` Helm release，启动时从 Nacos 读取 `zhiqi / ZHIQI / metadata-pg.json` 的 PostgreSQL 元数据库配置，并以 `verify-ca` 连接执契专库。管理员在 `/console/` 创建、测试、启用并授权 Jenkins App；已安装的 DSH Desktop（`0.2.2-rc.5`）以独立申请人身份对同一 `connectorId` 完成订单/库存两次受控构建、独立审批、申请人恢复及 Jenkins 队列/构建回执。权限、停用、参数漂移、重复提交、Pod 替换和缩容恢复通过；回执丢失只完成部分验证。镜像 `zhiqi-d1f18f7@sha256:2a7e...3e0a4`，源码提交 `d1f18f7`。全部脱敏记录、截图和边界见[执契 CCE 隔离验收](docs/validation/zhiqi-cce-isolated-acceptance-2026-11-26.md)。生产发布仍由 [#24](https://github.com/xielforever/zhiqi/issues/24) 与 [#25](https://github.com/xielforever/zhiqi/issues/25) 批准和现场验收。
+
+## 2026-12-14：项目全量改名为 zhiqi / 执契
+
+项目已完成破坏性全量改名：Go module 为 `github.com/xielforever/zhiqi`，命令为 `zhiqi` / `zhiqi-connect` 等，环境变量为 `ZHIQI_*`，PostgreSQL schema 为 `zhiqi`，GitHub 仓库为 `xielforever/zhiqi`。tracked 文件和路径中不再保留旧技术名称；历史截图像素除外。当前 CCE 镜像 `sha256:0578bf65e5a1580b8d9f84dbf4981d31ffda82fe49d85a0e2c5064f3ed4a95c2`，Helm revision 17，网关 `3/3`、控制台 `1/1`，管理员登录、控制台 state、MCP `serverInfo.name=zhiqi` 和 `/livez`、`/console/`、`/readyz` 均通过。详见[全量改名记录](docs/validation/zhiqi-rename-2026-12-14.md)。
