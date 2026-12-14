@@ -6,7 +6,7 @@
 
 在 DSH 的内置 MCP 设置中添加执契网关的 `/mcp` 地址，并使用对应用户或项目的访问凭据。采用 stdio 的客户端使用 `zhiqi-connect` 转发到同一网关。连接后先调用 `connector.list`，再用返回的 `connectorId` 操作获准的应用实例。
 
-HTTP 握手的展示名为「执契」，stdio 握手的展示名为「执契连接器」，两者均通过 `serverInfo.title` 返回。已有客户端可继续使用原服务标识及已配置的工具前缀。
+HTTP 握手的展示名为「执契」，stdio 握手的展示名为「执契连接器」，两者均通过 `serverInfo.title` 返回；服务标识 `serverInfo.name` 为 `zhiqi`，客户端使用当前已配置的工具前缀。
 
 ## 启用管理功能
 
