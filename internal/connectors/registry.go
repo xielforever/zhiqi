@@ -70,7 +70,7 @@ func (r *Registry) Check(ctx context.Context) error {
 	}
 	var version int
 	err := r.store.Pool.QueryRow(ctx, `SELECT coalesce(max(version),0) FROM zhiqi.schema_versions`).Scan(&version)
-	if err != nil || version < 6 || version > 9 {
+	if err != nil || version < 6 || version > 11 {
 		return ErrUnavailable
 	}
 	var ready bool
