@@ -22,7 +22,7 @@
 ## 开发验证
 
 - Go 参数边界、输出 Schema、原 PG 契约测试通过。
-- 独立 PostgreSQL 容器 `mcpguard-audit-list-test-20261023` 上的 `TestReadSliceIntegration` 及 11 个子测试通过，使用 race 检查。新子测试验证不同用户、不同组织复用同一主体 ID 的隔离、每页默认上限、连续翻页、空页、身份选择器/超限/重复参数拒绝、已有连接撤权，以及超过 JavaScript 安全整数范围的真实审计事件精确游标。
+- 独立 PostgreSQL 容器 `zhiqi-audit-list-test-20261023` 上的 `TestReadSliceIntegration` 及 11 个子测试通过，使用 race 检查。新子测试验证不同用户、不同组织复用同一主体 ID 的隔离、每页默认上限、连续翻页、空页、身份选择器/超限/重复参数拒绝、已有连接撤权，以及超过 JavaScript 安全整数范围的真实审计事件精确游标。
 - metadata、oauthfixture、runtimeconfig、wireids 的 Go race 测试通过；connect 包无独立测试。
 - 既有 HTTP/stdio/PG 回归更新为两个工具目录，并增加审计翻页、超限拒绝和 stdio 审计调用，52 项检查通过。
 - 上述为开发测试，**不计为当前聊天的原生 audit.list 验收**。测试使用独立身份和数据库；没有用本机 Alice 的权限或历史记录做故障注入。
@@ -37,13 +37,13 @@
 - 新二进制 SHA256：`72a29ed847de1316c3711f606e446a1da3eb97c879e1e08047957b3856c31ae7`，容器内文件与构建产物相符。
 - 原二进制保存在 `.dev/local-service/before-audit-list-20261023T063651Z/`；数据、密钥和身份配置保留。
 - 更新前后均为 91 Actions、91 Attempts、91 Executions、207 审计事件，最大审计序号 207。
-- 更新后当前聊天直接调用原生 `mcp__mcpguard_local__pg_get_demo_item` 成功：`item_demo_1` 返回 `Alice scope A`、版本 `"1"`；Action `7a835bff-8017-4972-a7ad-f958c8ad2676`、Execution `df15eca9-7485-409c-bbeb-0a775923f50a`，观察时间 `2026-10-23T06:37:03.443275055Z`。
+- 更新后当前聊天直接调用原生 `mcp__zhiqi_local__pg_get_demo_item` 成功：`item_demo_1` 返回 `Alice scope A`、版本 `"1"`；Action `7a835bff-8017-4972-a7ad-f958c8ad2676`、Execution `df15eca9-7485-409c-bbeb-0a775923f50a`，观察时间 `2026-10-23T06:37:03.443275055Z`。
 
 ## 刷新前的原生工具目录状态
 
-部署及原 PG 复验后，当时聊天工具目录仍只有 `mcp__mcpguard_local__pg_get_demo_item`，`audit.list` 尚未成为本会话可调用的原生工具。没有通过验证脚本、独立 app-server 工具调用或云端插件替代这一验收。
+部署及原 PG 复验后，当时聊天工具目录仍只有 `mcp__zhiqi_local__pg_get_demo_item`，`audit.list` 尚未成为本会话可调用的原生工具。没有通过验证脚本、独立 app-server 工具调用或云端插件替代这一验收。
 
-当时请用户刷新本机 `mcpguard_local` 连接，或重启 Codex，并保留待验收状态。用户随后回复“已重启”；刷新后的实际原生调用结果见下文，之前状态另存为 [刷新前机器记录](local-audit-list-before-native-2026-10-23.json)。
+当时请用户刷新本机 `zhiqi_local` 连接，或重启 Codex，并保留待验收状态。用户随后回复“已重启”；刷新后的实际原生调用结果见下文，之前状态另存为 [刷新前机器记录](local-audit-list-before-native-2026-10-23.json)。
 
 官方 [app-server 文档](https://learn.chatgpt.com/docs/app-server) 提供 `config/mcpServer/reload` 来重新加载配置并排队刷新已加载聊天。本次可用工具没有该管理入口，运行中的桌面 app-server 使用 stdio；另起一个 app-server 进程不能证明当前聊天的工具目录已更新，因此未采用此方式冒充刷新成功。
 
@@ -51,9 +51,9 @@
 
 ## 重启后当前聊天原生验收
 
-2026-10-23 21:55:48（Asia/Singapore，13:55:48 UTC）完成记录。当前原生目录已包含 `mcp__mcpguard_local__audit_list` 与 `mcp__mcpguard_local__pg_get_demo_item`。
+2026-10-23 21:55:48（Asia/Singapore，13:55:48 UTC）完成记录。当前原生目录已包含 `mcp__zhiqi_local__audit_list` 与 `mcp__zhiqi_local__pg_get_demo_item`。
 
-两次均直接调用本会话的 `mcp__mcpguard_local__audit_list`，未通过脚本或云端插件执行 MCP 请求：
+两次均直接调用本会话的 `mcp__zhiqi_local__audit_list`，未通过脚本或云端插件执行 MCP 请求：
 
 | 调用参数 | 实际事件序号 | 实际事件类型 | nextAfter |
 |---|---|---|---|

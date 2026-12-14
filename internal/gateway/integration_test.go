@@ -20,9 +20,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/xielforever/MCPGuard/internal/metadata"
-	"github.com/xielforever/MCPGuard/internal/nativepg"
-	"github.com/xielforever/MCPGuard/internal/runtimeconfig"
+	"github.com/xielforever/zhiqi/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/nativepg"
+	"github.com/xielforever/zhiqi/internal/runtimeconfig"
 )
 
 type tokenTransport struct{ token string }
@@ -37,7 +37,7 @@ func (tt tokenTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 // Run via `make dev-test`. Without explicit isolated fixture credentials this
 // test skips, rather than creating databases or touching arbitrary services.
 func TestReadSliceIntegration(t *testing.T) {
-	adminDSN := os.Getenv("MCPGUARD_TEST_METADATA_ADMIN_DSN")
+	adminDSN := os.Getenv("ZHIQI_TEST_METADATA_ADMIN_DSN")
 	if adminDSN == "" {
 		t.Skip("real PostgreSQL fixture required: make dev-up && make dev-test")
 	}
@@ -58,7 +58,7 @@ func TestReadSliceIntegration(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer admin.Close(ctx)
-	badmin, e := pgx.Connect(ctx, os.Getenv("MCPGUARD_TEST_BUSINESS_ADMIN_DSN"))
+	badmin, e := pgx.Connect(ctx, os.Getenv("ZHIQI_TEST_BUSINESS_ADMIN_DSN"))
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -83,7 +83,7 @@ func TestReadSliceIntegration(t *testing.T) {
 	principals := map[string]metadata.Principal{}
 	clients := map[string]*mcp.ClientSession{}
 	for _, name := range []string{"ALICE", "BOB", "VISITOR"} {
-		token := os.Getenv("MCPGUARD_TEST_" + name + "_TOKEN")
+		token := os.Getenv("ZHIQI_TEST_" + name + "_TOKEN")
 		tokens[name] = token
 		p, e := s.VerifyToken(ctx, token)
 		if e != nil {
@@ -139,7 +139,7 @@ func TestReadSliceIntegration(t *testing.T) {
 				t.Fatal("version lost precision")
 			}
 			var cipher []byte
-			if e = admin.QueryRow(ctx, `SELECT result_ciphertext FROM mcpguard.executions WHERE id=$1`, *rr.ExecutionID).Scan(&cipher); e != nil {
+			if e = admin.QueryRow(ctx, `SELECT result_ciphertext FROM zhiqi.executions WHERE id=$1`, *rr.ExecutionID).Scan(&cipher); e != nil {
 				t.Fatal(e)
 			}
 			if bytes.Contains(cipher, []byte(want)) {
@@ -175,8 +175,8 @@ func TestReadSliceIntegration(t *testing.T) {
 	})
 	t.Run("permissions_rechecked_in_existing_session", func(t *testing.T) {
 		p := principals["BOB"]
-		defer admin.Exec(ctx, `UPDATE mcpguard.principals SET can_read=true,scope_id='scope_b' WHERE id=$1`, p.ID)
-		if _, e = admin.Exec(ctx, `UPDATE mcpguard.principals SET can_read=false WHERE id=$1`, p.ID); e != nil {
+		defer admin.Exec(ctx, `UPDATE zhiqi.principals SET can_read=true,scope_id='scope_b' WHERE id=$1`, p.ID)
+		if _, e = admin.Exec(ctx, `UPDATE zhiqi.principals SET can_read=false WHERE id=$1`, p.ID); e != nil {
 			t.Fatal(e)
 		}
 		list, e := clients["BOB"].ListTools(ctx, nil)
@@ -186,7 +186,7 @@ func TestReadSliceIntegration(t *testing.T) {
 		if rr := read(t, "BOB", "item_demo_1"); rr.Error.Code != "ACCESS_DENIED" {
 			t.Fatal(rr)
 		}
-		if _, e = admin.Exec(ctx, `UPDATE mcpguard.principals SET can_read=true,scope_id='scope_a' WHERE id=$1`, p.ID); e != nil {
+		if _, e = admin.Exec(ctx, `UPDATE zhiqi.principals SET can_read=true,scope_id='scope_a' WHERE id=$1`, p.ID); e != nil {
 			t.Fatal(e)
 		}
 		rr := read(t, "BOB", "item_demo_1")
@@ -211,7 +211,7 @@ func TestReadSliceIntegration(t *testing.T) {
 		if !errors.As(e, &pe) || pe.Code != "42501" {
 			t.Fatal("write permission not denied", e)
 		}
-		if unsafe, e := nativepg.Open(ctx, os.Getenv("MCPGUARD_TEST_BUSINESS_ADMIN_DSN")); e == nil {
+		if unsafe, e := nativepg.Open(ctx, os.Getenv("ZHIQI_TEST_BUSINESS_ADMIN_DSN")); e == nil {
 			unsafe.Close()
 			t.Fatal("native superuser accepted")
 		}
@@ -236,7 +236,7 @@ func TestReadSliceIntegration(t *testing.T) {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				_, e := s.Pool.Exec(ctx, `INSERT INTO mcpguard.executions(org_id,id,action_id,attempt_id,owner_instance,hard_deadline,dispatch_state,request_status) VALUES($1,$2,$3,$4,$5,$6,'INTENT_RECORDED','RUNNING')`, ticket.OrgID, uuid.NewString(), ticket.ActionID, ticket.AttemptID, s.Instance, ticket.Deadline)
+				_, e := s.Pool.Exec(ctx, `INSERT INTO zhiqi.executions(org_id,id,action_id,attempt_id,owner_instance,hard_deadline,dispatch_state,request_status) VALUES($1,$2,$3,$4,$5,$6,'INTENT_RECORDED','RUNNING')`, ticket.OrgID, uuid.NewString(), ticket.ActionID, ticket.AttemptID, s.Instance, ticket.Deadline)
 				errs <- e
 			}()
 		}
@@ -248,7 +248,7 @@ func TestReadSliceIntegration(t *testing.T) {
 				t.Fatal("duplicate qualification not rejected", e)
 			}
 		}
-		for _, sql := range []string{`UPDATE mcpguard.actions SET plan_hash=repeat('x',43) WHERE id=$1`, `DELETE FROM mcpguard.executions WHERE action_id=$1`, `UPDATE mcpguard.actions SET state='SUCCEEDED' WHERE id=$1`} {
+		for _, sql := range []string{`UPDATE zhiqi.actions SET plan_hash=repeat('x',43) WHERE id=$1`, `DELETE FROM zhiqi.executions WHERE action_id=$1`, `UPDATE zhiqi.actions SET state='SUCCEEDED' WHERE id=$1`} {
 			if _, e = admin.Exec(ctx, sql, ticket.ActionID); e == nil {
 				t.Fatal("database invariant not enforced", sql)
 			}
@@ -265,29 +265,29 @@ func TestReadSliceIntegration(t *testing.T) {
 		if e = s.Finish(ctx, ticket, "CANCELLED", "NOT_DISPATCHED", b); e == nil {
 			t.Fatal("terminal qualification was reused")
 		}
-		if _, e = admin.Exec(ctx, `UPDATE mcpguard.audit_events SET event_type='FAILED' WHERE action_id=$1`, ticket.ActionID); e == nil {
+		if _, e = admin.Exec(ctx, `UPDATE zhiqi.audit_events SET event_type='FAILED' WHERE action_id=$1`, ticket.ActionID); e == nil {
 			t.Fatal("audit was rewritten")
 		}
 	})
 	t.Run("audit_failure_rolls_back_qualification_before_native_access", func(t *testing.T) {
 		var before, after int
-		_ = admin.QueryRow(ctx, `SELECT count(*) FROM mcpguard.actions`).Scan(&before)
+		_ = admin.QueryRow(ctx, `SELECT count(*) FROM zhiqi.actions`).Scan(&before)
 		acquires := r.Pool.Stat().AcquireCount()
-		if _, e = admin.Exec(ctx, `REVOKE INSERT ON mcpguard.audit_events FROM mcpguard_app`); e != nil {
+		if _, e = admin.Exec(ctx, `REVOKE INSERT ON zhiqi.audit_events FROM zhiqi_app`); e != nil {
 			t.Fatal(e)
 		}
-		defer admin.Exec(ctx, `GRANT INSERT ON mcpguard.audit_events TO mcpguard_app`)
+		defer admin.Exec(ctx, `GRANT INSERT ON zhiqi.audit_events TO zhiqi_app`)
 		rr := read(t, "ALICE", "item_demo_1")
 		if rr.RequestStatus != "FAILED" || rr.Data != nil || rr.Error.Code != "METADATA_UNAVAILABLE" {
 			t.Fatal(rr)
 		}
-		_ = admin.QueryRow(ctx, `SELECT count(*) FROM mcpguard.actions`).Scan(&after)
+		_ = admin.QueryRow(ctx, `SELECT count(*) FROM zhiqi.actions`).Scan(&after)
 		if before != after || r.Pool.Stat().AcquireCount() != acquires {
 			t.Fatal("dispatch occurred without committed qualification and audit")
 		}
 	})
 	t.Run("explicit_mcp_cancel_reaches_real_blocked_query", func(t *testing.T) {
-		locker, e := pgx.Connect(ctx, os.Getenv("MCPGUARD_TEST_BUSINESS_ADMIN_DSN"))
+		locker, e := pgx.Connect(ctx, os.Getenv("ZHIQI_TEST_BUSINESS_ADMIN_DSN"))
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -309,11 +309,11 @@ func TestReadSliceIntegration(t *testing.T) {
 		}()
 		waitFor(t, 2*time.Second, func() bool {
 			var n int
-			_ = badmin.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity WHERE application_name='mcpguard-native-reader' AND wait_event_type='Lock' AND query LIKE 'SELECT item_id%'`).Scan(&n)
+			_ = badmin.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity WHERE application_name='zhiqi-native-reader' AND wait_event_type='Lock' AND query LIKE 'SELECT item_id%'`).Scan(&n)
 			return n == 1
 		})
 		var execID string
-		if e = admin.QueryRow(ctx, `SELECT e.id::text FROM mcpguard.executions e JOIN mcpguard.actions a ON (a.org_id,a.id)=(e.org_id,e.action_id) WHERE e.request_status='RUNNING' AND a.principal_id=$1`, principals["ALICE"].ID).Scan(&execID); e != nil {
+		if e = admin.QueryRow(ctx, `SELECT e.id::text FROM zhiqi.executions e JOIN zhiqi.actions a ON (a.org_id,a.id)=(e.org_id,e.action_id) WHERE e.request_status='RUNNING' AND a.principal_id=$1`, principals["ALICE"].ID).Scan(&execID); e != nil {
 			t.Fatal(e)
 		}
 		quick, qcancel := context.WithTimeout(ctx, 500*time.Millisecond)
@@ -332,7 +332,7 @@ func TestReadSliceIntegration(t *testing.T) {
 		var ciphertext []byte
 		var action string
 		waitFor(t, 4*time.Second, func() bool {
-			e = admin.QueryRow(ctx, `SELECT request_status,dispatch_state,result_ciphertext,action_id::text FROM mcpguard.executions WHERE id=$1`, execID).Scan(&status, &dispatch, &ciphertext, &action)
+			e = admin.QueryRow(ctx, `SELECT request_status,dispatch_state,result_ciphertext,action_id::text FROM zhiqi.executions WHERE id=$1`, execID).Scan(&status, &dispatch, &ciphertext, &action)
 			return e == nil && status != "RUNNING"
 		})
 		if status != "CANCELLED" || dispatch != "DISPATCHED" {
@@ -350,7 +350,7 @@ func TestReadSliceIntegration(t *testing.T) {
 		}
 		waitFor(t, 2*time.Second, func() bool {
 			var n int
-			_ = badmin.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity WHERE application_name='mcpguard-native-reader' AND (wait_event_type='Lock' OR state LIKE 'idle in transaction%')`).Scan(&n)
+			_ = badmin.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity WHERE application_name='zhiqi-native-reader' AND (wait_event_type='Lock' OR state LIKE 'idle in transaction%')`).Scan(&n)
 			return n == 0 && r.Pool.Stat().AcquiredConns() == 0
 		})
 		if e = lock.Rollback(ctx); e != nil {
@@ -423,7 +423,7 @@ func TestReadSliceIntegration(t *testing.T) {
 		// Guarantee that the upper page bound is exercised, without recording
 		// any business payload or creating executions for audit inspection.
 		alice := principals["ALICE"]
-		if _, e := admin.Exec(ctx, `INSERT INTO mcpguard.audit_events(id,org_id,principal_id,event_type) SELECT gen_random_uuid(),$1,$2,'INPUT_REJECTED' FROM generate_series(1,101)`, alice.OrgID, alice.ID); e != nil {
+		if _, e := admin.Exec(ctx, `INSERT INTO zhiqi.audit_events(id,org_id,principal_id,event_type) SELECT gen_random_uuid(),$1,$2,'INPUT_REJECTED' FROM generate_series(1,101)`, alice.OrgID, alice.ID); e != nil {
 			t.Fatal(e)
 		}
 		callAudit := func(cs *mcp.ClientSession, args any) auditMCPPage {
@@ -456,13 +456,13 @@ func TestReadSliceIntegration(t *testing.T) {
 		otherOrg, otherEvent := uuid.NewString(), uuid.NewString()
 		otherToken := uuid.NewString() + uuid.NewString()
 		otherHash := sha256.Sum256([]byte(otherToken))
-		if _, e := admin.Exec(ctx, `INSERT INTO mcpguard.authorization_heads(org_id) VALUES($1)`, otherOrg); e != nil {
+		if _, e := admin.Exec(ctx, `INSERT INTO zhiqi.authorization_heads(org_id) VALUES($1)`, otherOrg); e != nil {
 			t.Fatal(e)
 		}
-		if _, e := admin.Exec(ctx, `INSERT INTO mcpguard.principals(org_id,id,display_name,token_hash,expires_at,can_read,scope_id) VALUES($1,$2,'other-org',$3,clock_timestamp()+interval '1 hour',false,'scope_a')`, otherOrg, alice.ID, otherHash[:]); e != nil {
+		if _, e := admin.Exec(ctx, `INSERT INTO zhiqi.principals(org_id,id,display_name,token_hash,expires_at,can_read,scope_id) VALUES($1,$2,'other-org',$3,clock_timestamp()+interval '1 hour',false,'scope_a')`, otherOrg, alice.ID, otherHash[:]); e != nil {
 			t.Fatal(e)
 		}
-		if _, e := admin.Exec(ctx, `INSERT INTO mcpguard.audit_events(id,org_id,principal_id,event_type) VALUES($1,$2,$3,'INPUT_REJECTED')`, otherEvent, otherOrg, alice.ID); e != nil {
+		if _, e := admin.Exec(ctx, `INSERT INTO zhiqi.audit_events(id,org_id,principal_id,event_type) VALUES($1,$2,$3,'INPUT_REJECTED')`, otherEvent, otherOrg, alice.ID); e != nil {
 			t.Fatal(e)
 		}
 		for _, name := range []string{"ALICE", "BOB", "VISITOR"} {
@@ -478,7 +478,7 @@ func TestReadSliceIntegration(t *testing.T) {
 					t.Fatal("invalid exact audit sequence", e)
 				}
 				var owned bool
-				if e := admin.QueryRow(ctx, `SELECT org_id=$2 AND principal_id=$3 FROM mcpguard.audit_events WHERE id=$1`, event.ID, p.OrgID, p.ID).Scan(&owned); e != nil || !owned || event.ID == otherEvent || seq <= previous {
+				if e := admin.QueryRow(ctx, `SELECT org_id=$2 AND principal_id=$3 FROM zhiqi.audit_events WHERE id=$1`, event.ID, p.OrgID, p.ID).Scan(&owned); e != nil || !owned || event.ID == otherEvent || seq <= previous {
 					t.Fatal("audit ownership or ordering violated", name, e)
 				}
 				previous = seq
@@ -499,10 +499,10 @@ func TestReadSliceIntegration(t *testing.T) {
 			t.Fatal("empty page did not preserve cursor")
 		}
 		var bigSeq int64
-		if e := admin.QueryRow(ctx, `SELECT greatest(coalesce(max(seq),0)+1,9007199254740993) FROM mcpguard.audit_events`).Scan(&bigSeq); e != nil {
+		if e := admin.QueryRow(ctx, `SELECT greatest(coalesce(max(seq),0)+1,9007199254740993) FROM zhiqi.audit_events`).Scan(&bigSeq); e != nil {
 			t.Fatal(e)
 		}
-		if _, e := admin.Exec(ctx, `INSERT INTO mcpguard.audit_events(seq,id,org_id,principal_id,event_type) OVERRIDING SYSTEM VALUE VALUES($1,$2,$3,$4,'INPUT_REJECTED')`, bigSeq, uuid.NewString(), alice.OrgID, alice.ID); e != nil {
+		if _, e := admin.Exec(ctx, `INSERT INTO zhiqi.audit_events(seq,id,org_id,principal_id,event_type) OVERRIDING SYSTEM VALUE VALUES($1,$2,$3,$4,'INPUT_REJECTED')`, bigSeq, uuid.NewString(), alice.OrgID, alice.ID); e != nil {
 			t.Fatal(e)
 		}
 		exact := callAudit(clients["ALICE"], map[string]any{"after": strconv.FormatInt(bigSeq-1, 10), "limit": 1})
@@ -529,7 +529,7 @@ func TestReadSliceIntegration(t *testing.T) {
 		if len(page.Events) != 1 || page.Events[0].ID != otherEvent {
 			t.Fatal("second organization did not receive only its own audit event")
 		}
-		if _, e := admin.Exec(ctx, `UPDATE mcpguard.principals SET enabled=false WHERE org_id=$1 AND id=$2`, otherOrg, alice.ID); e != nil {
+		if _, e := admin.Exec(ctx, `UPDATE zhiqi.principals SET enabled=false WHERE org_id=$1 AND id=$2`, otherOrg, alice.ID); e != nil {
 			t.Fatal(e)
 		}
 		result, e := other.CallTool(ctx, &mcp.CallToolParams{Name: "audit.list", Arguments: map[string]any{}})
@@ -550,15 +550,15 @@ func TestReadSliceIntegration(t *testing.T) {
 			t.Fatal(e)
 		}
 		defer tx.Rollback(ctx)
-		_, e = tx.Exec(ctx, `INSERT INTO mcpguard.actions(org_id,id,principal_id,tool_name,tool_version,scope_id,auth_epoch,plan_hash,plan_ciphertext,key_version,authorization_source,state) VALUES($1,$2,$3,'pg.get_demo_item','1',$4,1,$5,$6,'local-v1','POLICY','EXECUTING')`, p.OrgID, aid, p.ID, p.ScopeID, hash, cipher)
+		_, e = tx.Exec(ctx, `INSERT INTO zhiqi.actions(org_id,id,principal_id,tool_name,tool_version,scope_id,auth_epoch,plan_hash,plan_ciphertext,key_version,authorization_source,state) VALUES($1,$2,$3,'pg.get_demo_item','1',$4,1,$5,$6,'local-v1','POLICY','EXECUTING')`, p.OrgID, aid, p.ID, p.ScopeID, hash, cipher)
 		if e != nil {
 			t.Fatal(e)
 		}
-		_, e = tx.Exec(ctx, `INSERT INTO mcpguard.attempts VALUES($1,$2,$3,'2025-11-25','RUNNING')`, p.OrgID, atid, aid)
+		_, e = tx.Exec(ctx, `INSERT INTO zhiqi.attempts VALUES($1,$2,$3,'2025-11-25','RUNNING')`, p.OrgID, atid, aid)
 		if e != nil {
 			t.Fatal(e)
 		}
-		_, e = tx.Exec(ctx, `INSERT INTO mcpguard.executions(org_id,id,action_id,attempt_id,owner_instance,hard_deadline,dispatch_state,request_status) VALUES($1,$2,$3,$4,$5,clock_timestamp()-interval '1 minute','INTENT_RECORDED','RUNNING')`, p.OrgID, eid, aid, atid, uuid.NewString())
+		_, e = tx.Exec(ctx, `INSERT INTO zhiqi.executions(org_id,id,action_id,attempt_id,owner_instance,hard_deadline,dispatch_state,request_status) VALUES($1,$2,$3,$4,$5,clock_timestamp()-interval '1 minute','INTENT_RECORDED','RUNNING')`, p.OrgID, eid, aid, atid, uuid.NewString())
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -572,7 +572,7 @@ func TestReadSliceIntegration(t *testing.T) {
 		go func() { g.RunRecovery(c); close(done) }()
 		waitFor(t, 2*time.Second, func() bool {
 			var status string
-			_ = admin.QueryRow(ctx, `SELECT request_status FROM mcpguard.executions WHERE id=$1`, eid).Scan(&status)
+			_ = admin.QueryRow(ctx, `SELECT request_status FROM zhiqi.executions WHERE id=$1`, eid).Scan(&status)
 			return status == "OUTCOME_UNKNOWN"
 		})
 		ccancel()
@@ -581,7 +581,7 @@ func TestReadSliceIntegration(t *testing.T) {
 			t.Fatal("recovery replayed a native operation")
 		}
 		var n int
-		_ = admin.QueryRow(ctx, `SELECT count(*) FROM mcpguard.executions WHERE action_id=$1`, aid).Scan(&n)
+		_ = admin.QueryRow(ctx, `SELECT count(*) FROM zhiqi.executions WHERE action_id=$1`, aid).Scan(&n)
 		if n != 1 {
 			t.Fatal("execution qualification changed")
 		}

@@ -23,9 +23,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/xielforever/MCPGuard/internal/connectors"
-	"github.com/xielforever/MCPGuard/internal/metadata"
-	"github.com/xielforever/MCPGuard/internal/uitheme"
+	"github.com/xielforever/zhiqi/internal/connectors"
+	"github.com/xielforever/zhiqi/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/uitheme"
 )
 
 // Browser credentials are independent random secrets, never the MCP bearer.
@@ -274,7 +274,7 @@ func (c *Console) login(w http.ResponseWriter, r *http.Request) {
 	}
 	c.sessions[id] = s
 	c.mu.Unlock()
-	http.SetCookie(w, &http.Cookie{Name: "mcpguard_console", Value: id, Path: "/console/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: 1800})
+	http.SetCookie(w, &http.Cookie{Name: "zhiqi_console", Value: id, Path: "/console/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: 1800})
 	jsonReply(w, map[string]any{"csrf": s.CSRF, "expiresAt": s.Expires})
 }
 func (c *Console) serveAPI(w http.ResponseWriter, r *http.Request) {
@@ -282,7 +282,7 @@ func (c *Console) serveAPI(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "host not allowed", 403)
 		return
 	}
-	cookie, e := r.Cookie("mcpguard_console")
+	cookie, e := r.Cookie("zhiqi_console")
 	if e != nil {
 		http.Error(w, "Browser login required", 401)
 		return
@@ -313,7 +313,7 @@ func (c *Console) serveAPI(w http.ResponseWriter, r *http.Request) {
 		c.mu.Lock()
 		delete(c.sessions, cookie.Value)
 		c.mu.Unlock()
-		http.SetCookie(w, &http.Cookie{Name: "mcpguard_console", Value: "", Path: "/console/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: -1})
+		http.SetCookie(w, &http.Cookie{Name: "zhiqi_console", Value: "", Path: "/console/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: -1})
 		jsonReply(w, map[string]bool{"loggedOut": true})
 		return
 	}
@@ -409,7 +409,7 @@ func (c *Console) serveAPI(w http.ResponseWriter, r *http.Request) {
 }
 func (s *Service) isAdmin(ctx context.Context, tx pgx.Tx, p metadata.Principal) bool {
 	var yes bool
-	e := tx.QueryRow(ctx, `SELECT is_admin FROM mcpguard.control_members WHERE org_id=$1 AND principal_id=$2`, p.OrgID, p.ID).Scan(&yes)
+	e := tx.QueryRow(ctx, `SELECT is_admin FROM zhiqi.control_members WHERE org_id=$1 AND principal_id=$2`, p.OrgID, p.ID).Scan(&yes)
 	return e == nil && yes
 }
 func (s *Service) canReview(ctx context.Context, tx pgx.Tx, p metadata.Principal, a action) bool {
@@ -417,7 +417,7 @@ func (s *Service) canReview(ctx context.Context, tx pgx.Tx, p metadata.Principal
 		return false
 	}
 	var yes bool
-	e := tx.QueryRow(ctx, `SELECT mcpguard.has_reviewer_grant($1,$2,$3)`, p.OrgID, p.ID, a.Resource).Scan(&yes)
+	e := tx.QueryRow(ctx, `SELECT zhiqi.has_reviewer_grant($1,$2,$3)`, p.OrgID, p.ID, a.Resource).Scan(&yes)
 	return e == nil && yes
 }
 func revisionMatches(header string, v int64) bool { return header == `"`+strconv.FormatInt(v, 10)+`"` }
@@ -429,7 +429,7 @@ func (s *Service) operation(ctx context.Context, tx pgx.Tx, p metadata.Principal
 	hash := s.Store.Vault.Hash(b)
 	var saved string
 	var raw []byte
-	e := tx.QueryRow(ctx, `SELECT payload_hash,response FROM mcpguard.control_operations WHERE org_id=$1 AND actor_id=$2 AND route=$3 AND key=$4`, p.OrgID, p.ID, route, key).Scan(&saved, &raw)
+	e := tx.QueryRow(ctx, `SELECT payload_hash,response FROM zhiqi.control_operations WHERE org_id=$1 AND actor_id=$2 AND route=$3 AND key=$4`, p.OrgID, p.ID, route, key).Scan(&saved, &raw)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return nil, hash, nil
 	}
@@ -445,7 +445,7 @@ func (s *Service) operation(ctx context.Context, tx pgx.Tx, p metadata.Principal
 }
 func (s *Service) saveOperation(ctx context.Context, tx pgx.Tx, p metadata.Principal, route, key, hash string, out map[string]any) error {
 	b, _ := json.Marshal(out)
-	_, e := tx.Exec(ctx, `INSERT INTO mcpguard.control_operations VALUES($1,$2,$3,$4,$5,$6)`, p.OrgID, p.ID, route, key, hash, b)
+	_, e := tx.Exec(ctx, `INSERT INTO zhiqi.control_operations VALUES($1,$2,$3,$4,$5,$6)`, p.OrgID, p.ID, route, key, hash, b)
 	return e
 }
 func (s *Service) Decide(ctx context.Context, p metadata.Principal, id, vote, hash, match, key string) (map[string]any, error) {
@@ -490,7 +490,7 @@ func (s *Service) Decide(ctx context.Context, p metadata.Principal, id, vote, ha
 		return nil, e
 	}
 	// A decision is data only. It never consumes an execution qualification.
-	_, e = tx.Exec(ctx, `INSERT INTO mcpguard.managed_decisions(org_id,action_id,reviewer_id,vote,plan_hash) VALUES($1,$2,$3,$4,$5)`, a.Org, a.ID, p.ID, vote, hash)
+	_, e = tx.Exec(ctx, `INSERT INTO zhiqi.managed_decisions(org_id,action_id,reviewer_id,vote,plan_hash) VALUES($1,$2,$3,$4,$5)`, a.Org, a.ID, p.ID, vote, hash)
 	if e != nil {
 		return nil, e
 	}
@@ -558,12 +558,12 @@ func (s *Service) Snapshot(ctx context.Context, p metadata.Principal) (map[strin
 	}
 	admin := s.isAdmin(ctx, tx, p)
 	var hasDBLogin bool
-	if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM mcpguard.console_logins WHERE org_id=$1 AND principal_id=$2 AND enabled)`, p.OrgID, p.ID).Scan(&hasDBLogin); e != nil {
+	if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM zhiqi.console_logins WHERE org_id=$1 AND principal_id=$2 AND enabled)`, p.OrgID, p.ID).Scan(&hasDBLogin); e != nil {
 		return nil, e
 	}
 	out := map[string]any{"principalId": p.ID, "scopeId": p.ScopeID, "admin": admin, "revision": strconv.FormatInt(revision, 10), "sso": "PENDING_PROVIDER_SELECTION", "hasDbConsoleLogin": hasDBLogin}
 	resources := []any{}
-	rows, e := tx.Query(ctx, `SELECT name,id::text,enabled FROM mcpguard.control_resources WHERE org_id=$1 ORDER BY name`, p.OrgID)
+	rows, e := tx.Query(ctx, `SELECT name,id::text,enabled FROM zhiqi.control_resources WHERE org_id=$1 ORDER BY name`, p.OrgID)
 	if e != nil {
 		return nil, e
 	}
@@ -584,7 +584,7 @@ func (s *Service) Snapshot(ctx context.Context, p metadata.Principal) (map[strin
 	}
 	out["resources"] = resources
 	actions := []any{}
-	rows, e = tx.Query(ctx, `SELECT a.id::text,a.tool_name,a.state,a.principal_id::text,a.revision,a.plan_hash,a.expires_at FROM mcpguard.managed_actions a WHERE a.org_id=$1 AND (a.principal_id=$2 OR (mcpguard.has_reviewer_grant(a.org_id,$2,a.resource_name) AND a.principal_id<>$2)) ORDER BY a.created_at DESC,a.id LIMIT 100`, p.OrgID, p.ID)
+	rows, e = tx.Query(ctx, `SELECT a.id::text,a.tool_name,a.state,a.principal_id::text,a.revision,a.plan_hash,a.expires_at FROM zhiqi.managed_actions a WHERE a.org_id=$1 AND (a.principal_id=$2 OR (zhiqi.has_reviewer_grant(a.org_id,$2,a.resource_name) AND a.principal_id<>$2)) ORDER BY a.created_at DESC,a.id LIMIT 100`, p.OrgID, p.ID)
 	if e != nil {
 		return nil, e
 	}
@@ -606,15 +606,15 @@ func (s *Service) Snapshot(ctx context.Context, p metadata.Principal) (map[strin
 	out["actions"] = actions
 	if admin {
 		for key, query := range map[string]string{
-			"groups":         `SELECT json_build_object('id',id,'name',name,'enabled',enabled) FROM mcpguard.control_groups WHERE org_id=$1 ORDER BY id LIMIT 100`,
-			"groupMembers":   `SELECT json_build_object('groupId',group_id,'principalId',principal_id) FROM mcpguard.group_members WHERE org_id=$1 ORDER BY group_id,principal_id LIMIT 100`,
-			"groupGrants":    `SELECT json_build_object('groupId',group_id,'toolName',tool_name,'allowed',allowed) FROM mcpguard.group_tool_grants WHERE org_id=$1 ORDER BY group_id,tool_name LIMIT 100`,
-			"groupReviewers": `SELECT json_build_object('groupId',group_id,'resource',resource_name,'allowed',allowed) FROM mcpguard.group_reviewer_grants WHERE org_id=$1 ORDER BY group_id,resource_name LIMIT 100`,
-			"users":          `SELECT json_build_object('id',p.id,'name',p.display_name,'enabled',p.enabled,'canRead',p.can_read,'scopeId',p.scope_id,'admin',coalesce(m.is_admin,false),'expiresAt',p.expires_at,'consoleUsername',coalesce(cl.username,''),'hasConsoleLogin',coalesce(cl.enabled,false)) FROM mcpguard.principals p LEFT JOIN mcpguard.control_members m ON (m.org_id,m.principal_id)=(p.org_id,p.id) LEFT JOIN mcpguard.console_logins cl ON (cl.org_id,cl.principal_id)=(p.org_id,p.id) WHERE p.org_id=$1 ORDER BY p.id LIMIT 100`,
-			"rules":          `SELECT json_build_object('id',id,'toolName',tool_name,'effect',effect,'pattern',pattern,'enabled',enabled) FROM mcpguard.control_rules WHERE org_id=$1 ORDER BY id LIMIT 100`,
-			"grants":         `SELECT json_build_object('principalId',principal_id,'toolName',tool_name,'allowed',allowed) FROM mcpguard.tool_grants WHERE org_id=$1 ORDER BY principal_id,tool_name LIMIT 100`,
-			"reviewers":      `SELECT json_build_object('principalId',principal_id,'resource',resource_name,'allowed',allowed) FROM mcpguard.reviewer_grants WHERE org_id=$1 ORDER BY principal_id,resource_name LIMIT 100`,
-			"notifications":  `SELECT json_build_object('actionId',action_id,'state',state,'attempts',attempts,'nextAt',next_at,'lastError',coalesce(last_error,'')) FROM mcpguard.notification_outbox WHERE org_id=$1 ORDER BY next_at DESC LIMIT 100`,
+			"groups":         `SELECT json_build_object('id',id,'name',name,'enabled',enabled) FROM zhiqi.control_groups WHERE org_id=$1 ORDER BY id LIMIT 100`,
+			"groupMembers":   `SELECT json_build_object('groupId',group_id,'principalId',principal_id) FROM zhiqi.group_members WHERE org_id=$1 ORDER BY group_id,principal_id LIMIT 100`,
+			"groupGrants":    `SELECT json_build_object('groupId',group_id,'toolName',tool_name,'allowed',allowed) FROM zhiqi.group_tool_grants WHERE org_id=$1 ORDER BY group_id,tool_name LIMIT 100`,
+			"groupReviewers": `SELECT json_build_object('groupId',group_id,'resource',resource_name,'allowed',allowed) FROM zhiqi.group_reviewer_grants WHERE org_id=$1 ORDER BY group_id,resource_name LIMIT 100`,
+			"users":          `SELECT json_build_object('id',p.id,'name',p.display_name,'enabled',p.enabled,'canRead',p.can_read,'scopeId',p.scope_id,'admin',coalesce(m.is_admin,false),'expiresAt',p.expires_at,'consoleUsername',coalesce(cl.username,''),'hasConsoleLogin',coalesce(cl.enabled,false)) FROM zhiqi.principals p LEFT JOIN zhiqi.control_members m ON (m.org_id,m.principal_id)=(p.org_id,p.id) LEFT JOIN zhiqi.console_logins cl ON (cl.org_id,cl.principal_id)=(p.org_id,p.id) WHERE p.org_id=$1 ORDER BY p.id LIMIT 100`,
+			"rules":          `SELECT json_build_object('id',id,'toolName',tool_name,'effect',effect,'pattern',pattern,'enabled',enabled) FROM zhiqi.control_rules WHERE org_id=$1 ORDER BY id LIMIT 100`,
+			"grants":         `SELECT json_build_object('principalId',principal_id,'toolName',tool_name,'allowed',allowed) FROM zhiqi.tool_grants WHERE org_id=$1 ORDER BY principal_id,tool_name LIMIT 100`,
+			"reviewers":      `SELECT json_build_object('principalId',principal_id,'resource',resource_name,'allowed',allowed) FROM zhiqi.reviewer_grants WHERE org_id=$1 ORDER BY principal_id,resource_name LIMIT 100`,
+			"notifications":  `SELECT json_build_object('actionId',action_id,'state',state,'attempts',attempts,'nextAt',next_at,'lastError',coalesce(last_error,'')) FROM zhiqi.notification_outbox WHERE org_id=$1 ORDER BY next_at DESC LIMIT 100`,
 		} {
 			rs, e := tx.Query(ctx, query, p.OrgID)
 			if e != nil {
@@ -658,14 +658,14 @@ func (s *Service) Configure(ctx context.Context, p metadata.Principal, v map[str
 	defer rollback(tx)
 	// Exclusive auth lock precedes control lock, including principal edits. This
 	// avoids lock upgrades racing ordinary shared authorization checks.
-	if _, e = tx.Exec(ctx, `SELECT mcpguard.lock_auth_epoch_exclusive($1)`, p.OrgID); e != nil {
+	if _, e = tx.Exec(ctx, `SELECT zhiqi.lock_auth_epoch_exclusive($1)`, p.OrgID); e != nil {
 		return nil, e
 	}
 	if _, e = s.current(ctx, tx, p); e != nil {
 		return nil, e
 	}
 	var rev int64
-	if e = tx.QueryRow(ctx, `SELECT revision FROM mcpguard.control_heads WHERE org_id=$1 FOR UPDATE`, p.OrgID).Scan(&rev); e != nil {
+	if e = tx.QueryRow(ctx, `SELECT revision FROM zhiqi.control_heads WHERE org_id=$1 FOR UPDATE`, p.OrgID).Scan(&rev); e != nil {
 		return nil, e
 	}
 	if !s.isAdmin(ctx, tx, p) {
@@ -701,7 +701,7 @@ func (s *Service) Configure(ctx context.Context, p metadata.Principal, v map[str
 		if !ok || name == "" || len([]rune(name)) > 100 {
 			return nil, ErrInput
 		}
-		_, e = tx.Exec(ctx, `INSERT INTO mcpguard.control_groups VALUES($1,$2,$3,$4) ON CONFLICT(org_id,id) DO UPDATE SET name=EXCLUDED.name,enabled=EXCLUDED.enabled`, p.OrgID, id, name, enabled)
+		_, e = tx.Exec(ctx, `INSERT INTO zhiqi.control_groups VALUES($1,$2,$3,$4) ON CONFLICT(org_id,id) DO UPDATE SET name=EXCLUDED.name,enabled=EXCLUDED.enabled`, p.OrgID, id, name, enabled)
 	case "groupMember", "groupGrant", "groupReviewer":
 		gid := text(v, "groupId")
 		if _, e = uuid.Parse(gid); e != nil {
@@ -716,9 +716,9 @@ func (s *Service) Configure(ctx context.Context, p metadata.Principal, v map[str
 				return nil, ErrInput
 			}
 			if allowed {
-				_, e = tx.Exec(ctx, `INSERT INTO mcpguard.group_members VALUES($1,$2,$3) ON CONFLICT DO NOTHING`, p.OrgID, gid, ident)
+				_, e = tx.Exec(ctx, `INSERT INTO zhiqi.group_members VALUES($1,$2,$3) ON CONFLICT DO NOTHING`, p.OrgID, gid, ident)
 			} else {
-				_, e = tx.Exec(ctx, `DELETE FROM mcpguard.group_members WHERE org_id=$1 AND group_id=$2 AND principal_id=$3`, p.OrgID, gid, ident)
+				_, e = tx.Exec(ctx, `DELETE FROM zhiqi.group_members WHERE org_id=$1 AND group_id=$2 AND principal_id=$3`, p.OrgID, gid, ident)
 			}
 		}
 		if kind == "groupGrant" {
@@ -729,13 +729,13 @@ func (s *Service) Configure(ctx context.Context, p metadata.Principal, v map[str
 			if !yes || tool.Name == "pg.get_demo_item" {
 				return nil, ErrInput
 			}
-			_, e = tx.Exec(ctx, `INSERT INTO mcpguard.group_tool_grants VALUES($1,$2,$3,$4) ON CONFLICT(org_id,group_id,tool_name) DO UPDATE SET allowed=EXCLUDED.allowed`, p.OrgID, gid, tool.Name, allowed)
+			_, e = tx.Exec(ctx, `INSERT INTO zhiqi.group_tool_grants VALUES($1,$2,$3,$4) ON CONFLICT(org_id,group_id,tool_name) DO UPDATE SET allowed=EXCLUDED.allowed`, p.OrgID, gid, tool.Name, allowed)
 		}
 		if kind == "groupReviewer" {
 			if !exact(v, "kind", "groupId", "resource", "allowed") {
 				return nil, ErrInput
 			}
-			_, e = tx.Exec(ctx, `INSERT INTO mcpguard.group_reviewer_grants VALUES($1,$2,$3,$4) ON CONFLICT(org_id,group_id,resource_name) DO UPDATE SET allowed=EXCLUDED.allowed`, p.OrgID, gid, text(v, "resource"), allowed)
+			_, e = tx.Exec(ctx, `INSERT INTO zhiqi.group_reviewer_grants VALUES($1,$2,$3,$4) ON CONFLICT(org_id,group_id,resource_name) DO UPDATE SET allowed=EXCLUDED.allowed`, p.OrgID, gid, text(v, "resource"), allowed)
 		}
 	case "resource":
 		if !exact(v, "kind", "resource", "enabled") {
@@ -745,7 +745,7 @@ func (s *Service) Configure(ctx context.Context, p metadata.Principal, v map[str
 		if !ok {
 			return nil, ErrInput
 		}
-		tag, err := tx.Exec(ctx, `UPDATE mcpguard.control_resources SET enabled=$3 WHERE org_id=$1 AND name=$2`, p.OrgID, text(v, "resource"), enabled)
+		tag, err := tx.Exec(ctx, `UPDATE zhiqi.control_resources SET enabled=$3 WHERE org_id=$1 AND name=$2`, p.OrgID, text(v, "resource"), enabled)
 		e = err
 		if e == nil && tag.RowsAffected() != 1 {
 			return nil, ErrInput
@@ -759,7 +759,7 @@ func (s *Service) Configure(ctx context.Context, p metadata.Principal, v map[str
 		if !ok || t.Name == "pg.get_demo_item" || !valid {
 			return nil, ErrInput
 		}
-		_, e = tx.Exec(ctx, `INSERT INTO mcpguard.tool_grants VALUES($1,$2,$3,$4) ON CONFLICT(org_id,principal_id,tool_name) DO UPDATE SET allowed=EXCLUDED.allowed`, p.OrgID, ident, t.Name, allow)
+		_, e = tx.Exec(ctx, `INSERT INTO zhiqi.tool_grants VALUES($1,$2,$3,$4) ON CONFLICT(org_id,principal_id,tool_name) DO UPDATE SET allowed=EXCLUDED.allowed`, p.OrgID, ident, t.Name, allow)
 	case "reviewer":
 		if !exact(v, "kind", "principalId", "resource", "allowed") {
 			return nil, ErrInput
@@ -768,7 +768,7 @@ func (s *Service) Configure(ctx context.Context, p metadata.Principal, v map[str
 		if !ok {
 			return nil, ErrInput
 		}
-		_, e = tx.Exec(ctx, `INSERT INTO mcpguard.reviewer_grants VALUES($1,$2,$3,$4) ON CONFLICT(org_id,principal_id,resource_name) DO UPDATE SET allowed=EXCLUDED.allowed`, p.OrgID, ident, text(v, "resource"), allow)
+		_, e = tx.Exec(ctx, `INSERT INTO zhiqi.reviewer_grants VALUES($1,$2,$3,$4) ON CONFLICT(org_id,principal_id,resource_name) DO UPDATE SET allowed=EXCLUDED.allowed`, p.OrgID, ident, text(v, "resource"), allow)
 	case "rule":
 		if !exact(v, "kind", "id", "toolName", "effect", "pattern", "enabled") {
 			return nil, ErrInput
@@ -789,7 +789,7 @@ func (s *Service) Configure(ctx context.Context, p metadata.Principal, v map[str
 		if !ok {
 			return nil, ErrInput
 		}
-		_, e = tx.Exec(ctx, `INSERT INTO mcpguard.control_rules VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(org_id,id) DO UPDATE SET tool_name=EXCLUDED.tool_name,effect=EXCLUDED.effect,pattern=EXCLUDED.pattern,enabled=EXCLUDED.enabled`, p.OrgID, id, t.Name, effect, text(v, "pattern"), enabled)
+		_, e = tx.Exec(ctx, `INSERT INTO zhiqi.control_rules VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(org_id,id) DO UPDATE SET tool_name=EXCLUDED.tool_name,effect=EXCLUDED.effect,pattern=EXCLUDED.pattern,enabled=EXCLUDED.enabled`, p.OrgID, id, t.Name, effect, text(v, "pattern"), enabled)
 	case "member":
 		if !exact(v, "kind", "principalId", "admin") {
 			return nil, ErrInput
@@ -798,7 +798,7 @@ func (s *Service) Configure(ctx context.Context, p metadata.Principal, v map[str
 		if !ok || ident == p.ID {
 			return nil, ErrDenied
 		}
-		_, e = tx.Exec(ctx, `INSERT INTO mcpguard.control_members VALUES($1,$2,$3) ON CONFLICT(org_id,principal_id) DO UPDATE SET is_admin=EXCLUDED.is_admin`, p.OrgID, ident, admin)
+		_, e = tx.Exec(ctx, `INSERT INTO zhiqi.control_members VALUES($1,$2,$3) ON CONFLICT(org_id,principal_id) DO UPDATE SET is_admin=EXCLUDED.is_admin`, p.OrgID, ident, admin)
 	case "principal":
 		if !exact(v, "kind", "principalId", "enabled", "canRead", "scopeId") {
 			return nil, ErrInput
@@ -808,13 +808,13 @@ func (s *Service) Configure(ctx context.Context, p metadata.Principal, v map[str
 		if !ok || !ok2 || !scopePattern.MatchString(text(v, "scopeId")) || ident == p.ID {
 			return nil, ErrInput
 		}
-		tag, err := tx.Exec(ctx, `UPDATE mcpguard.principals SET enabled=$3,can_read=$4,scope_id=$5 WHERE org_id=$1 AND id=$2`, p.OrgID, ident, enabled, can, text(v, "scopeId"))
+		tag, err := tx.Exec(ctx, `UPDATE zhiqi.principals SET enabled=$3,can_read=$4,scope_id=$5 WHERE org_id=$1 AND id=$2`, p.OrgID, ident, enabled, can, text(v, "scopeId"))
 		e = err
 		if e == nil && tag.RowsAffected() != 1 {
 			return nil, ErrInput
 		}
 		if e == nil {
-			_, e = tx.Exec(ctx, `UPDATE mcpguard.control_heads SET revision=revision+1 WHERE org_id=$1`, p.OrgID)
+			_, e = tx.Exec(ctx, `UPDATE zhiqi.control_heads SET revision=revision+1 WHERE org_id=$1`, p.OrgID)
 		}
 	default:
 		return nil, ErrInput
@@ -822,10 +822,10 @@ func (s *Service) Configure(ctx context.Context, p metadata.Principal, v map[str
 	if e != nil {
 		return nil, e
 	}
-	if e = tx.QueryRow(ctx, `SELECT revision FROM mcpguard.control_heads WHERE org_id=$1`, p.OrgID).Scan(&rev); e != nil {
+	if e = tx.QueryRow(ctx, `SELECT revision FROM zhiqi.control_heads WHERE org_id=$1`, p.OrgID).Scan(&rev); e != nil {
 		return nil, e
 	}
-	_, e = tx.Exec(ctx, `INSERT INTO mcpguard.managed_audit(id,org_id,principal_id,event_type) VALUES($1,$2,$3,$4)`, uuid.NewString(), p.OrgID, p.ID, "CONFIG_"+strings.ToUpper(kind))
+	_, e = tx.Exec(ctx, `INSERT INTO zhiqi.managed_audit(id,org_id,principal_id,event_type) VALUES($1,$2,$3,$4)`, uuid.NewString(), p.OrgID, p.ID, "CONFIG_"+strings.ToUpper(kind))
 	if e != nil {
 		return nil, e
 	}

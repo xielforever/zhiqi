@@ -44,10 +44,10 @@ func TestPrivateAtomicFilesAndLock(t *testing.T) {
 		t.Fatal("lock not released")
 	}
 	unlock()
-	if WriteNew(dir, ".mcpguard-incoming-crash", []byte("unpublished")) != nil || CleanupTemps(dir, 20) != nil {
+	if WriteNew(dir, ".zhiqi-incoming-crash", []byte("unpublished")) != nil || CleanupTemps(dir, 20) != nil {
 		t.Fatal("private crash cleanup")
 	}
-	if _, e := os.Lstat(filepath.Join(dir, ".mcpguard-incoming-crash")); !os.IsNotExist(e) {
+	if _, e := os.Lstat(filepath.Join(dir, ".zhiqi-incoming-crash")); !os.IsNotExist(e) {
 		t.Fatal("unpublished temp retained")
 	}
 	if WriteNew(dir, "../escape", []byte("x")) == nil {
@@ -55,7 +55,7 @@ func TestPrivateAtomicFilesAndLock(t *testing.T) {
 	}
 }
 func TestLockReleasedByProcessExit(t *testing.T) {
-	if dir := os.Getenv("MCPGUARD_TEST_LOCK_CHILD"); dir != "" {
+	if dir := os.Getenv("ZHIQI_TEST_LOCK_CHILD"); dir != "" {
 		if _, e := Lock(dir); e != nil {
 			os.Exit(12)
 		}
@@ -66,7 +66,7 @@ func TestLockReleasedByProcessExit(t *testing.T) {
 		t.Fatal("directory")
 	}
 	child := exec.Command(os.Args[0], "-test.run=^TestLockReleasedByProcessExit$")
-	child.Env = append(os.Environ(), "MCPGUARD_TEST_LOCK_CHILD="+dir)
+	child.Env = append(os.Environ(), "ZHIQI_TEST_LOCK_CHILD="+dir)
 	if child.Run() != nil {
 		t.Fatal("child could not acquire lock")
 	}

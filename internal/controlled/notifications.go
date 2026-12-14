@@ -69,7 +69,7 @@ func (n *Notifier) ConfiguredForOrg(ctx context.Context, orgID string) bool {
 		return false
 	}
 	var exists bool
-	if err := n.service.Store.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM mcpguard.notification_channels WHERE org_id=$1 AND enabled)`, orgID).Scan(&exists); err != nil {
+	if err := n.service.Store.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM zhiqi.notification_channels WHERE org_id=$1 AND enabled)`, orgID).Scan(&exists); err != nil {
 		return false
 	}
 	return exists
@@ -96,7 +96,7 @@ func (n *Notifier) loadOrgChannels(ctx context.Context, orgID string) ([]loadedC
 			},
 		})
 	}
-	rows, err := n.service.Store.Pool.Query(ctx, `SELECT id::text,name,kind,config_ciphertext FROM mcpguard.notification_channels WHERE org_id=$1 AND enabled ORDER BY created_at ASC,id ASC LIMIT 50`, orgID)
+	rows, err := n.service.Store.Pool.Query(ctx, `SELECT id::text,name,kind,config_ciphertext FROM zhiqi.notification_channels WHERE org_id=$1 AND enabled ORDER BY created_at ASC,id ASC LIMIT 50`, orgID)
 	if err != nil {
 		return out, err
 	}
@@ -182,7 +182,7 @@ func (n *Notifier) Deliver(ctx context.Context) error {
 		staticOrg = n.cfg.OrgID
 	}
 	// Mark expired/superseded or exhausted outbox rows for any org with active channels or static Telegram config.
-	_, e := n.service.Store.Pool.Exec(ctx, `UPDATE mcpguard.notification_outbox o SET state=CASE WHEN o.attempts>=5 THEN 'FAILED' ELSE 'SUPERSEDED' END FROM mcpguard.managed_actions a WHERE (a.org_id,a.id)=(o.org_id,o.action_id) AND o.state IN ('PENDING','SENDING') AND ((o.org_id::text=$1 AND $1<>'') OR EXISTS(SELECT 1 FROM mcpguard.notification_channels ch WHERE ch.org_id=o.org_id AND ch.enabled)) AND ((o.state='SENDING' AND o.lease_until<clock_timestamp() AND o.attempts>=5) OR (a.state<>'PENDING_APPROVAL' OR a.expires_at<=clock_timestamp()))`, staticOrg)
+	_, e := n.service.Store.Pool.Exec(ctx, `UPDATE zhiqi.notification_outbox o SET state=CASE WHEN o.attempts>=5 THEN 'FAILED' ELSE 'SUPERSEDED' END FROM zhiqi.managed_actions a WHERE (a.org_id,a.id)=(o.org_id,o.action_id) AND o.state IN ('PENDING','SENDING') AND ((o.org_id::text=$1 AND $1<>'') OR EXISTS(SELECT 1 FROM zhiqi.notification_channels ch WHERE ch.org_id=o.org_id AND ch.enabled)) AND ((o.state='SENDING' AND o.lease_until<clock_timestamp() AND o.attempts>=5) OR (a.state<>'PENDING_APPROVAL' OR a.expires_at<=clock_timestamp()))`, staticOrg)
 	if e != nil {
 		return e
 	}
@@ -190,7 +190,7 @@ func (n *Notifier) Deliver(ctx context.Context) error {
 	var org, id, actionID, toolName, resourceName, requesterName string
 	var attempts int
 	var expiresAt time.Time
-	e = n.service.Store.Pool.QueryRow(ctx, `WITH candidate AS (SELECT o.org_id,o.id,a.tool_name,a.resource_name,coalesce(p.display_name,'') AS requester_name,a.expires_at FROM mcpguard.notification_outbox o JOIN mcpguard.managed_actions a ON (a.org_id,a.id)=(o.org_id,o.action_id) LEFT JOIN mcpguard.principals p ON (p.org_id,p.id)=(a.org_id,a.principal_id) WHERE ((o.org_id::text=$1 AND $1<>'') OR EXISTS(SELECT 1 FROM mcpguard.notification_channels ch WHERE ch.org_id=o.org_id AND ch.enabled)) AND ((o.state='PENDING' AND o.next_at<=clock_timestamp()) OR (o.state='SENDING' AND o.lease_until<clock_timestamp())) AND o.attempts<5 AND a.state='PENDING_APPROVAL' AND a.expires_at>clock_timestamp() ORDER BY o.next_at FOR UPDATE OF o SKIP LOCKED LIMIT 1) UPDATE mcpguard.notification_outbox o SET state='SENDING',attempts=attempts+1,lease_until=clock_timestamp()+interval '15 seconds' FROM candidate c WHERE (o.org_id,o.id)=(c.org_id,c.id) RETURNING o.org_id::text,o.id::text,o.action_id::text,o.attempts,c.tool_name,c.resource_name,c.requester_name,c.expires_at`, staticOrg).Scan(&org, &id, &actionID, &attempts, &toolName, &resourceName, &requesterName, &expiresAt)
+	e = n.service.Store.Pool.QueryRow(ctx, `WITH candidate AS (SELECT o.org_id,o.id,a.tool_name,a.resource_name,coalesce(p.display_name,'') AS requester_name,a.expires_at FROM zhiqi.notification_outbox o JOIN zhiqi.managed_actions a ON (a.org_id,a.id)=(o.org_id,o.action_id) LEFT JOIN zhiqi.principals p ON (p.org_id,p.id)=(a.org_id,a.principal_id) WHERE ((o.org_id::text=$1 AND $1<>'') OR EXISTS(SELECT 1 FROM zhiqi.notification_channels ch WHERE ch.org_id=o.org_id AND ch.enabled)) AND ((o.state='PENDING' AND o.next_at<=clock_timestamp()) OR (o.state='SENDING' AND o.lease_until<clock_timestamp())) AND o.attempts<5 AND a.state='PENDING_APPROVAL' AND a.expires_at>clock_timestamp() ORDER BY o.next_at FOR UPDATE OF o SKIP LOCKED LIMIT 1) UPDATE zhiqi.notification_outbox o SET state='SENDING',attempts=attempts+1,lease_until=clock_timestamp()+interval '15 seconds' FROM candidate c WHERE (o.org_id,o.id)=(c.org_id,c.id) RETURNING o.org_id::text,o.id::text,o.action_id::text,o.attempts,c.tool_name,c.resource_name,c.requester_name,c.expires_at`, staticOrg).Scan(&org, &id, &actionID, &attempts, &toolName, &resourceName, &requesterName, &expiresAt)
 	if e != nil {
 		if errors.Is(e, pgx.ErrNoRows) {
 			return nil
@@ -215,6 +215,6 @@ func (n *Notifier) Deliver(ctx context.Context) error {
 	}
 	finish, done := context.WithTimeout(context.Background(), 2*time.Second)
 	defer done()
-	_, e = n.service.Store.Pool.Exec(finish, `UPDATE mcpguard.notification_outbox SET state=$3,next_at=clock_timestamp()+make_interval(secs=>$4),lease_until=NULL,last_error=$6 WHERE org_id=$1 AND id=$2 AND state='SENDING' AND attempts=$5`, org, id, state, 1<<attempts, attempts, errSummary)
+	_, e = n.service.Store.Pool.Exec(finish, `UPDATE zhiqi.notification_outbox SET state=$3,next_at=clock_timestamp()+make_interval(secs=>$4),lease_until=NULL,last_error=$6 WHERE org_id=$1 AND id=$2 AND state='SENDING' AND attempts=$5`, org, id, state, 1<<attempts, attempts, errSummary)
 	return e
 }

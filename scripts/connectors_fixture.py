@@ -134,7 +134,7 @@ def main():
     args = parser.parse_args()
     os.umask(0o077)
     run_id = uuid4().hex[:12]
-    scratch = Path(tempfile.mkdtemp(prefix="mcpguard-connectors-acceptance-"))
+    scratch = Path(tempfile.mkdtemp(prefix="zhiqi-connectors-acceptance-"))
     print(f"Preparing {run_id}; private fixture logs in {scratch}", flush=True)
     marker_dir = fixture.dev.ROOT / ".dev"
     marker_dir.mkdir(exist_ok=True)
@@ -151,18 +151,18 @@ def main():
         binary = fixture.build(scratch, log)
         cfg = fixture.prepare_metadata(stack, scratch, binary, run_id, log)
         if args.gateway_port:
-            cfg["MCPGUARD_LISTEN"] = f"127.0.0.1:{args.gateway_port}"
-        cfg["MCPGUARD_CONNECTOR_ALLOWED_CIDRS"] = "127.0.0.1/32"
+            cfg["ZHIQI_LISTEN"] = f"127.0.0.1:{args.gateway_port}"
+        cfg["ZHIQI_CONNECTOR_ALLOWED_CIDRS"] = "127.0.0.1/32"
         applicant, operator = fixture.dev.IDS["alice"], fixture.dev.IDS["visitor"]
-        fixture.dev.psql(cfg, "mcpguard_meta",
-                         f"INSERT INTO mcpguard.control_members VALUES ('{fixture.dev.ORG}','{operator}',true)")
-        fixture.dev.psql(cfg, "mcpguard_business", """
+        fixture.dev.psql(cfg, "zhiqi_meta",
+                         f"INSERT INTO zhiqi.control_members VALUES ('{fixture.dev.ORG}','{operator}',true)")
+        fixture.dev.psql(cfg, "zhiqi_business", """
             CREATE SCHEMA commerce;
             CREATE TABLE commerce.orders (id bigint PRIMARY KEY);
-            GRANT USAGE ON SCHEMA commerce TO mcpguard_reader;
-            GRANT SELECT ON commerce.orders TO mcpguard_reader;
+            GRANT USAGE ON SCHEMA commerce TO zhiqi_reader;
+            GRANT SELECT ON commerce.orders TO zhiqi_reader;
         """)
-        pg = urlsplit(cfg["MCPGUARD_BUSINESS_DSN"])
+        pg = urlsplit(cfg["ZHIQI_BUSINESS_DSN"])
         connections = [
             {"name": "orders-db", "type": "postgresql", "config": {"host": pg.hostname, "port": pg.port,
              "tls": False, "database": pg.path[1:], "schema": "commerce"},

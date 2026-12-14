@@ -8,8 +8,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/privatefile"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/privatefile"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -32,18 +32,18 @@ func clientFixture(t *testing.T, mode string) (*Client, string, *atomic.Int32, [
 	}
 	proof := base64.RawURLEncoding.EncodeToString(bytes.Repeat([]byte{7}, 32))
 	expiry := time.Now().Add(time.Minute).UTC().Format(time.RFC3339Nano)
-	auth := map[string]any{"schemaVersion": "0.2", "authorization": v02.DeliveryAuthorizationInfo{AuthorizationID: "84000000-0000-4000-8000-000000000001", OwnerID: "20000000-0000-4000-8000-000000000001", ExpiresAt: expiry, Audience: "mcpguard-delivery", Scope: "credential:claim"}, "deliveryToken": proof}
+	auth := map[string]any{"schemaVersion": "0.2", "authorization": v02.DeliveryAuthorizationInfo{AuthorizationID: "84000000-0000-4000-8000-000000000001", OwnerID: "20000000-0000-4000-8000-000000000001", ExpiresAt: expiry, Audience: "zhiqi-delivery", Scope: "credential:claim"}, "deliveryToken": proof}
 	encoded, _ := json.Marshal(auth)
 	path := filepath.Join(authDir, "authorization.json")
 	if privatefile.WriteNew(authDir, "authorization.json", encoded) != nil {
 		t.Fatal("private authorization setup failed")
 	}
-	env := v02.CredentialEnvelope{FormatVersion: "1", Issuer: "mcpguard.test", KeyID: "reference.v1", Nonce: base64.RawURLEncoding.EncodeToString(bytes.Repeat([]byte{1}, 12)), Ciphertext: base64.RawURLEncoding.EncodeToString([]byte("opaque encrypted bytes")), AuthenticationTag: base64.RawURLEncoding.EncodeToString(bytes.Repeat([]byte{2}, 16))}
+	env := v02.CredentialEnvelope{FormatVersion: "1", Issuer: "zhiqi.test", KeyID: "reference.v1", Nonce: base64.RawURLEncoding.EncodeToString(bytes.Repeat([]byte{1}, 12)), Ciphertext: base64.RawURLEncoding.EncodeToString([]byte("opaque encrypted bytes")), AuthenticationTag: base64.RawURLEncoding.EncodeToString(bytes.Repeat([]byte{2}, 16))}
 	blob, _ := json.Marshal(env)
 	ticket := v02.DownloadTicket{DownloadID: testDownloadID, CredentialID: "80000000-0000-4000-8000-000000000001", LeaseID: "81000000-0000-4000-8000-000000000001", OwnerID: "20000000-0000-4000-8000-000000000001", ExpiresAt: expiry, CredentialExpiresAt: expiry, State: "READY", Revision: "1", DeliveryMode: "MANUAL_OWNER", DeliveryOutcome: "NOT_STARTED"}
 	calls := &atomic.Int32{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("X-MCPGuard-Delivery-Token") != proof || r.Header.Get("Authorization") != "Bearer "+strings.Repeat("c", 32) {
+		if r.Header.Get("X-zhiqi-Delivery-Token") != proof || r.Header.Get("Authorization") != "Bearer "+strings.Repeat("c", 32) {
 			t.Error("private authorization missing")
 		}
 		if r.Method == http.MethodGet {
@@ -52,7 +52,7 @@ func clientFixture(t *testing.T, mode string) (*Client, string, *atomic.Int32, [
 			return
 		}
 		calls.Add(1)
-		name := "mcpguard-" + ticket.CredentialID + ".mgcred"
+		name := "zhiqi-" + ticket.CredentialID + ".mgcred"
 		data := append([]byte{}, blob...)
 		if mode == "redirect" {
 			w.Header().Set("Location", "http://127.0.0.1:1/private")
@@ -73,7 +73,7 @@ func clientFixture(t *testing.T, mode string) (*Client, string, *atomic.Int32, [
 		if mode == "unexpected_filename" {
 			name = "../../outside.mgcred"
 		}
-		headers := fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nCache-Control: no-store\r\nContent-Disposition: attachment; filename=\"%s\"\r\nContent-Length: %d\r\nX-MCPGuard-Package-SHA256: %s\r\n\r\n", name, len(data), digest)
+		headers := fmt.Sprintf("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nCache-Control: no-store\r\nContent-Disposition: attachment; filename=\"%s\"\r\nContent-Length: %d\r\nX-zhiqi-Package-SHA256: %s\r\n\r\n", name, len(data), digest)
 		if mode == "truncated" {
 			conn, buf, e := w.(http.Hijacker).Hijack()
 			if e != nil {
@@ -90,7 +90,7 @@ func clientFixture(t *testing.T, mode string) (*Client, string, *atomic.Int32, [
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
 		w.Header().Set("Content-Length", fmt.Sprint(len(data)))
-		w.Header().Set("X-MCPGuard-Package-SHA256", digest)
+		w.Header().Set("X-zhiqi-Package-SHA256", digest)
 		_, _ = w.Write(data)
 	}))
 	t.Cleanup(server.Close)
@@ -134,7 +134,7 @@ func TestPrivateDeliveryClient(t *testing.T) {
 	}
 	t.Run("existing_private_file_not_overwritten_or_claimed", func(t *testing.T) {
 		client, dir, calls, _ := clientFixture(t, "")
-		name := "mcpguard-80000000-0000-4000-8000-000000000001.mgcred"
+		name := "zhiqi-80000000-0000-4000-8000-000000000001.mgcred"
 		if privatefile.WriteNew(dir, name, []byte("existing")) != nil {
 			t.Fatal("setup failed")
 		}

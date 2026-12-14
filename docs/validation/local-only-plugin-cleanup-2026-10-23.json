@@ -3,17 +3,17 @@
   "observedAt": "2026-10-23T06:09:22.140187598Z",
   "pluginResults": [
     {
-      "name": "MCPGuard Local Read",
+      "name": "zhiqi Local Read",
       "status": "not_installed"
     },
     {
-      "name": "MCPGuard Local Read Restored",
+      "name": "zhiqi Local Read Restored",
       "status": "uninstalled"
     }
   ],
-  "retainedServer": "mcpguard_local",
+  "retainedServer": "zhiqi_local",
   "endpoint": "http://127.0.0.1:18080/mcp",
-  "localNativeTool": "mcp__mcpguard_local__pg_get_demo_item",
+  "localNativeTool": "mcp__zhiqi_local__pg_get_demo_item",
   "verificationArguments": {
     "itemId": "item_demo_1"
   },
@@ -31,7 +31,7 @@
       "content": [
         {
           "type": "text",
-          "text": "Uninstalled MCPGuard Local Read Restored. MCPGuard Local Read was not installed.",
+          "text": "Uninstalled zhiqi Local Read Restored. zhiqi Local Read was not installed.",
           "annotations": null,
           "meta": null
         }
@@ -39,14 +39,14 @@
       "structuredContent": {
         "results": [
           {
-            "app_id": "MCPGuard Local Read",
+            "app_id": "zhiqi Local Read",
             "status": "not_installed",
-            "reason": "仅保留本机 mcpguard_local，避免误调用旧云端插件。"
+            "reason": "仅保留本机 zhiqi_local，避免误调用旧云端插件。"
           },
           {
-            "app_id": "MCPGuard Local Read Restored",
+            "app_id": "zhiqi Local Read Restored",
             "status": "uninstalled",
-            "reason": "仅保留本机 mcpguard_local，避免误调用旧云端插件。"
+            "reason": "仅保留本机 zhiqi_local，避免误调用旧云端插件。"
           }
         ]
       },

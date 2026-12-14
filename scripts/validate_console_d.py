@@ -63,7 +63,7 @@ def main():
         for name, digest in baseline.items():
             path = ROOT / name
             same = path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() == digest
-            historical = name.startswith(('docs/validation/', 'design-system/mcpguard/proposals/', 'design-system/mcpguard/validation/'))
+            historical = name.startswith(('docs/validation/', 'design-system/zhiqi/proposals/', 'design-system/zhiqi/validation/'))
             if historical:
                 check(same, 'historical evidence unchanged: ' + name)
                 preserved.append(name)

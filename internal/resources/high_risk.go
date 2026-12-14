@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 const highRiskSchemaVersion = 14
@@ -67,11 +67,11 @@ func (s *WriteService) recordHighRiskPlan(ctx context.Context, tx pgx.Tx, p meta
 	var expires time.Time
 	err := tx.QueryRow(ctx, `
  SELECT EXISTS (
-   SELECT FROM mcpguard_ra.access_reviewers a
-   JOIN mcpguard.principals r ON r.org_id=a.org_id AND r.id=a.principal_id
+   SELECT FROM zhiqi_ra.access_reviewers a
+   JOIN zhiqi.principals r ON r.org_id=a.org_id AND r.id=a.principal_id
    WHERE a.org_id=$1 AND a.resource_id=$2 AND a.principal_id=$3 AND a.can_approve
      AND r.enabled AND r.expires_at>clock_timestamp()),
-   expires_at FROM mcpguard_ra.credential_leases WHERE org_id=$1 AND credential_id=$4`,
+   expires_at FROM zhiqi_ra.credential_leases WHERE org_id=$1 AND credential_id=$4`,
 		p.OrgID, in.ResourceID, policy.ReviewerID, in.CredentialID).Scan(&reviewer, &expires)
 	if err != nil {
 		return ErrUnavailable
@@ -79,7 +79,7 @@ func (s *WriteService) recordHighRiskPlan(ctx context.Context, tx pgx.Tx, p meta
 	if !reviewer {
 		return ErrDenied
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO mcpguard_ra.high_risk_writes(org_id,action_id,reviewer_id,channel) VALUES($1,$2,$3,$4)`,
+	if _, err := tx.Exec(ctx, `INSERT INTO zhiqi_ra.high_risk_writes(org_id,action_id,reviewer_id,channel) VALUES($1,$2,$3,$4)`,
 		p.OrgID, actionID, policy.ReviewerID, policy.Channel); err != nil {
 		return ErrUnavailable
 	}
@@ -101,9 +101,9 @@ func (s *WriteService) recordHighRiskDecision(ctx context.Context, tx pgx.Tx, p 
 	var now, leaseExpires time.Time
 	err := tx.QueryRow(ctx, `
  SELECT h.reviewer_id::text,h.channel,clock_timestamp(),l.expires_at
- FROM mcpguard_ra.high_risk_writes h JOIN mcpguard_ra.write_requests w
+ FROM zhiqi_ra.high_risk_writes h JOIN zhiqi_ra.write_requests w
   ON w.org_id=h.org_id AND w.request_id=h.action_id
- JOIN mcpguard_ra.credential_leases l ON l.org_id=w.org_id AND l.credential_id=w.credential_id
+ JOIN zhiqi_ra.credential_leases l ON l.org_id=w.org_id AND l.credential_id=w.credential_id
  WHERE h.org_id=$1 AND h.action_id=$2 FOR UPDATE OF h`, p.OrgID, actionID).Scan(&reviewer, &channel, &now, &leaseExpires)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
@@ -120,7 +120,7 @@ func (s *WriteService) recordHighRiskDecision(ctx context.Context, tx pgx.Tx, p 
 		return highRiskAudit(ctx, tx, p, actionID, "REJECTED", detail)
 	}
 	var notified bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT FROM mcpguard_ra.high_risk_notifications
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT FROM zhiqi_ra.high_risk_notifications
  WHERE org_id=$1 AND action_id=$2 AND event_kind='APPROVAL_REQUIRED' AND recipient_id=$3 AND state='ACKNOWLEDGED')`,
 		p.OrgID, actionID, reviewer).Scan(&notified); err != nil {
 		return ErrUnavailable
@@ -139,7 +139,7 @@ func (s *WriteService) recordHighRiskDecision(ctx context.Context, tx pgx.Tx, p 
 	if err != nil {
 		return ErrUnavailable
 	}
-	if _, err = tx.Exec(ctx, `UPDATE mcpguard_ra.high_risk_writes SET code_id=$3,code_digest=$4,code_ciphertext=$5,expires_at=$6
+	if _, err = tx.Exec(ctx, `UPDATE zhiqi_ra.high_risk_writes SET code_id=$3,code_digest=$4,code_ciphertext=$5,expires_at=$6
  WHERE org_id=$1 AND action_id=$2`, p.OrgID, actionID, record.ID, record.Digest, record.Ciphertext, record.ExpiresAt); err != nil {
 		return ErrUnavailable
 	}
@@ -170,7 +170,7 @@ func (s *WriteService) IsHighRisk(ctx context.Context, p metadata.Principal, id 
 		return false, nil
 	}
 	var found bool
-	if err := s.Catalog.Store.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM mcpguard_ra.high_risk_writes WHERE org_id=$1 AND action_id=$2)`, p.OrgID, id).Scan(&found); err != nil {
+	if err := s.Catalog.Store.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM zhiqi_ra.high_risk_writes WHERE org_id=$1 AND action_id=$2)`, p.OrgID, id).Scan(&found); err != nil {
 		return false, ErrUnavailable
 	}
 	return found, nil
@@ -182,9 +182,9 @@ func loadHighRiskAction(ctx context.Context, tx pgx.Tx, p metadata.Principal, id
 	err := tx.QueryRow(ctx, `
  SELECT w.subject_id::text,w.plan_hash,w.state,w.resource_id::text,w.credential_id::text,w.plan_ciphertext,
         coalesce(h.code_id::text,''),coalesce(h.code_digest,''),h.code_ciphertext,h.expires_at,clock_timestamp(),
-        EXISTS (SELECT FROM mcpguard_ra.high_risk_notifications n WHERE n.org_id=h.org_id AND n.action_id=h.action_id
+        EXISTS (SELECT FROM zhiqi_ra.high_risk_notifications n WHERE n.org_id=h.org_id AND n.action_id=h.action_id
          AND n.event_kind='APPROVED' AND n.recipient_id=w.subject_id AND n.state='ACKNOWLEDGED')
- FROM mcpguard_ra.write_requests w JOIN mcpguard_ra.high_risk_writes h ON h.org_id=w.org_id AND h.action_id=w.request_id
+ FROM zhiqi_ra.write_requests w JOIN zhiqi_ra.high_risk_writes h ON h.org_id=w.org_id AND h.action_id=w.request_id
  WHERE w.org_id=$1 AND w.request_id=$2 FOR UPDATE OF w,h`, p.OrgID, id).Scan(
 		&a.binding.SubjectID, &a.binding.PlanHash, &a.state, &a.resource, &a.credential, &a.plan,
 		&a.record.ID, &a.record.Digest, &a.record.Ciphertext, &expires, &a.now, &a.delivered)
@@ -363,7 +363,7 @@ func (s *WriteService) claimHighRiskDispatch(ctx context.Context, p metadata.Pri
 	if err != nil {
 		return deny("PLAN_OR_AUTHORIZATION_CHANGED")
 	}
-	tag, err := tx.Exec(ctx, `UPDATE mcpguard_ra.high_risk_writes SET code_digest=NULL,code_ciphertext=NULL,
+	tag, err := tx.Exec(ctx, `UPDATE zhiqi_ra.high_risk_writes SET code_digest=NULL,code_ciphertext=NULL,
  consumed_at=clock_timestamp(),dispatch_at=clock_timestamp() WHERE org_id=$1 AND action_id=$2 AND consumed_at IS NULL
  AND expires_at>clock_timestamp()`, p.OrgID, id)
 	if err != nil {
@@ -372,7 +372,7 @@ func (s *WriteService) claimHighRiskDispatch(ctx context.Context, p metadata.Pri
 	if tag.RowsAffected() != 1 {
 		return deny("CODE_EXPIRED_OR_CONSUMED")
 	}
-	if _, err = tx.Exec(ctx, `UPDATE mcpguard_ra.write_requests SET state='EXECUTING' WHERE org_id=$1 AND request_id=$2 AND state='APPROVED'`, p.OrgID, id); err != nil {
+	if _, err = tx.Exec(ctx, `UPDATE zhiqi_ra.write_requests SET state='EXECUTING' WHERE org_id=$1 AND request_id=$2 AND state='APPROVED'`, p.OrgID, id); err != nil {
 		return frozenWritePlan{}, ErrUnavailable
 	}
 	if err := highRiskAudit(ctx, tx, p, id, "CODE_CONSUMED", map[string]any{"codeId": a.record.ID}); err != nil {
@@ -423,15 +423,15 @@ func (s *WriteService) HighRiskEvidence(ctx context.Context, p metadata.Principa
  SELECT actor_id::text,event_kind,detail,created_at FROM (
    SELECT a.seq,a.actor_id,a.event_kind,
      CASE WHEN w.subject_id=$3 AND w.auth_epoch=h.auth_epoch THEN a.detail ELSE a.detail-'native' END AS detail,a.created_at
-   FROM mcpguard_ra.high_risk_audit a
-   JOIN mcpguard_ra.write_requests w ON w.org_id=a.org_id AND w.request_id=a.action_id
-   JOIN mcpguard.authorization_heads h ON h.org_id=a.org_id
+   FROM zhiqi_ra.high_risk_audit a
+   JOIN zhiqi_ra.write_requests w ON w.org_id=a.org_id AND w.request_id=a.action_id
+   JOIN zhiqi.authorization_heads h ON h.org_id=a.org_id
    WHERE a.org_id=$1 AND a.action_id=$2
    UNION ALL
    SELECT w.seq,w.subject_id,w.event_type,
      CASE WHEN w.event_type='OUTCOME_UNKNOWN' THEN '{"reason":"NATIVE_OUTCOME_UNCONFIRMED"}'::jsonb ELSE '{}'::jsonb END,w.created_at
-   FROM mcpguard_ra.write_audit w WHERE w.org_id=$1 AND w.request_id=$2 AND w.event_type IN ('CANCELLED','OUTCOME_UNKNOWN')
-   AND NOT EXISTS(SELECT FROM mcpguard_ra.high_risk_audit h WHERE h.org_id=$1 AND h.action_id=$2 AND h.event_kind=w.event_type)
+   FROM zhiqi_ra.write_audit w WHERE w.org_id=$1 AND w.request_id=$2 AND w.event_type IN ('CANCELLED','OUTCOME_UNKNOWN')
+   AND NOT EXISTS(SELECT FROM zhiqi_ra.high_risk_audit h WHERE h.org_id=$1 AND h.action_id=$2 AND h.event_kind=w.event_type)
  ) events ORDER BY seq`, p.OrgID, id, p.ID)
 	if err != nil {
 		return evidence, ErrUnavailable
@@ -455,12 +455,12 @@ func (s *WriteService) RecoverHighRisk(ctx context.Context) error {
 	}
 	_, err := s.Catalog.Store.Pool.Exec(ctx, `
  WITH stale AS (
-  UPDATE mcpguard_ra.write_requests w SET state='OUTCOME_UNKNOWN'
-  FROM mcpguard_ra.high_risk_writes h WHERE h.org_id=w.org_id AND h.action_id=w.request_id
+  UPDATE zhiqi_ra.write_requests w SET state='OUTCOME_UNKNOWN'
+  FROM zhiqi_ra.high_risk_writes h WHERE h.org_id=w.org_id AND h.action_id=w.request_id
     AND w.state='EXECUTING' AND h.dispatch_at < clock_timestamp()-interval '1 minute'
   RETURNING w.org_id,w.subject_id,w.request_id
  )
- INSERT INTO mcpguard_ra.write_audit(org_id,subject_id,request_id,event_type)
+ INSERT INTO zhiqi_ra.write_audit(org_id,subject_id,request_id,event_type)
  SELECT org_id,subject_id,request_id,'OUTCOME_UNKNOWN' FROM stale`)
 	return err
 }
@@ -470,7 +470,7 @@ func highRiskAudit(ctx context.Context, tx pgx.Tx, p metadata.Principal, id, kin
 	if err != nil {
 		return ErrUnavailable
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO mcpguard_ra.high_risk_audit(org_id,action_id,actor_id,event_kind,detail)
+	_, err = tx.Exec(ctx, `INSERT INTO zhiqi_ra.high_risk_audit(org_id,action_id,actor_id,event_kind,detail)
  VALUES($1,$2,$3,$4,$5)`, p.OrgID, id, p.ID, kind, data)
 	if err != nil {
 		return ErrUnavailable

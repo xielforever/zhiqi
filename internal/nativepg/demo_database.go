@@ -10,7 +10,7 @@ import (
 // DemoDatabasePredicate checks the actual connected database. Both namespaces
 // are reserved for protected resources and remain after a configuration rollback.
 const DemoDatabasePredicate = `NOT EXISTS (
-	SELECT 1 FROM pg_catalog.pg_namespace WHERE nspname IN ('resource_demo', 'mcpguard_provision')
+	SELECT 1 FROM pg_catalog.pg_namespace WHERE nspname IN ('resource_demo', 'zhiqi_provision')
 )`
 
 type rowQuerier interface {

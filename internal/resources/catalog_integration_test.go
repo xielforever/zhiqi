@@ -11,18 +11,18 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
-	"github.com/xielforever/MCPGuard/internal/runtimeconfig"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/runtimeconfig"
 )
 
 func TestCatalogVersioningIntegration(t *testing.T) {
-	fixture := os.Getenv("MCPGUARD_RA_CONFIG")
+	fixture := os.Getenv("ZHIQI_RA_CONFIG")
 	if fixture == "" {
 		t.Skip("fresh RA fixture required")
 	}
 	ctx := context.Background()
-	adminDSN := os.Getenv("MCPGUARD_TEST_METADATA_ADMIN_DSN")
+	adminDSN := os.Getenv("ZHIQI_TEST_METADATA_ADMIN_DSN")
 	admin, err := pgx.Connect(ctx, adminDSN)
 	if err != nil {
 		t.Fatal("isolated metadata unavailable")
@@ -37,10 +37,10 @@ func TestCatalogVersioningIntegration(t *testing.T) {
 	// IDs. Organization ownership must survive import, lookup and version changes.
 	org, owner, token := uuid.NewString(), uuid.NewString(), uuid.NewString()+uuid.NewString()
 	hash := sha256.Sum256([]byte(token))
-	if _, err = admin.Exec(ctx, "INSERT INTO mcpguard.authorization_heads(org_id) VALUES($1)", org); err != nil {
+	if _, err = admin.Exec(ctx, "INSERT INTO zhiqi.authorization_heads(org_id) VALUES($1)", org); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = admin.Exec(ctx, `INSERT INTO mcpguard.principals(org_id,id,display_name,token_hash,expires_at,scope_id) VALUES($1,$2,'catalog-test',$3,clock_timestamp()+interval '1 hour','catalog_test')`, org, owner, hash[:]); err != nil {
+	if _, err = admin.Exec(ctx, `INSERT INTO zhiqi.principals(org_id,id,display_name,token_hash,expires_at,scope_id) VALUES($1,$2,'catalog-test',$3,clock_timestamp()+interval '1 hour','catalog_test')`, org, owner, hash[:]); err != nil {
 		t.Fatal(err)
 	}
 	r, head, profile, tool := source.Resources[0], source.Heads[0], source.Profiles[0], source.Tools[0]
@@ -54,11 +54,11 @@ func TestCatalogVersioningIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	var before, after int64
-	_ = admin.QueryRow(ctx, "SELECT auth_epoch FROM mcpguard.authorization_heads WHERE org_id=$1", org).Scan(&before)
+	_ = admin.QueryRow(ctx, "SELECT auth_epoch FROM zhiqi.authorization_heads WHERE org_id=$1", org).Scan(&before)
 	if err = apply(bundle); err != nil {
 		t.Fatal("idempotent import failed")
 	}
-	_ = admin.QueryRow(ctx, "SELECT auth_epoch FROM mcpguard.authorization_heads WHERE org_id=$1", org).Scan(&after)
+	_ = admin.QueryRow(ctx, "SELECT auth_epoch FROM zhiqi.authorization_heads WHERE org_id=$1", org).Scan(&after)
 	if before != after {
 		t.Fatal("identical import changed authority")
 	}
@@ -109,7 +109,7 @@ func TestCatalogVersioningIntegration(t *testing.T) {
 		t.Fatal("alias change lost stable identity or versioned profile")
 	}
 	var oldAlias string
-	if admin.QueryRow(ctx, "SELECT definition->>'alias' FROM mcpguard_ra.resource_versions WHERE org_id=$1 AND resource_id=$2 AND version=1", org, r.ResourceID).Scan(&oldAlias) != nil || oldAlias != r.Alias {
+	if admin.QueryRow(ctx, "SELECT definition->>'alias' FROM zhiqi_ra.resource_versions WHERE org_id=$1 AND resource_id=$2 AND version=1", org, r.ResourceID).Scan(&oldAlias) != nil || oldAlias != r.Alias {
 		t.Fatal("historical resource version was lost")
 	}
 	bundle.Heads[0].Version, bundle.Heads[0].Revision = "1", "3"

@@ -7,7 +7,7 @@
     {
       "entry": "http",
       "fixture": "7882a5f859",
-      "server": "mcpguard_ra18",
+      "server": "zhiqi_ra18",
       "tool": "pg.get_item",
       "nativeReads": 1,
       "planId": "59a8ce81-abee-4083-b512-bfb221f92642",
@@ -20,7 +20,7 @@
     {
       "entry": "stdio",
       "fixture": "5dc970de49",
-      "server": "mcpguard_ra18",
+      "server": "zhiqi_ra18",
       "tool": "pg.get_item",
       "nativeReads": 1,
       "planId": "da1a9f9d-37e6-4ea8-b3a5-d717085471e0",

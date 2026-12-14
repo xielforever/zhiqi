@@ -1,15 +1,15 @@
 -- The first cleanup call commits NOLOGIN. Verify account ownership, privileges
 -- and live sessions in a subsequent transaction before returning CLEANED.
-CREATE FUNCTION mcpguard_provision.verify_account_cleanup(target uuid,account uuid,hash text,expiry timestamptz)
+CREATE FUNCTION zhiqi_provision.verify_account_cleanup(target uuid,account uuid,hash text,expiry timestamptz)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
-DECLARE prior mcpguard_provision.accounts; proof jsonb; actual oid; login boolean; sessions integer; result text;
+DECLARE prior zhiqi_provision.accounts; proof jsonb; actual oid; login boolean; sessions integer; result text;
 BEGIN
- proof := mcpguard_provision.reconcile_account(target,account,hash,expiry);
+ proof := zhiqi_provision.reconcile_account(target,account,hash,expiry);
  IF proof->>'status'='ABSENT_SEALED' THEN
   RETURN proof || jsonb_build_object('activeSessions',0);
  END IF;
  IF proof->>'status'<>'DISABLED' THEN RETURN proof; END IF;
- SELECT * INTO STRICT prior FROM mcpguard_provision.accounts WHERE account_id=account;
+ SELECT * INTO STRICT prior FROM zhiqi_provision.accounts WHERE account_id=account;
  SELECT oid,rolcanlogin INTO actual,login FROM pg_roles WHERE rolname=prior.native_identity;
  IF actual IS NOT NULL AND (actual<>prior.role_oid OR login) THEN
   RETURN proof || jsonb_build_object('status','CONFLICT');
@@ -26,4 +26,4 @@ BEGIN
  result := CASE WHEN sessions>0 THEN 'SESSIONS_REMAIN' WHEN actual IS NULL THEN 'ABSENT_SEALED' ELSE 'CLEANED' END;
  RETURN proof || jsonb_build_object('status',result,'activeSessions',sessions);
 END $$;
-REVOKE ALL ON FUNCTION mcpguard_provision.verify_account_cleanup(uuid,uuid,text,timestamptz) FROM PUBLIC;
+REVOKE ALL ON FUNCTION zhiqi_provision.verify_account_cleanup(uuid,uuid,text,timestamptz) FROM PUBLIC;

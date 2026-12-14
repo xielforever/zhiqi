@@ -1,13 +1,13 @@
 {
   "status": "DEPLOYED_NATIVE_HEALTH_VERIFICATION_PENDING",
-  "server": "mcpguard_local",
+  "server": "zhiqi_local",
   "tool": "gateway.health",
   "deployment": {
     "at": "2026-10-23T14:15:54.951948+00:00",
     "endpoint": "http://127.0.0.1:18080/mcp",
     "previousSHA256": "72a29ed847de1316c3711f606e446a1da3eb97c879e1e08047957b3856c31ae7",
     "deployedSHA256": "d7d8e7fe567844d3f17816eccc6f43c6bb675765fcb36c4b13592d9f940c9835",
-    "backupDirectory": "/mnt/c/dev/projects/MCPGuard/.dev/local-service/before-gateway-health-20261023T141546Z",
+    "backupDirectory": "/mnt/c/dev/projects/zhiqi/.dev/local-service/before-gateway-health-20261023T141546Z",
     "ledgerBefore": {
       "actions": 92,
       "attempts": 92,
@@ -37,7 +37,7 @@
   },
   "goRaceRegression": {
     "exitCode": 0,
-    "isolatedFixture": "mcpguard-gateway-health-test-20261023",
+    "isolatedFixture": "zhiqi-gateway-health-test-20261023",
     "readSliceSubtests": 12,
     "failureScenarios": [
       "business SELECT revoked",
@@ -115,8 +115,8 @@
     "userReportedConnectionRefreshed": true,
     "reason": "The running chat still exposes only audit.list and pg.get_demo_item; gateway.health is not callable in this turn.",
     "observedNativeTools": [
-      "mcp__mcpguard_local__audit_list",
-      "mcp__mcpguard_local__pg_get_demo_item"
+      "mcp__zhiqi_local__audit_list",
+      "mcp__zhiqi_local__pg_get_demo_item"
     ],
     "scriptUsedAsNativeVerification": false,
     "cloudPluginUsed": false,

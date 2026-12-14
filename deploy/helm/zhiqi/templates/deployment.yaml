@@ -45,28 +45,28 @@ spec:
               containerPort: {{ .Values.gateway.containerPort | default 18082 }}
               protocol: TCP
           env:
-            - name: MCPGUARD_LISTEN
+            - name: ZHIQI_LISTEN
               value: {{ .Values.gateway.listen | default "127.0.0.1:18082" | quote }}
-            - name: MCPGUARD_AUTH_MODE
+            - name: ZHIQI_AUTH_MODE
               value: {{ .Values.gateway.authMode | default "dev-tokens" | quote }}
-            - name: MCPGUARD_LEGACY_DEMO
+            - name: ZHIQI_LEGACY_DEMO
               value: {{ .Values.gateway.legacyDemo | default "disabled" | quote }}
-            - name: MCPGUARD_RESOURCE_CATALOG
+            - name: ZHIQI_RESOURCE_CATALOG
               value: {{ .Values.gateway.resourceCatalog | default "disabled" | quote }}
             {{- if .Values.consoleSecret }}
-            - name: MCPGUARD_CONSOLE_CONFIG
+            - name: ZHIQI_CONSOLE_CONFIG
               value: "/etc/zhiqi/console/console.json"
             {{- end }}
             {{- if .Values.connectorAllowedCIDRs }}
-            - name: MCPGUARD_CONNECTOR_ALLOWED_CIDRS
+            - name: ZHIQI_CONNECTOR_ALLOWED_CIDRS
               value: {{ .Values.connectorAllowedCIDRs | quote }}
             {{- end }}
-            - name: MCPGUARD_ENCRYPTION_KEY
+            - name: ZHIQI_ENCRYPTION_KEY
               valueFrom:
                 secretKeyRef:
                   name: {{ required "runtimeSecret is required" .Values.runtimeSecret | quote }}
                   key: encryptionKey
-            - name: MCPGUARD_PLAN_KEY
+            - name: ZHIQI_PLAN_KEY
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.runtimeSecret | quote }}
@@ -100,7 +100,7 @@ spec:
                   name: {{ .Values.nacos.authSecret | quote }}
                   key: password
             {{- else }}
-            - name: MCPGUARD_METADATA_DSN
+            - name: ZHIQI_METADATA_DSN
               valueFrom:
                 secretKeyRef:
                   name: {{ required "metadata.dsnSecret is required when metadata.source is env" .Values.metadata.dsnSecret | quote }}
@@ -125,18 +125,18 @@ spec:
           {{- end }}
           startupProbe:
             exec:
-              command: ["/usr/local/bin/mcpguard", "probe", "live"]
+              command: ["/usr/local/bin/zhiqi", "probe", "live"]
             timeoutSeconds: 4
             periodSeconds: 5
             failureThreshold: 12
           livenessProbe:
             exec:
-              command: ["/usr/local/bin/mcpguard", "probe", "live"]
+              command: ["/usr/local/bin/zhiqi", "probe", "live"]
             timeoutSeconds: 4
             periodSeconds: 10
           readinessProbe:
             exec:
-              command: ["/usr/local/bin/mcpguard", "probe", "ready"]
+              command: ["/usr/local/bin/zhiqi", "probe", "ready"]
             timeoutSeconds: 4
             periodSeconds: 5
           resources:

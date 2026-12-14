@@ -41,7 +41,7 @@
 - 停用身份后，已存在的独立客户端会话无法继续查询健康。
 - HTTP/stdio/PG 回归 56 项通过，包含三工具目录、健康调用、本人审计、业务范围、取消与重启恢复。
 
-这些测试使用 `mcpguard-gateway-health-test-20261023` 独立夹具，没有在本机 Alice 的真实连接上撤权或锁表。首轮测试发现停用身份后 SDK 会关闭被调用的客户端，影响后续共享 Visitor 测试；已改用独立会话，并复验全部通过。首次日志保存在 `.dev/gateway-health-isolated-test-2026-10-23/go-integration-first.log`，未覆盖失败记录。
+这些测试使用 `zhiqi-gateway-health-test-20261023` 独立夹具，没有在本机 Alice 的真实连接上撤权或锁表。首轮测试发现停用身份后 SDK 会关闭被调用的客户端，影响后续共享 Visitor 测试；已改用独立会话，并复验全部通过。首次日志保存在 `.dev/gateway-health-isolated-test-2026-10-23/go-integration-first.log`，未覆盖失败记录。
 
 ## 本机部署
 
@@ -54,7 +54,7 @@
 
 ## 当前聊天原生验收状态
 
-部署后模型可见的原生目录仍只有 `mcp__mcpguard_local__audit_list` 和 `mcp__mcpguard_local__pg_get_demo_item`。用户已确认“已刷新本机连接”，但本轮执行期间再次检查，`gateway.health` 的原生入口仍未出现，函数也不可调用。
+部署后模型可见的原生目录仍只有 `mcp__zhiqi_local__audit_list` 和 `mcp__zhiqi_local__pg_get_demo_item`。用户已确认“已刷新本机连接”，但本轮执行期间再次检查，`gateway.health` 的原生入口仍未出现，函数也不可调用。
 
 **尚未执行当前聊天原生 gateway.health 调用。** 上述开发测试和部署存活检查没有替代该验收，未用脚本、另起 app-server 或云端插件作为原生调用结果。
 

@@ -6,7 +6,7 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/xielforever/MCPGuard/internal/pgmigration"
+	"github.com/xielforever/zhiqi/internal/pgmigration"
 )
 
 //go:embed migrations/*.sql
@@ -22,7 +22,7 @@ var catalogSchema = func() pgmigration.Set {
 		}
 		scripts = append(scripts, string(body))
 	}
-	return pgmigration.Set{Schema: "mcpguard_ra", Scripts: scripts}
+	return pgmigration.Set{Schema: "zhiqi_ra", Scripts: scripts}
 }()
 
 func migrationBytes(version int) []byte { return []byte(catalogSchema.Scripts[version-1]) }

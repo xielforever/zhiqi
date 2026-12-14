@@ -6,7 +6,7 @@ DSH 从执契查询 Jenkins 任务及其当前参数定义，由独立审批人�
 
 启用[控制台连接器](console-connectors.md)后，在「资源 → 连接器」选择 Jenkins，填写控制器、任务文件夹和专用凭据，选择获准的调用主体。在新增表单中勾选「允许提交构建审批」，连通测试通过后启用。Jenkins 账号需要在指定文件夹内查看任务及参数、触发构建和读取队列。旧连接器配置继续可用。已有连接器与未勾选本选项的新连接器保留只读能力。
 
-开启构建审批只配置 App 能力。组织仍需有启用的 `jenkins` 受控资源，申请人仍需拥有 `jenkins.submit_build` 和该 App 的调用授权，审批人仍需具有独立的资源审批权限。App 凭据保存在网关。控制台配置的 Jenkins App 可以在没有 `MCPGUARD_JENKINS_CONFIG` 的实例上执行受控构建。
+开启构建审批只配置 App 能力。组织仍需有启用的 `jenkins` 受控资源，申请人仍需拥有 `jenkins.submit_build` 和该 App 的调用授权，审批人仍需具有独立的资源审批权限。App 凭据保存在网关。控制台配置的 Jenkins App 可以在没有 `ZHIQI_JENKINS_CONFIG` 的实例上执行受控构建。
 
 | DSH 操作 | MCP 工具和关键参数 |
 | --- | --- |
@@ -21,8 +21,8 @@ DSH 从执契查询 Jenkins 任务及其当前参数定义，由独立审批人�
 ## 启用文件配置的既有路径
 
 1. 运行元数据迁移 005，新增可配置的 `jenkins` 资源类型。迁移保留已有资源、授权和数据。现有未启用 Jenkins 的实例可继续使用元数据版本 004。
-2. 由元数据管理员在 `mcpguard.control_resources` 为目标组织登记并启用 `jenkins` 资源。给申请人授予 `jenkins.submit_build`，给独立审批人授予 `jenkins` 资源的审批权限。任务发现和队列查询也受申请人的资源授权约束。
-3. 在运行用户可读的受保护配置文件中设置 `orgId`、`controllerId`、`baseUrl`、`username`、`apiToken` 和 `folders`。用 `MCPGUARD_JENKINS_CONFIG` 指向文件，并配置现有审批控制台。Jenkins 专用账号需要查看配置范围内的文件夹和任务、触发构建以及查看队列项的权限。正式 Jenkins 使用 HTTPS，HTTP 仅允许回环地址。Jenkins API token 留在网关配置文件中。
+2. 由元数据管理员在 `zhiqi.control_resources` 为目标组织登记并启用 `jenkins` 资源。给申请人授予 `jenkins.submit_build`，给独立审批人授予 `jenkins` 资源的审批权限。任务发现和队列查询也受申请人的资源授权约束。
+3. 在运行用户可读的受保护配置文件中设置 `orgId`、`controllerId`、`baseUrl`、`username`、`apiToken` 和 `folders`。用 `ZHIQI_JENKINS_CONFIG` 指向文件，并配置现有审批控制台。Jenkins 专用账号需要查看配置范围内的文件夹和任务、触发构建以及查看队列项的权限。正式 Jenkins 使用 HTTPS，HTTP 仅允许回环地址。Jenkins API token 留在网关配置文件中。
 4. `folders` 使用 Jenkins 文件夹的完整名称，例如 `["operations/commerce"]`。显式配置 `[""]` 会从根目录查找任务。
 
 ## 文件配置的 DSH 调用

@@ -14,14 +14,14 @@
 | ChatGPT 发现与 OAuth 浏览器登录 | 实际网页创建并安装测试插件，发现 canonical resource/issuer，完成 Alice 授权，回到 ChatGPT | [真实客户端记录](chatgpt-oauth-read-2026-10-22.json) |
 | ChatGPT 实际工具调用 | 平台展示工具与精确参数，经 Allow once 执行，PG 记录成功 | 同上，含执行结果与两条关联审计 |
 | ChatGPT 可读最终答复 | **未通过**；原对话、刷新后和一次不重新调用工具的追问均显示 `This response couldn’t load` | [读取现场](chatgpt-read-ui-2026-10-22.png) |
-| 不使用插件/工具的对照 | 同样显示 `This response couldn’t load`；不能把该症状归因于 MCPGuard | [对照现场](chatgpt-no-tools-ui-2026-10-22.png) |
+| 不使用插件/工具的对照 | 同样显示 `This response couldn’t load`；不能把该症状归因于 执契 | [对照现场](chatgpt-no-tools-ui-2026-10-22.png) |
 
 测试源、工作区基线、二进制、SDK、Go、PG 镜像和 cloudflared 校验值见[来源清单](oauth-source-manifest-2026-10-22.json)。原有启动竞态修复及其证据文件保持历史内容，不重新标记为本轮证明。
 
 ## 实际客户端与连接
 
 - 客户端：已登录 Chrome 中的 ChatGPT 网页；实际 Plugins → Add custom MCP server → OAuth → User-Defined OAuth Client → Create as a plugin。
-- 插件：[MCPGuard Local Read](https://chatgpt.com/plugins/plugin_asdk_app_6ada2c1ed9e48191af1e36dd6e0c45e8)。这是当前账号的个人测试插件；未检查或宣称具体订阅、企业 workspace 发布、管理员资格。
+- 插件：[执契 Local Read](https://chatgpt.com/plugins/plugin_asdk_app_6ada2c1ed9e48191af1e36dd6e0c45e8)。这是当前账号的个人测试插件；未检查或宣称具体订阅、企业 workspace 发布、管理员资格。
 - HTTPS resource：`https://maiden-assuming-arrived-admitted.trycloudflare.com/mcp`；issuer 为同一 origin。
 - 认证：预注册 confidential client，ChatGPT 实际选择 `client_secret_basic`，PKCE S256，scope `mcp:read`。
 - 回调：实际 UI 显示 `https://chatgpt.com/connector_platform_oauth_redirect`，与精确白名单一致。服务端广告并返回 `iss`，浏览器完成登录及回调后插件的 Continue connecting 提示消失，工具连接进入可用状态。
@@ -63,14 +63,14 @@ PG 持久结果和审计显示：
 
 ## 当前运行与恢复入口
 
-原 `mcpguard-local-gateway` 继续监听 `127.0.0.1:18080`；新 `mcpguard-oauth-gateway` 监听 `127.0.0.1:18081`，独立 `mcpguard-oauth-postgres` 在回环映射 32772。`mcpguard-oauth-https-v2` 仅将 HTTPS 转发到新网关，没有挂载 Docker socket、数据库秘密文件或整个仓库。新网关只挂载二进制与含摘要的 OAuth 配置，环境变量仅含运行角色 DSN 和本地加密密钥。
+原 `zhiqi-local-gateway` 继续监听 `127.0.0.1:18080`；新 `zhiqi-oauth-gateway` 监听 `127.0.0.1:18081`，独立 `zhiqi-oauth-postgres` 在回环映射 32772。`zhiqi-oauth-https-v2` 仅将 HTTPS 转发到新网关，没有挂载 Docker socket、数据库秘密文件或整个仓库。新网关只挂载二进制与含摘要的 OAuth 配置，环境变量仅含运行角色 DSN 和本地加密密钥。
 
 最后检查：旧本地 `/healthz`、新网关回环 `/healthz` 和 WSL curl 访问公网 HTTPS `/healthz` 均返回 up。Windows PowerShell 的一次公网 HTTPS 探测出现传输 EOF，随后独立 WSL 探测成功；临时入口不据此保证长期或所有客户端的网络稳定性，也未将该 EOF 直接认定为 ChatGPT 答复错误的原因。
 
 临时入口与 OAuth 网关在本次交付时保留运行，便于恢复客户端验证。关闭入口、撤销内存授权而保留证据和数据库：
 
 ```powershell
-wsl -d Ubuntu-24.04 -- docker stop mcpguard-oauth-https-v2 mcpguard-oauth-gateway
+wsl -d Ubuntu-24.04 -- docker stop zhiqi-oauth-https-v2 zhiqi-oauth-gateway
 ```
 
 重新启动同一隧道容器可能分配新域名；按[运行说明](../oauth-local-chatgpt.md)重新 configure、重启网关并更新 ChatGPT 连接。网关重启撤销全部内存授权，需重新登录。秘密保存在忽略提交且受 NTFS ACL 保护的 `.dev/oauth`，没有写入验收 JSON、截图或 Git。

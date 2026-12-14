@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 type fixture struct {

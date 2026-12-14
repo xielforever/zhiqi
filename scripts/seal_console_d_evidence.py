@@ -8,7 +8,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 PRIVATE = ROOT / '.dev/console-d-ui-2026-10-29'
-DEST = ROOT / 'design-system/mcpguard/validation/2026-10-29-console-d'
+DEST = ROOT / 'design-system/zhiqi/validation/2026-10-29-console-d'
 
 
 def load(path):
@@ -52,9 +52,9 @@ def main():
     files = [
         'internal/controlled/console.go', 'internal/controlled/console.html', 'internal/controlled/console.js', 'internal/controlled/console.css',
         'internal/controlled/console_assets_test.go', 'internal/uitheme/assets.go', 'internal/uitheme/components.css', 'internal/uitheme/components.js',
-        'internal/uitheme/tokens.generated.css', 'internal/uitheme/state-labels.generated.js', 'design-system/mcpguard/tokens.json',
-        'design-system/mcpguard/state-labels.json', 'scripts/generate_ui_theme.py', 'scripts/validate_console_d.py', 'scripts/console_d_fixture.py',
-        'scripts/seal_console_d_evidence.py', 'tests/console_d_ui.cjs', 'tests/console_d_desktop.cjs', 'design-system/mcpguard/implementation-console-d.md'
+        'internal/uitheme/tokens.generated.css', 'internal/uitheme/state-labels.generated.js', 'design-system/zhiqi/tokens.json',
+        'design-system/zhiqi/state-labels.json', 'scripts/generate_ui_theme.py', 'scripts/validate_console_d.py', 'scripts/console_d_fixture.py',
+        'scripts/seal_console_d_evidence.py', 'tests/console_d_ui.cjs', 'tests/console_d_desktop.cjs', 'design-system/zhiqi/implementation-console-d.md'
     ]
     manifest = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in files}
     head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()

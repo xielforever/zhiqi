@@ -14,8 +14,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 type CredentialService struct {
@@ -58,13 +58,13 @@ type credentialRow struct {
 }
 
 func credentialAudit(ctx context.Context, tx pgx.Tx, p metadata.Principal, cid, event string) error {
-	_, e := tx.Exec(ctx, "INSERT INTO mcpguard_ra.credential_audit(org_id,subject_id,credential_id,reservation_id,event_type) VALUES($1,$2,$3,$3,$4)", p.OrgID, p.ID, cid, event)
+	_, e := tx.Exec(ctx, "INSERT INTO zhiqi_ra.credential_audit(org_id,subject_id,credential_id,reservation_id,event_type) VALUES($1,$2,$3,$3,$4)", p.OrgID, p.ID, cid, event)
 	return e
 }
 func (s *CredentialService) issuer(ctx context.Context, tx pgx.Tx, org string) (v02.CredentialIssuer, error) {
 	var i v02.CredentialIssuer
 	var raw []byte
-	e := tx.QueryRow(ctx, "SELECT definition FROM mcpguard_ra.credential_issuers WHERE org_id=$1", org).Scan(&raw)
+	e := tx.QueryRow(ctx, "SELECT definition FROM zhiqi_ra.credential_issuers WHERE org_id=$1", org).Scan(&raw)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return i, ErrDenied
 	}
@@ -80,7 +80,7 @@ func (s *CredentialService) issuer(ctx context.Context, tx pgx.Tx, org string) (
 // profileOperation reports the single operation a granted profile allows.
 func (s *CredentialService) profileOperation(ctx context.Context, tx pgx.Tx, org, resourceID, profileID, profileVersion string) (string, error) {
 	var raw []byte
-	if e := tx.QueryRow(ctx, `SELECT definition FROM mcpguard_ra.profile_versions WHERE org_id=$1 AND resource_id=$2 AND profile_id=$3 AND version=$4`, org, resourceID, profileID, profileVersion).Scan(&raw); e != nil {
+	if e := tx.QueryRow(ctx, `SELECT definition FROM zhiqi_ra.profile_versions WHERE org_id=$1 AND resource_id=$2 AND profile_id=$3 AND version=$4`, org, resourceID, profileID, profileVersion).Scan(&raw); e != nil {
 		return "", ErrUnavailable
 	}
 	var profile v02.PermissionProfile
@@ -108,7 +108,7 @@ func (s *CredentialService) selectGrant(ctx context.Context, tx pgx.Tx, p metada
 		return out, ErrDenied
 	}
 	var epoch int64
-	if e = tx.QueryRow(ctx, "SELECT auth_epoch FROM mcpguard.authorization_heads WHERE org_id=$1", p.OrgID).Scan(&epoch); e != nil {
+	if e = tx.QueryRow(ctx, "SELECT auth_epoch FROM zhiqi.authorization_heads WHERE org_id=$1", p.OrgID).Scan(&epoch); e != nil {
 		return out, ErrUnavailable
 	}
 	operation, e := s.profileOperation(ctx, tx, p.OrgID, g.ResourceID, g.ProfileID, g.ProfileVersion)
@@ -137,7 +137,7 @@ func (s *CredentialService) selectGrant(ctx context.Context, tx pgx.Tx, p metada
 	}
 	var raw []byte
 	var policy v02.CredentialLeasePolicy
-	e = tx.QueryRow(ctx, "SELECT definition FROM mcpguard_ra.credential_policies WHERE org_id=$1 AND resource_id=$2 AND resource_version=$3 AND profile_id=$4 AND profile_version=$5", p.OrgID, g.ResourceID, g.ResourceVersion, g.ProfileID, g.ProfileVersion).Scan(&raw)
+	e = tx.QueryRow(ctx, "SELECT definition FROM zhiqi_ra.credential_policies WHERE org_id=$1 AND resource_id=$2 AND resource_version=$3 AND profile_id=$4 AND profile_version=$5", p.OrgID, g.ResourceID, g.ResourceVersion, g.ProfileID, g.ProfileVersion).Scan(&raw)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return out, ErrDenied
 	}
@@ -155,7 +155,7 @@ func statusOf(r *credentialRow) v02.CredentialStatus {
 func (s *CredentialService) row(ctx context.Context, tx pgx.Tx, p metadata.Principal, cid string) (*credentialRow, error) {
 	r := &credentialRow{}
 	var raw []byte
-	e := tx.QueryRow(ctx, `SELECT p.reference,l.state,l.revision,l.issued_at,l.expires_at,l.issuer_version::text,l.policy_version::text,p.key_id,p.key_fingerprint,p.digest,p.nonce FROM mcpguard_ra.credential_packages p JOIN mcpguard_ra.credential_leases l ON (l.org_id,l.lease_id,l.credential_id)=(p.org_id,p.lease_id,p.credential_id) WHERE p.org_id=$1 AND l.subject_id=$2 AND p.credential_id=$3 FOR UPDATE OF l`, p.OrgID, p.ID, cid).Scan(&raw, &r.state, &r.revision, &r.issued, &r.expiry, &r.issuerVersion, &r.policyVersion, &r.keyID, &r.fingerprint, &r.digest, &r.nonce)
+	e := tx.QueryRow(ctx, `SELECT p.reference,l.state,l.revision,l.issued_at,l.expires_at,l.issuer_version::text,l.policy_version::text,p.key_id,p.key_fingerprint,p.digest,p.nonce FROM zhiqi_ra.credential_packages p JOIN zhiqi_ra.credential_leases l ON (l.org_id,l.lease_id,l.credential_id)=(p.org_id,p.lease_id,p.credential_id) WHERE p.org_id=$1 AND l.subject_id=$2 AND p.credential_id=$3 FOR UPDATE OF l`, p.OrgID, p.ID, cid).Scan(&raw, &r.state, &r.revision, &r.issued, &r.expiry, &r.issuerVersion, &r.policyVersion, &r.keyID, &r.fingerprint, &r.digest, &r.nonce)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return nil, ErrDenied
 	}
@@ -184,11 +184,11 @@ func (s *CredentialService) transition(ctx context.Context, tx pgx.Tx, p metadat
 	if reason != "" {
 		cipher = s.Access.Catalog.Store.Vault.Seal([]byte(reason), "credential-reason/"+p.OrgID+"/"+r.ref.CredentialID)
 	}
-	_, e := tx.Exec(ctx, "UPDATE mcpguard_ra.credential_leases SET state=$3,revision=revision+1,reason_ciphertext=$4 WHERE org_id=$1 AND credential_id=$2", p.OrgID, r.ref.CredentialID, state, cipher)
+	_, e := tx.Exec(ctx, "UPDATE zhiqi_ra.credential_leases SET state=$3,revision=revision+1,reason_ciphertext=$4 WHERE org_id=$1 AND credential_id=$2", p.OrgID, r.ref.CredentialID, state, cipher)
 	if e != nil {
 		return ErrUnavailable
 	}
-	if _, e = tx.Exec(ctx, "SELECT mcpguard_ra.advance_access_epoch($1)", p.OrgID); e != nil {
+	if _, e = tx.Exec(ctx, "SELECT zhiqi_ra.advance_access_epoch($1)", p.OrgID); e != nil {
 		return ErrUnavailable
 	}
 	if e = credentialAudit(ctx, tx, p, r.ref.CredentialID, "LEASE_"+state); e != nil {
@@ -241,7 +241,7 @@ func (s *CredentialService) Status(ctx context.Context, p metadata.Principal, in
 }
 func (s *CredentialService) command(ctx context.Context, tx pgx.Tx, p metadata.Principal, operation, key string, payload []byte) (string, error) {
 	var cid, hash string
-	e := tx.QueryRow(ctx, "SELECT credential_id::text,payload_hash FROM mcpguard_ra.credential_commands WHERE org_id=$1 AND subject_id=$2 AND command=$3 AND target='' AND request_key=$4", p.OrgID, p.ID, operation, key).Scan(&cid, &hash)
+	e := tx.QueryRow(ctx, "SELECT credential_id::text,payload_hash FROM zhiqi_ra.credential_commands WHERE org_id=$1 AND subject_id=$2 AND command=$3 AND target='' AND request_key=$4", p.OrgID, p.ID, operation, key).Scan(&cid, &hash)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return "", nil
 	}
@@ -254,7 +254,7 @@ func (s *CredentialService) command(ctx context.Context, tx pgx.Tx, p metadata.P
 	return cid, nil
 }
 func (s *CredentialService) recordCommand(ctx context.Context, tx pgx.Tx, p metadata.Principal, operation, key, cid string, payload []byte) error {
-	_, e := tx.Exec(ctx, "INSERT INTO mcpguard_ra.credential_commands VALUES($1,$2,$3,'',$4,$5,$6)", p.OrgID, p.ID, operation, key, s.Access.Catalog.Store.Vault.Hash(payload), cid)
+	_, e := tx.Exec(ctx, "INSERT INTO zhiqi_ra.credential_commands VALUES($1,$2,$3,'',$4,$5,$6)", p.OrgID, p.ID, operation, key, s.Access.Catalog.Store.Vault.Hash(payload), cid)
 	return e
 }
 
@@ -304,8 +304,8 @@ func (s *CredentialService) prepareIssue(ctx context.Context, p metadata.Princip
 		return nil, nil, ErrDenied
 	}
 	snap := current.snapshot
-	ref := v02.CredentialReference{FormatVersion: "1", CredentialID: uuid.NewString(), LeaseID: uuid.NewString(), OrgID: p.OrgID, SubjectID: p.ID, ResourceID: current.grant.ResourceID, ResourceVersion: current.grant.ResourceVersion, GrantID: in.GrantID, GrantVersion: current.grant.GrantVersion, BindingID: snap.Binding.BindingID, BindingVersion: snap.Binding.BindingVersion, ProfileID: current.grant.ProfileID, ProfileVersion: current.grant.ProfileVersion, Issuer: current.issuer.Issuer, IssuerEpoch: current.issuer.IssuerEpoch, Audience: "mcpguard-execution", IssuedAt: now.Format(time.RFC3339Nano), ExpiresAt: expiry.Format(time.RFC3339Nano)}
-	tag, e := tx.Exec(ctx, "UPDATE mcpguard_ra.credential_key_usage SET use_count=use_count+1 WHERE fingerprint=$1 AND use_count<$2", current.issuer.KeyFingerprint, int64(v02.MaxPackageKeyUses))
+	ref := v02.CredentialReference{FormatVersion: "1", CredentialID: uuid.NewString(), LeaseID: uuid.NewString(), OrgID: p.OrgID, SubjectID: p.ID, ResourceID: current.grant.ResourceID, ResourceVersion: current.grant.ResourceVersion, GrantID: in.GrantID, GrantVersion: current.grant.GrantVersion, BindingID: snap.Binding.BindingID, BindingVersion: snap.Binding.BindingVersion, ProfileID: current.grant.ProfileID, ProfileVersion: current.grant.ProfileVersion, Issuer: current.issuer.Issuer, IssuerEpoch: current.issuer.IssuerEpoch, Audience: "zhiqi-execution", IssuedAt: now.Format(time.RFC3339Nano), ExpiresAt: expiry.Format(time.RFC3339Nano)}
+	tag, e := tx.Exec(ctx, "UPDATE zhiqi_ra.credential_key_usage SET use_count=use_count+1 WHERE fingerprint=$1 AND use_count<$2", current.issuer.KeyFingerprint, int64(v02.MaxPackageKeyUses))
 	if e != nil || tag.RowsAffected() != 1 {
 		return nil, nil, ErrUnavailable
 	}
@@ -316,7 +316,7 @@ func (s *CredentialService) prepareIssue(ctx context.Context, p metadata.Princip
 		if e != nil || len(nonce) != v02.CredentialNonceBytes {
 			return nil, nil, ErrUnavailable
 		}
-		tag, e = tx.Exec(ctx, "INSERT INTO mcpguard_ra.credential_nonce_reservations(fingerprint,nonce,org_id,credential_id) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING", current.issuer.KeyFingerprint, nonce, p.OrgID, ref.CredentialID)
+		tag, e = tx.Exec(ctx, "INSERT INTO zhiqi_ra.credential_nonce_reservations(fingerprint,nonce,org_id,credential_id) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING", current.issuer.KeyFingerprint, nonce, p.OrgID, ref.CredentialID)
 		if e != nil {
 			return nil, nil, ErrUnavailable
 		}
@@ -328,7 +328,7 @@ func (s *CredentialService) prepareIssue(ctx context.Context, p metadata.Princip
 	if !reserved {
 		return nil, nil, ErrUnavailable
 	}
-	if _, e = tx.Exec(ctx, "INSERT INTO mcpguard_ra.credential_audit(org_id,subject_id,reservation_id,event_type) VALUES($1,$2,$3,'NONCE_RESERVED')", p.OrgID, p.ID, ref.CredentialID); e != nil {
+	if _, e = tx.Exec(ctx, "INSERT INTO zhiqi_ra.credential_audit(org_id,subject_id,reservation_id,event_type) VALUES($1,$2,$3,'NONCE_RESERVED')", p.OrgID, p.ID, ref.CredentialID); e != nil {
 		return nil, nil, ErrUnavailable
 	}
 	if e = commit(ctx, tx); e != nil {
@@ -431,17 +431,17 @@ func (s *CredentialService) issueWithin(ctx context.Context, tx pgx.Tx, p metada
 	if issued.After(now) {
 		return out, ErrUnavailable
 	}
-	_, e = tx.Exec(ctx, `INSERT INTO mcpguard_ra.credential_leases(org_id,lease_id,credential_id,subject_id,grant_id,grant_version,resource_id,resource_version,profile_id,profile_version,binding_id,binding_version,issuer_version,policy_version,issued_at,expires_at,state,revision) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'ACTIVE',1)`, p.OrgID, ref.LeaseID, ref.CredentialID, p.ID, ref.GrantID, ref.GrantVersion, ref.ResourceID, ref.ResourceVersion, ref.ProfileID, ref.ProfileVersion, ref.BindingID, ref.BindingVersion, current.issuer.Version, current.policy.Version, issued, expiry)
+	_, e = tx.Exec(ctx, `INSERT INTO zhiqi_ra.credential_leases(org_id,lease_id,credential_id,subject_id,grant_id,grant_version,resource_id,resource_version,profile_id,profile_version,binding_id,binding_version,issuer_version,policy_version,issued_at,expires_at,state,revision) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'ACTIVE',1)`, p.OrgID, ref.LeaseID, ref.CredentialID, p.ID, ref.GrantID, ref.GrantVersion, ref.ResourceID, ref.ResourceVersion, ref.ProfileID, ref.ProfileVersion, ref.BindingID, ref.BindingVersion, current.issuer.Version, current.policy.Version, issued, expiry)
 	if e != nil {
 		return out, ErrUnavailable
 	}
 	rawRef, _ := json.Marshal(ref)
 	sum := sha256.Sum256(blob)
-	_, e = tx.Exec(ctx, "INSERT INTO mcpguard_ra.credential_packages VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)", p.OrgID, ref.CredentialID, ref.LeaseID, ref.Issuer, ref.IssuerEpoch, current.issuer.KeyID, current.issuer.KeyFingerprint, prep.nonce, rawRef, hex.EncodeToString(sum[:]))
+	_, e = tx.Exec(ctx, "INSERT INTO zhiqi_ra.credential_packages VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)", p.OrgID, ref.CredentialID, ref.LeaseID, ref.Issuer, ref.IssuerEpoch, current.issuer.KeyID, current.issuer.KeyFingerprint, prep.nonce, rawRef, hex.EncodeToString(sum[:]))
 	if e != nil {
 		return out, ErrUnavailable
 	}
-	if _, e = tx.Exec(ctx, "INSERT INTO mcpguard_ra.credential_blobs VALUES($1,$2,$3)", p.OrgID, ref.CredentialID, blob); e != nil {
+	if _, e = tx.Exec(ctx, "INSERT INTO zhiqi_ra.credential_blobs VALUES($1,$2,$3)", p.OrgID, ref.CredentialID, blob); e != nil {
 		return out, ErrUnavailable
 	}
 	if e = s.recordCommand(ctx, tx, p, "ISSUE", in.RequestKey, ref.CredentialID, payload); e != nil {

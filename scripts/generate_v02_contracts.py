@@ -40,11 +40,11 @@ def outputs(source):
         alias = " = " if spec.get("type") in ("string", "boolean", "integer") else " "
         code.append("type " + name + alias + go_type(spec) + "\n")
     formatted = subprocess.run(["gofmt"], input="\n".join(code).encode(), stdout=subprocess.PIPE, check=True).stdout
-    api = {"openapi": "3.1.0", "info": {"title": "MCPGuard resource access", "version": "0.2.0"}, "servers": [{"url": "/api/v2"}], "paths": {}, "components": {"securitySchemes": {"employee": {"type": "http", "scheme": "bearer"}}, "schemas": refs(copy.deepcopy(source["$defs"]))}, "security": [{"employee": []}]}
+    api = {"openapi": "3.1.0", "info": {"title": "zhiqi resource access", "version": "0.2.0"}, "servers": [{"url": "/api/v2"}], "paths": {}, "components": {"securitySchemes": {"employee": {"type": "http", "scheme": "bearer"}}, "schemas": refs(copy.deepcopy(source["$defs"]))}, "security": [{"employee": []}]}
     api['info']['version'] = source.get('x-contract-revision', '0.2.0')
-    api['components']['securitySchemes']['browser'] = {'type':'apiKey','in':'cookie','name':'mcpguard_console'}
-    api['components']['securitySchemes']['delivery'] = {'type':'apiKey','in':'header','name':'X-MCPGuard-Delivery-Token','description':'Private credential:claim authorization, audience mcpguard-delivery; requires current employee authentication as well. Never sent to MCP.'}
-    api['components']['securitySchemes']['context'] = {'type':'apiKey','in':'header','name':'X-MCPGuard-Credential-Context','description':'Private enrolled-client context proof, always combined with current employee authentication. Never a model argument.'}
+    api['components']['securitySchemes']['browser'] = {'type':'apiKey','in':'cookie','name':'zhiqi_console'}
+    api['components']['securitySchemes']['delivery'] = {'type':'apiKey','in':'header','name':'X-zhiqi-Delivery-Token','description':'Private credential:claim authorization, audience zhiqi-delivery; requires current employee authentication as well. Never sent to MCP.'}
+    api['components']['securitySchemes']['context'] = {'type':'apiKey','in':'header','name':'X-zhiqi-Credential-Context','description':'Private enrolled-client context proof, always combined with current employee authentication. Never a model argument.'}
     for op in source["x-http-operations"]:
         item = {"operationId": op["operationId"], "x-implementation-stage": op["stage"], "responses": {"200": {"description": "Authorized result", "content": {"application/octet-stream" if op.get("binary") else "application/json": {"schema": {"type": "string", "format": "binary"} if op.get("binary") else {"$ref": "#/components/schemas/" + op["output"]}}}}, "400": {"description": "Invalid request"}, "403": {"description": "Access denied"}, "503": {"description": "Required authority unavailable"}}}
         item["responses"]["401"] = {"description": "Current employee authentication required"}
@@ -55,7 +55,7 @@ def outputs(source):
         if op.get('privateContext'):
             item['security'] = [{'employee':[], 'context':[]}]
         if op.get('binary'):
-            item['responses']['200']['headers'] = {name:{'schema':{'type':'string'}} for name in ('Content-Disposition','Cache-Control','X-MCPGuard-Package-SHA256')}
+            item['responses']['200']['headers'] = {name:{'schema':{'type':'string'}} for name in ('Content-Disposition','Cache-Control','X-zhiqi-Package-SHA256')}
         if op.get('browser'):
             item['servers'] = [{'url':'/console/api/v2'}]
             item['security'] = [{'browser':[]}]

@@ -23,20 +23,20 @@ def prepare():
     dev.STATE = STATE
     STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
     if not (STATE / 'env.json').exists():
-        cfg = {'container': 'mcpguard-controlled-test-v2-20261023',
+        cfg = {'container': 'zhiqi-controlled-test-v2-20261023',
                **{k: secrets.token_hex(24) for k in ('admin_password', 'app_password', 'reader_password')},
-               'MCPGUARD_ENCRYPTION_KEY': base64.b64encode(secrets.token_bytes(32)).decode(),
-               'MCPGUARD_PLAN_KEY': base64.b64encode(secrets.token_bytes(32)).decode(),
-               'MCPGUARD_AUTH_MODE': 'dev-tokens', 'MCPGUARD_LISTEN': '127.0.0.1:' + str(dev.free_port()),
+               'ZHIQI_ENCRYPTION_KEY': base64.b64encode(secrets.token_bytes(32)).decode(),
+               'ZHIQI_PLAN_KEY': base64.b64encode(secrets.token_bytes(32)).decode(),
+               'ZHIQI_AUTH_MODE': 'dev-tokens', 'ZHIQI_LISTEN': '127.0.0.1:' + str(dev.free_port()),
                **{name+'_token': secrets.token_urlsafe(32) for name in dev.IDS}}
         dev.write_private(STATE/'env.json', json.dumps(cfg))
     cfg=dev.load()
-    if cfg['container']!='mcpguard-controlled-test-v2-20261023':
+    if cfg['container']!='zhiqi-controlled-test-v2-20261023':
         raise SystemExit('Isolated fixture identity mismatch')
     original=dev.run
     def staged(args, **kwargs):
         args=list(args)
-        if args[0]==str(ROOT/'bin/mcpguard'): args[0]=str(BUILD/'mcpguard')
+        if args[0]==str(ROOT/'bin/zhiqi'): args[0]=str(BUILD/'zhiqi')
         return original(args,**kwargs)
     dev.run=staged
     dev.build=lambda:None
@@ -49,63 +49,63 @@ def prepare():
     cfg.setdefault('redis_password',secrets.token_hex(24))
     cfg.setdefault('http_port',dev.free_port())
     cfg.setdefault('redis_port',dev.free_port())
-    for role,key in [('mcpguard_writer','writer_password'),('mcpguard_http','http_password')]:
-        dev.psql(cfg,'postgres',f"DO $$ BEGIN IF NOT EXISTS(SELECT FROM pg_roles WHERE rolname='{role}') THEN CREATE ROLE {role} LOGIN; END IF; END $$; ALTER ROLE {role} WITH NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '{cfg[key]}'; GRANT CONNECT ON DATABASE mcpguard_business TO {role};")
-    dev.psql(cfg,'mcpguard_business',"""
-    GRANT USAGE ON SCHEMA demo TO mcpguard_writer,mcpguard_http;
-    GRANT SELECT ON demo.items TO mcpguard_writer;
-    GRANT UPDATE(note,version) ON demo.items TO mcpguard_writer;
+    for role,key in [('zhiqi_writer','writer_password'),('zhiqi_http','http_password')]:
+        dev.psql(cfg,'postgres',f"DO $$ BEGIN IF NOT EXISTS(SELECT FROM pg_roles WHERE rolname='{role}') THEN CREATE ROLE {role} LOGIN; END IF; END $$; ALTER ROLE {role} WITH NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '{cfg[key]}'; GRANT CONNECT ON DATABASE zhiqi_business TO {role};")
+    dev.psql(cfg,'zhiqi_business',"""
+    GRANT USAGE ON SCHEMA demo TO zhiqi_writer,zhiqi_http;
+    GRANT SELECT ON demo.items TO zhiqi_writer;
+    GRANT UPDATE(note,version) ON demo.items TO zhiqi_writer;
     CREATE TABLE IF NOT EXISTS demo.offices(scope_id text NOT NULL,office_id text NOT NULL,display_name text NOT NULL,PRIMARY KEY(scope_id,office_id));
     CREATE TABLE IF NOT EXISTS demo.stock(scope_id text NOT NULL,item_id text NOT NULL,available integer NOT NULL CHECK(available>=0),PRIMARY KEY(scope_id,item_id));
     CREATE TABLE IF NOT EXISTS demo.reservations(scope_id text NOT NULL,id text NOT NULL,item_id text NOT NULL,quantity integer NOT NULL CHECK(quantity BETWEEN 1 AND 10),PRIMARY KEY(scope_id,id));
     INSERT INTO demo.offices VALUES('scope_a','office-demo','Alice demo office'),('scope_b','office-demo','Bob demo office') ON CONFLICT DO NOTHING;
     INSERT INTO demo.stock VALUES('scope_a','item_demo_1',1000),('scope_b','item_demo_1',1000) ON CONFLICT DO NOTHING;
-    GRANT SELECT ON demo.offices,demo.stock TO mcpguard_http;
-    GRANT UPDATE(available) ON demo.stock TO mcpguard_http;
-    GRANT INSERT ON demo.reservations TO mcpguard_http;
+    GRANT SELECT ON demo.offices,demo.stock TO zhiqi_http;
+    GRANT UPDATE(available) ON demo.stock TO zhiqi_http;
+    GRANT INSERT ON demo.reservations TO zhiqi_http;
     """)
-    sql=f"INSERT INTO mcpguard.control_heads(org_id) VALUES('{dev.ORG}') ON CONFLICT DO NOTHING;"
+    sql=f"INSERT INTO zhiqi.control_heads(org_id) VALUES('{dev.ORG}') ON CONFLICT DO NOTHING;"
     for i,resource in enumerate(['demo.pg','demo.redis','demo.directory','demo.inventory'],1):
-        sql+=f"INSERT INTO mcpguard.control_resources VALUES('{dev.ORG}','{resource}','30000000-0000-4000-8000-{i:012d}',true) ON CONFLICT DO NOTHING;"
-        sql+=f"INSERT INTO mcpguard.reviewer_grants VALUES('{dev.ORG}','{dev.IDS['visitor']}','{resource}',true) ON CONFLICT DO NOTHING;"
+        sql+=f"INSERT INTO zhiqi.control_resources VALUES('{dev.ORG}','{resource}','30000000-0000-4000-8000-{i:012d}',true) ON CONFLICT DO NOTHING;"
+        sql+=f"INSERT INTO zhiqi.reviewer_grants VALUES('{dev.ORG}','{dev.IDS['visitor']}','{resource}',true) ON CONFLICT DO NOTHING;"
     for name in ['alice','bob']:
         for tool in ['pg.update_demo_note','redis.get_demo_note','redis.set_demo_note','directory.get_demo_office','inventory.reserve_demo']:
-            sql+=f"INSERT INTO mcpguard.tool_grants VALUES('{dev.ORG}','{dev.IDS[name]}','{tool}',true) ON CONFLICT DO NOTHING;"
-    sql+=f"INSERT INTO mcpguard.control_members VALUES('{dev.ORG}','{dev.IDS['visitor']}',true) ON CONFLICT DO NOTHING;"
-    dev.psql(cfg,'mcpguard_meta',sql)
+            sql+=f"INSERT INTO zhiqi.tool_grants VALUES('{dev.ORG}','{dev.IDS[name]}','{tool}',true) ON CONFLICT DO NOTHING;"
+    sql+=f"INSERT INTO zhiqi.control_members VALUES('{dev.ORG}','{dev.IDS['visitor']}',true) ON CONFLICT DO NOTHING;"
+    dev.psql(cfg,'zhiqi_meta',sql)
     from urllib.parse import urlsplit
-    addr=urlsplit(cfg['MCPGUARD_BUSINESS_DSN']).netloc.rsplit('@',1)[1]
-    native={'writerDsn':f"postgres://mcpguard_writer:{cfg['writer_password']}@{addr}/mcpguard_business?sslmode=disable",
-            'redisAddress':f"127.0.0.1:{cfg['redis_port']}",'redisUsername':'mcpguard','redisPassword':cfg['redis_password'],
+    addr=urlsplit(cfg['ZHIQI_BUSINESS_DSN']).netloc.rsplit('@',1)[1]
+    native={'writerDsn':f"postgres://zhiqi_writer:{cfg['writer_password']}@{addr}/zhiqi_business?sslmode=disable",
+            'redisAddress':f"127.0.0.1:{cfg['redis_port']}",'redisUsername':'zhiqi','redisPassword':cfg['redis_password'],
             'httpBase':f"http://127.0.0.1:{cfg['http_port']}",'httpToken':cfg['http_token']}
     http_cfg={'Listen':f"127.0.0.1:{cfg['http_port']}",'Token':cfg['http_token'],
-              'DSN':f"postgres://mcpguard_http:{cfg['http_password']}@{addr}/mcpguard_business?sslmode=disable"}
+              'DSN':f"postgres://zhiqi_http:{cfg['http_password']}@{addr}/zhiqi_business?sslmode=disable"}
     logins=[{'Username':name,'OrgID':dev.ORG,'PrincipalID':ident,'PasswordHash':hashlib.sha256(cfg['console_secrets'][name].encode()).hexdigest()} for name,ident in dev.IDS.items()]
     for name,v in [('native.json',native),('http.json',http_cfg),('console.json',logins)]:
         dev.write_private(STATE/name,json.dumps(v))
-    cfg.update({'MCPGUARD_NATIVE_CONFIG':str(STATE/'native.json'),'MCPGUARD_CONSOLE_CONFIG':str(STATE/'console.json')})
+    cfg.update({'ZHIQI_NATIVE_CONFIG':str(STATE/'native.json'),'ZHIQI_CONSOLE_CONFIG':str(STATE/'console.json')})
     dev.write_private(STATE/'env.json',json.dumps(cfg,indent=2))
     # Restricted Redis ACL: fixed namespace and only GET, SET and health PING.
-    dev.write_private(STATE/'redis.acl',f"user default off\nuser mcpguard on >{cfg['redis_password']} ~demo:*:notes:welcome ~demo:*:notes:help +get +set +ping\n")
-    info=dev.inspect('mcpguard-controlled-test-redis-v2-20261023')
+    dev.write_private(STATE/'redis.acl',f"user default off\nuser zhiqi on >{cfg['redis_password']} ~demo:*:notes:welcome ~demo:*:notes:help +get +set +ping\n")
+    info=dev.inspect('zhiqi-controlled-test-redis-v2-20261023')
     if info is None:
-        dev.docker('run','-d','--name','mcpguard-controlled-test-redis-v2-20261023','--label','mcpguard.fixture=controlled-test','-p',f"127.0.0.1:{cfg['redis_port']}:6379",'--mount',f"type=bind,src={STATE/'redis.acl'},dst=/etc/redis/users.acl,readonly",'redis:7.4-alpine','redis-server','--aclfile','/etc/redis/users.acl','--save','','--appendonly','no',capture_output=True)
-    elif info['Config']['Labels'].get('mcpguard.fixture')!='controlled-test':
+        dev.docker('run','-d','--name','zhiqi-controlled-test-redis-v2-20261023','--label','zhiqi.fixture=controlled-test','-p',f"127.0.0.1:{cfg['redis_port']}:6379",'--mount',f"type=bind,src={STATE/'redis.acl'},dst=/etc/redis/users.acl,readonly",'redis:7.4-alpine','redis-server','--aclfile','/etc/redis/users.acl','--save','','--appendonly','no',capture_output=True)
+    elif info['Config']['Labels'].get('zhiqi.fixture')!='controlled-test':
         raise SystemExit('Redis container owner mismatch')
     elif not info['State']['Running']:dev.docker('start',info['Name'],capture_output=True)
     print('Controlled fixture prepared. Independent console reviewer is visitor; all data is isolated. No secrets printed.')
 
 def test():
     dev.STATE=STATE;cfg=dev.load();env=dev.runtime_env(cfg)
-    env.update({k:v for k,v in cfg.items() if k in ['MCPGUARD_NATIVE_CONFIG','MCPGUARD_CONSOLE_CONFIG']})
-    env['MCPGUARD_DEMO_HTTP_CONFIG']=str(STATE/'http.json')
-    env['MCPGUARD_TEST_METADATA_ADMIN_DSN']=cfg['MCPGUARD_MIGRATION_DSN']
-    env['MCPGUARD_TEST_BUSINESS_ADMIN_DSN']=cfg['MCPGUARD_TEST_BUSINESS_ADMIN_DSN']
-    env['MCPGUARD_TEST_BINARY']=str(BUILD/'mcpguard')
-    env['MCPGUARD_TEST_STATE']=str(STATE)
-    for name in dev.IDS:env['MCPGUARD_TEST_'+name.upper()+'_TOKEN']=cfg[name+'_token']
+    env.update({k:v for k,v in cfg.items() if k in ['ZHIQI_NATIVE_CONFIG','ZHIQI_CONSOLE_CONFIG']})
+    env['ZHIQI_DEMO_HTTP_CONFIG']=str(STATE/'http.json')
+    env['ZHIQI_TEST_METADATA_ADMIN_DSN']=cfg['ZHIQI_MIGRATION_DSN']
+    env['ZHIQI_TEST_BUSINESS_ADMIN_DSN']=cfg['ZHIQI_TEST_BUSINESS_ADMIN_DSN']
+    env['ZHIQI_TEST_BINARY']=str(BUILD/'zhiqi')
+    env['ZHIQI_TEST_STATE']=str(STATE)
+    for name in dev.IDS:env['ZHIQI_TEST_'+name.upper()+'_TOKEN']=cfg[name+'_token']
     with open(STATE/'http.log','a') as log:
-        p=subprocess.Popen([str(BUILD/'mcpguard-demo-http')],env=env,stdout=log,stderr=log)
+        p=subprocess.Popen([str(BUILD/'zhiqi-demo-http')],env=env,stdout=log,stderr=log)
         try:
             import urllib.request
             for _ in range(60):
@@ -137,19 +137,19 @@ def test():
 
 def ui_up():
     dev.STATE=STATE;cfg=dev.load();runtime=dev.runtime_env(cfg)
-    selected={k:v for k,v in runtime.items() if k.startswith('MCPGUARD_')}
+    selected={k:v for k,v in runtime.items() if k.startswith('ZHIQI_')}
     dev.write_private(STATE/'ui.env',''.join(k+'='+v+'\n' for k,v in selected.items()))
-    image=dev.inspect('mcpguard-local-runner')['Image']
+    image=dev.inspect('zhiqi-local-runner')['Image']
     for name,binary,env_args in [
-        ('mcpguard-controlled-ui-http','mcpguard-demo-http',['-e','MCPGUARD_DEMO_HTTP_CONFIG='+str(STATE/'http.json')]),
-        ('mcpguard-controlled-ui-gateway','mcpguard',['--env-file',str(STATE/'ui.env')])]:
+        ('zhiqi-controlled-ui-http','zhiqi-demo-http',['-e','ZHIQI_DEMO_HTTP_CONFIG='+str(STATE/'http.json')]),
+        ('zhiqi-controlled-ui-gateway','zhiqi',['--env-file',str(STATE/'ui.env')])]:
         info=dev.inspect(name)
         if info:
-            if info['Config'].get('Labels',{}).get('mcpguard.fixture')!='controlled-ui':raise SystemExit('UI fixture owner mismatch')
+            if info['Config'].get('Labels',{}).get('zhiqi.fixture')!='controlled-ui':raise SystemExit('UI fixture owner mismatch')
             if not info['State']['Running']:dev.docker('start',name,capture_output=True)
         else:
-            dev.docker('run','-d','--name',name,'--label','mcpguard.fixture=controlled-ui','--network','host','--mount',f'type=bind,src={ROOT},dst={ROOT},readonly',*env_args,image,str(BUILD/binary),capture_output=True)
-    print('Isolated UI fixture ready at http://'+cfg['MCPGUARD_LISTEN']+'/web/ ; login secrets remain private.')
+            dev.docker('run','-d','--name',name,'--label','zhiqi.fixture=controlled-ui','--network','host','--mount',f'type=bind,src={ROOT},dst={ROOT},readonly',*env_args,image,str(BUILD/binary),capture_output=True)
+    print('Isolated UI fixture ready at http://'+cfg['ZHIQI_LISTEN']+'/web/ ; login secrets remain private.')
 
 if __name__=='__main__':
     try:

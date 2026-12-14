@@ -27,7 +27,7 @@
     "notification": "TELEGRAM_CREDENTIALS_PENDING",
     "sso": "PROVIDER_SELECTION_PENDING",
     "nativeVerification": "PENDING_FINAL_UNIFIED_NATIVE_CALLS",
-    "backupDirectory": "/mnt/c/dev/projects/MCPGuard/.dev/local-service/before-controlled-20261023t150813076126z"
+    "backupDirectory": "/mnt/c/dev/projects/zhiqi/.dev/local-service/before-controlled-20261023t150813076126z"
   },
   "localTests": {
     "goRacePassed": 80,
@@ -44,12 +44,12 @@
     "capturedAt": "20261023T150954244234Z",
     "recovered": [
       {
-        "name": "mcpguard-local-redis",
+        "name": "zhiqi-local-redis",
         "recovered": true,
         "startedAt": "2026-10-23T15:09:47.936646192Z"
       },
       {
-        "name": "mcpguard-local-demo-http",
+        "name": "zhiqi-local-demo-http",
         "recovered": true,
         "startedAt": "2026-10-23T15:09:53.545986149Z"
       }
@@ -58,25 +58,25 @@
     "readLedgerPreserved": true,
     "containers": [
       {
-        "name": "mcpguard-local-verified-postgres",
+        "name": "zhiqi-local-verified-postgres",
         "state": "running",
         "startedAt": "2026-10-23T15:08:57.712886044Z",
         "restartPolicy": "unless-stopped"
       },
       {
-        "name": "mcpguard-local-redis",
+        "name": "zhiqi-local-redis",
         "state": "running",
         "startedAt": "2026-10-23T15:09:47.936646192Z",
         "restartPolicy": "unless-stopped"
       },
       {
-        "name": "mcpguard-local-demo-http",
+        "name": "zhiqi-local-demo-http",
         "state": "running",
         "startedAt": "2026-10-23T15:09:53.545986149Z",
         "restartPolicy": "unless-stopped"
       },
       {
-        "name": "mcpguard-local-gateway",
+        "name": "zhiqi-local-gateway",
         "state": "running",
         "startedAt": "2026-10-23T15:08:58.665604554Z",
         "restartPolicy": "unless-stopped"
@@ -98,10 +98,10 @@
   "nativeVerification": {
     "capturedAt": "2026-10-23T15:10:21Z",
     "method": "DIRECT_MODEL_VISIBLE_NATIVE_MCP_TOOLS",
-    "connection": "mcpguard_local",
+    "connection": "zhiqi_local",
     "visibleTools": [
-      "mcp__mcpguard_local__audit_list",
-      "mcp__mcpguard_local__pg_get_demo_item"
+      "mcp__zhiqi_local__audit_list",
+      "mcp__zhiqi_local__pg_get_demo_item"
     ],
     "pg": {
       "kind": "FINAL",
@@ -167,11 +167,11 @@
   },
   "sourceManifest": [
     {
-      "path": "cmd/mcpguard/main.go",
+      "path": "cmd/zhiqi/main.go",
       "sha256LF": "4b140e328770e91a7f23327cbe8d2a0eeed6cbcab1c77d32f9c51741442ef277"
     },
     {
-      "path": "cmd/mcpguard-demo-http/main.go",
+      "path": "cmd/zhiqi-demo-http/main.go",
       "sha256LF": "f4436f0c33ec1cab9a2366133efd1a27cf57621054b2ae2dc103f126c76893b9"
     },
     {

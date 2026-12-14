@@ -37,7 +37,7 @@ function request(method,params) {
   });
 }
 (async()=>{
-  await request('initialize',{clientInfo:{name:'mcpguard_local_service_verifier',version:'1'},capabilities:{experimentalApi:true}});
+  await request('initialize',{clientInfo:{name:'zhiqi_local_service_verifier',version:'1'},capabilities:{experimentalApi:true}});
   child.stdin.write(JSON.stringify({method:'initialized',params:{}})+'\n');
   if (threadId) {
     await request('thread/resume',{threadId,excludeTurns:true});
@@ -46,18 +46,18 @@ function request(method,params) {
     const context=await request('thread/start',{ephemeral:true,cwd:root,approvalPolicy:'never'});
     threadId=context.thread.id;
   }
-  const status=await request('mcpServerStatus/list',{threadId,serverName:'mcpguard_local',detail:'toolsAndAuthOnly'});
-  const server=status.data?.find(s=>s.name==='mcpguard_local');
+  const status=await request('mcpServerStatus/list',{threadId,serverName:'zhiqi_local',detail:'toolsAndAuthOnly'});
+  const server=status.data?.find(s=>s.name==='zhiqi_local');
   if (!server || !Object.values(server.tools || {}).some(t=>t.name==='pg.get_demo_item')) throw new Error('Configured local read tool was not discovered.');
   async function read() {
-    const result=await request('mcpServer/tool/call',{threadId,server:'mcpguard_local',tool:'pg.get_demo_item',arguments:{itemId:'item_demo_1'}});
+    const result=await request('mcpServer/tool/call',{threadId,server:'zhiqi_local',tool:'pg.get_demo_item',arguments:{itemId:'item_demo_1'}});
     const data=result.structuredContent || JSON.parse(result.content.find(c=>c.type==='text').text);
     if (result.isError || data.requestStatus!=='SUCCEEDED' || data.data?.item?.note!=='Alice scope A') throw new Error('Native local read did not succeed.');
     return result;
   }
   const result=await read();
   const report={capturedAt:new Date().toISOString(),status:'PASS',client:'Official Codex app-server mcpServer/tool/call',threadId,
-    endpoint:'http://127.0.0.1:18080/mcp',transport:'Streamable HTTP',server:'mcpguard_local',tool:'pg.get_demo_item',arguments:{itemId:'item_demo_1'},
+    endpoint:'http://127.0.0.1:18080/mcp',transport:'Streamable HTTP',server:'zhiqi_local',tool:'pg.get_demo_item',arguments:{itemId:'item_demo_1'},
     officialClientConfiguredToolInvocation:true,ephemeralClientContext:!option('--thread'),cloudPluginUsed:false,modelTurnStarted:false,result};
   if (repeatAfterMs) report.status='WAITING_FOR_REPEAT';
   fs.writeFileSync(path.resolve(output),JSON.stringify(report,null,2)+'\n');

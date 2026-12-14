@@ -38,10 +38,10 @@
     "transport": "streamable-http",
     "runtimeVersion": "0.2.2-rc.5",
     "registeredTools": [
-      "mcp__mcpguard_ra18__connector_jenkins_describe_job_59384f2c219c",
-      "mcp__mcpguard_ra18__connector_jenkins_list_jobs_07b0bd1748a2",
-      "mcp__mcpguard_ra18__jenkins_get_queue_55510e29e503",
-      "mcp__mcpguard_ra18__jenkins_submit_build_7ddc847837be"
+      "mcp__zhiqi_ra18__connector_jenkins_describe_job_59384f2c219c",
+      "mcp__zhiqi_ra18__connector_jenkins_list_jobs_07b0bd1748a2",
+      "mcp__zhiqi_ra18__jenkins_get_queue_55510e29e503",
+      "mcp__zhiqi_ra18__jenkins_submit_build_7ddc847837be"
     ]
   },
   "app": {

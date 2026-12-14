@@ -103,9 +103,9 @@ def main():
     try:
         if not args.url:
             cfg = fixture.read("env.json")
-            args.url = "http://" + cfg["MCPGUARD_LISTEN"]
+            args.url = "http://" + cfg["ZHIQI_LISTEN"]
             log = open(fixture.STATE / "gateway-e2e.log", "a")
-            process = subprocess.Popen([str(ROOT / "bin/mcpguard")], env=fixture.runtime(), stdout=log, stderr=log)
+            process = subprocess.Popen([str(ROOT / "bin/zhiqi")], env=fixture.runtime(), stdout=log, stderr=log)
         client = Client(args.url)
         for _ in range(100):
             try:
@@ -143,7 +143,7 @@ def main():
                 check(json.loads(message["result"]["content"][0]["text"]) == r, "OAuth text/structured result agreement: " + name)
                 evidence.append({"employee": name, "result": r})
                 cfg = fixture.read("env.json")
-                rows = fixture.dev.psql(cfg, "mcpguard_meta", f"SELECT count(*) FROM mcpguard.audit_events WHERE action_id='{r['actionId']}' AND attempt_id='{r['attemptId']}' AND execution_id='{r['executionId']}' AND event_type IN ('EXECUTION_INTENT','SUCCEEDED');").stdout
+                rows = fixture.dev.psql(cfg, "zhiqi_meta", f"SELECT count(*) FROM zhiqi.audit_events WHERE action_id='{r['actionId']}' AND attempt_id='{r['attemptId']}' AND execution_id='{r['executionId']}' AND event_type IN ('EXECUTION_INTENT','SUCCEEDED');").stdout
                 check(re.search(r"\n\s*2\s*\n", rows) is not None, "OAuth read correlates durable audit: " + name)
         alice, sid = users["alice"]
         bob, _ = users["bob"]

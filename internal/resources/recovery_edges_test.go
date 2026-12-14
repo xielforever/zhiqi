@@ -11,8 +11,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 func TestRecoveryNativeAndPlanFencesIntegration(t *testing.T) {
@@ -89,7 +89,7 @@ func TestRecoveryNativeAndPlanFencesIntegration(t *testing.T) {
 		blocked := false
 		for time.Now().Before(deadline) {
 			var count int
-			if observer.QueryRow(f.ctx, `SELECT count(*) FROM pg_stat_activity WHERE application_name='mcpguard-restricted-provisioner' AND wait_event_type='Lock' AND query LIKE '%reconcile_account%'`).Scan(&count) == nil && count > 0 {
+			if observer.QueryRow(f.ctx, `SELECT count(*) FROM pg_stat_activity WHERE application_name='zhiqi-restricted-provisioner' AND wait_event_type='Lock' AND query LIKE '%reconcile_account%'`).Scan(&count) == nil && count > 0 {
 				blocked = true
 				break
 			}
@@ -100,7 +100,7 @@ func TestRecoveryNativeAndPlanFencesIntegration(t *testing.T) {
 		}
 		expiry, _, _ := normalizedTime(work.Plan.ExpiresAt)
 		var oid uint32
-		if e = tx.QueryRow(f.ctx, "SELECT mcpguard_provision.create_account($1,$2,$3,$4,$5)", work.Plan.TargetID, work.Plan.AccountID, work.Hash, work.Secret.Password, expiry).Scan(&oid); e != nil {
+		if e = tx.QueryRow(f.ctx, "SELECT zhiqi_provision.create_account($1,$2,$3,$4,$5)", work.Plan.TargetID, work.Plan.AccountID, work.Hash, work.Secret.Password, expiry).Scan(&oid); e != nil {
 			t.Fatal("in-flight creation failed")
 		}
 		if tx.Commit(f.ctx) != nil {
@@ -125,13 +125,13 @@ func TestRecoveryNativeAndPlanFencesIntegration(t *testing.T) {
 					t.Fatal(e)
 				}
 				defer rollback(tx)
-				if _, e = tx.Exec(f.ctx, "ALTER TABLE mcpguard_ra.provisioning_jobs DISABLE TRIGGER provision_job_guard"); e != nil {
+				if _, e = tx.Exec(f.ctx, "ALTER TABLE zhiqi_ra.provisioning_jobs DISABLE TRIGGER provision_job_guard"); e != nil {
 					t.Fatal(e)
 				}
-				if _, e = tx.Exec(f.ctx, "UPDATE mcpguard_ra.provisioning_jobs SET plan_ciphertext=decode('0001','hex') WHERE org_id=$1 AND job_id=$2", out.Request.OrgID, work.Plan.JobID); e != nil {
+				if _, e = tx.Exec(f.ctx, "UPDATE zhiqi_ra.provisioning_jobs SET plan_ciphertext=decode('0001','hex') WHERE org_id=$1 AND job_id=$2", out.Request.OrgID, work.Plan.JobID); e != nil {
 					t.Fatal(e)
 				}
-				if _, e = tx.Exec(f.ctx, "ALTER TABLE mcpguard_ra.provisioning_jobs ENABLE TRIGGER provision_job_guard"); e != nil {
+				if _, e = tx.Exec(f.ctx, "ALTER TABLE zhiqi_ra.provisioning_jobs ENABLE TRIGGER provision_job_guard"); e != nil {
 					t.Fatal(e)
 				}
 				if tx.Commit(f.ctx) != nil {
@@ -197,14 +197,14 @@ func TestRecoveryV3UnknownUpgradeIntegration(t *testing.T) {
 		if _, e = target.Exec(f.ctx, string(migrationBytes(version))); e != nil {
 			t.Fatal(e)
 		}
-		if _, e = target.Exec(f.ctx, "INSERT INTO mcpguard_ra.schema_versions VALUES($1,$2)", version, migrationChecksum(version)); e != nil {
+		if _, e = target.Exec(f.ctx, "INSERT INTO zhiqi_ra.schema_versions VALUES($1,$2)", version, migrationChecksum(version)); e != nil {
 			t.Fatal(e)
 		}
 	}
 	// Clone only this new test organization into a genuine v3 schema. Temporarily
 	// disable restore-time triggers, as for an administrative data restore; every
 	// copied row comes from the actual approved/created/unknown source workflow.
-	tables := []string{"mcpguard.authorization_heads", "mcpguard.principals", "mcpguard_ra.resource_versions", "mcpguard_ra.resource_heads", "mcpguard_ra.profile_versions", "mcpguard_ra.tool_bindings", "mcpguard_ra.resource_access", "mcpguard_ra.subject_revisions", "mcpguard_ra.access_policy_versions", "mcpguard_ra.access_policy_heads", "mcpguard_ra.access_reviewers", "mcpguard_ra.access_requests", "mcpguard_ra.access_decisions", "mcpguard_ra.access_grant_ids", "mcpguard_ra.access_grant_versions", "mcpguard_ra.access_grant_heads", "mcpguard_ra.access_commands", "mcpguard_ra.access_audit", "mcpguard_ra.provision_targets", "mcpguard_ra.existing_account_registrations", "mcpguard_ra.provision_config_history", "mcpguard_ra.account_claims", "mcpguard_ra.provisioning_jobs", "mcpguard_ra.native_secrets", "mcpguard_ra.native_observations", "mcpguard_ra.native_accounts", "mcpguard_ra.provision_audit"}
+	tables := []string{"zhiqi.authorization_heads", "zhiqi.principals", "zhiqi_ra.resource_versions", "zhiqi_ra.resource_heads", "zhiqi_ra.profile_versions", "zhiqi_ra.tool_bindings", "zhiqi_ra.resource_access", "zhiqi_ra.subject_revisions", "zhiqi_ra.access_policy_versions", "zhiqi_ra.access_policy_heads", "zhiqi_ra.access_reviewers", "zhiqi_ra.access_requests", "zhiqi_ra.access_decisions", "zhiqi_ra.access_grant_ids", "zhiqi_ra.access_grant_versions", "zhiqi_ra.access_grant_heads", "zhiqi_ra.access_commands", "zhiqi_ra.access_audit", "zhiqi_ra.provision_targets", "zhiqi_ra.existing_account_registrations", "zhiqi_ra.provision_config_history", "zhiqi_ra.account_claims", "zhiqi_ra.provisioning_jobs", "zhiqi_ra.native_secrets", "zhiqi_ra.native_observations", "zhiqi_ra.native_accounts", "zhiqi_ra.provision_audit"}
 	tx, e := target.Begin(f.ctx)
 	if e != nil {
 		t.Fatal(e)
@@ -225,11 +225,11 @@ func TestRecoveryV3UnknownUpgradeIntegration(t *testing.T) {
 	if tx.Commit(f.ctx) != nil {
 		t.Fatal("v3 source restore failed")
 	}
-	if _, e = target.Exec(f.ctx, "SELECT setval('mcpguard.audit_events_seq_seq',1000000)"); e != nil {
+	if _, e = target.Exec(f.ctx, "SELECT setval('zhiqi.audit_events_seq_seq',1000000)"); e != nil {
 		t.Fatal(e)
 	}
 	var before string
-	if e = target.QueryRow(f.ctx, "SELECT to_jsonb(j)::text FROM mcpguard_ra.provisioning_jobs j WHERE org_id=$1 AND grant_id=$2", out.Request.OrgID, out.Grant.GrantID).Scan(&before); e != nil {
+	if e = target.QueryRow(f.ctx, "SELECT to_jsonb(j)::text FROM zhiqi_ra.provisioning_jobs j WHERE org_id=$1 AND grant_id=$2", out.Request.OrgID, out.Grant.GrantID).Scan(&before); e != nil {
 		t.Fatal(e)
 	}
 	if e = Migrate(f.ctx, dsn); e != nil {
@@ -240,22 +240,22 @@ func TestRecoveryV3UnknownUpgradeIntegration(t *testing.T) {
 	}
 	var after string
 	var generation int64
-	if e = target.QueryRow(f.ctx, "SELECT to_jsonb(j)::text FROM mcpguard_ra.provisioning_jobs j WHERE org_id=$1 AND grant_id=$2", out.Request.OrgID, out.Grant.GrantID).Scan(&after); e != nil || before != after {
+	if e = target.QueryRow(f.ctx, "SELECT to_jsonb(j)::text FROM zhiqi_ra.provisioning_jobs j WHERE org_id=$1 AND grant_id=$2", out.Request.OrgID, out.Grant.GrantID).Scan(&after); e != nil || before != after {
 		t.Fatal("v3 job plan or original outcome overwritten")
 	}
-	if e = target.QueryRow(f.ctx, "SELECT generation FROM mcpguard_ra.provision_recovery l JOIN mcpguard_ra.provisioning_jobs j USING(org_id,job_id) WHERE org_id=$1 AND grant_id=$2", out.Request.OrgID, out.Grant.GrantID).Scan(&generation); e != nil || generation != 0 {
+	if e = target.QueryRow(f.ctx, "SELECT generation FROM zhiqi_ra.provision_recovery l JOIN zhiqi_ra.provisioning_jobs j USING(org_id,job_id) WHERE org_id=$1 AND grant_id=$2", out.Request.OrgID, out.Grant.GrantID).Scan(&generation); e != nil || generation != 0 {
 		t.Fatal("upgrade fabricated an earlier recovery attempt")
 	}
-	binary := os.Getenv("MCPGUARD_TEST_CATALOG_BINARY")
+	binary := os.Getenv("ZHIQI_TEST_CATALOG_BINARY")
 	if binary == "" {
-		binary = filepath.Join("/work/.dev/ra06-build", "mcpguard-catalog")
+		binary = filepath.Join("/work/.dev/ra06-build", "zhiqi-catalog")
 	}
-	cmd := exec.Command(binary, "grant-provision-runtime", "mcpguard_provisioner")
-	cmd.Env = append(os.Environ(), "MCPGUARD_MIGRATION_DSN="+dsn)
+	cmd := exec.Command(binary, "grant-provision-runtime", "zhiqi_provisioner")
+	cmd.Env = append(os.Environ(), "ZHIQI_MIGRATION_DSN="+dsn)
 	if result, e := cmd.CombinedOutput(); e != nil {
 		t.Fatal("upgrade worker grant failed; output bytes: ", len(result))
 	}
-	workerURL, e := url.Parse(os.Getenv("MCPGUARD_TEST_PROVISIONER_DSN"))
+	workerURL, e := url.Parse(os.Getenv("ZHIQI_TEST_PROVISIONER_DSN"))
 	if e != nil {
 		t.Fatal("upgrade worker config invalid")
 	}
@@ -278,7 +278,7 @@ func TestRecoveryV3UnknownUpgradeIntegration(t *testing.T) {
 		t.Fatal("v3 unknown job did not recover with its first real lease: ", e)
 	}
 	var originalRows int
-	if target.QueryRow(f.ctx, "SELECT count(*) FROM mcpguard_ra.access_grant_versions WHERE org_id=$1 AND grant_id=$2", out.Request.OrgID, out.Grant.GrantID).Scan(&originalRows) != nil || originalRows != 2 {
+	if target.QueryRow(f.ctx, "SELECT count(*) FROM zhiqi_ra.access_grant_versions WHERE org_id=$1 AND grant_id=$2", out.Request.OrgID, out.Grant.GrantID).Scan(&originalRows) != nil || originalRows != 2 {
 		t.Fatal("upgraded activation history missing")
 	}
 }

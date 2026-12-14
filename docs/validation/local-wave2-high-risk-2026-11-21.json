@@ -177,7 +177,7 @@
                 "detail": {
                   "plan": {
                     "table": "orders",
-                    "schema": "mcpguard_w2_fixture",
+                    "schema": "zhiqi_w2_fixture",
                     "target": "order_recalc_1",
                     "tenantId": "tenant_a",
                     "newAmount": 120,
@@ -453,11 +453,11 @@
                 "detail": {
                   "plan": {
                     "table": "orders",
-                    "schema": "mcpguard_w2_fixture",
+                    "schema": "zhiqi_w2_fixture",
                     "target": "orders_shipping_lookup_idx",
                     "indexColumn": "shipping_code",
                     "affectedRows": 0,
-                    "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+                    "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
                   },
                   "planHash": "5zkAqW3C211E6C9khjxA_xa0cPTTB0MJyEvJsbKbQ08",
                   "operation": "CREATE_ORDERS_INDEX",
@@ -524,7 +524,7 @@
                     "outcome": "INDEX_CREATED",
                     "indexValid": true,
                     "affectedRows": 0,
-                    "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+                    "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
                   }
                 },
                 "at": "2026-11-21T05:19:58.057974+08:00"
@@ -643,7 +643,7 @@
           "afterPostgreSQL": {
             "index": {
               "valid": true,
-              "definition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+              "definition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
             },
             "orders": [
               {
@@ -722,7 +722,7 @@
                 "detail": {
                   "plan": {
                     "table": "orders",
-                    "schema": "mcpguard_w2_fixture",
+                    "schema": "zhiqi_w2_fixture",
                     "target": "order_cancelled_1",
                     "tenantId": "tenant_a",
                     "affectedRows": 1,
@@ -858,7 +858,7 @@
           "beforePostgreSQL": {
             "index": {
               "valid": true,
-              "definition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+              "definition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
             },
             "orders": [
               {
@@ -914,7 +914,7 @@
           "afterPostgreSQL": {
             "index": {
               "valid": true,
-              "definition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+              "definition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
             },
             "orders": [
               {
@@ -985,7 +985,7 @@
               "detail": {
                 "plan": {
                   "table": "orders",
-                  "schema": "mcpguard_w2_fixture",
+                  "schema": "zhiqi_w2_fixture",
                   "target": "order_recalc_1",
                   "tenantId": "tenant_a",
                   "newAmount": 120,
@@ -1088,8 +1088,8 @@
       },
       "checkedAt": "2026-11-20T21:20:19.635197+00:00",
       "sha256": {
-        "mcpguard": "4333493740caae69314fc57721779d4b050e7a3b30858d12e8495937c04eb51d",
-        "mcpguard-connect": "a3eeb57f692304401fa0b49a367c61a5c597073e828e71ef698b6e17a1ec9132",
+        "zhiqi": "4333493740caae69314fc57721779d4b050e7a3b30858d12e8495937c04eb51d",
+        "zhiqi-connect": "a3eeb57f692304401fa0b49a367c61a5c597073e828e71ef698b6e17a1ec9132",
         "w2_high_risk_orders.sql": "f15eef262746dbcd17cc67fe125b055af7098b0c29a4ed14bd5002c082ee21fe",
         "dsh-private-resume.mjs": "34823f1dbaabf228b409c8796ac9d916d575fb9f93d8ed0950f757467c6df00d",
         "dsh-tool-host.mjs": "18f3bfde3d1b59f6c4cfe4f4c04678614ffc918934958a4f399c7e7a374ac628"
@@ -1110,7 +1110,7 @@
               "detail": {
                 "plan": {
                   "table": "orders",
-                  "schema": "mcpguard_w2_fixture",
+                  "schema": "zhiqi_w2_fixture",
                   "target": "order_recalc_1",
                   "tenantId": "tenant_a",
                   "newAmount": 120,
@@ -1168,7 +1168,7 @@
               "detail": {
                 "plan": {
                   "table": "orders",
-                  "schema": "mcpguard_w2_fixture",
+                  "schema": "zhiqi_w2_fixture",
                   "target": "order_recalc_1",
                   "tenantId": "tenant_a",
                   "newAmount": 120,
@@ -1265,11 +1265,11 @@
               "detail": {
                 "plan": {
                   "table": "orders",
-                  "schema": "mcpguard_w2_fixture",
+                  "schema": "zhiqi_w2_fixture",
                   "target": "orders_shipping_lookup_idx",
                   "indexColumn": "shipping_code",
                   "affectedRows": 0,
-                  "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+                  "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
                 },
                 "planHash": "hR2_GsfrZKZbrNVCWgZzOuIYoPd69bWXpSCQIgSnTDQ",
                 "operation": "CREATE_ORDERS_INDEX",
@@ -1329,7 +1329,7 @@
                   "outcome": "INDEX_CREATED",
                   "indexValid": true,
                   "affectedRows": 0,
-                  "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+                  "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
                 }
               }
             },
@@ -1353,7 +1353,7 @@
               "detail": {
                 "plan": {
                   "table": "orders",
-                  "schema": "mcpguard_w2_fixture",
+                  "schema": "zhiqi_w2_fixture",
                   "target": "order_cancelled_1",
                   "tenantId": "tenant_a",
                   "affectedRows": 1,
@@ -1433,7 +1433,7 @@
         }
       ],
       "postgres": {
-        "index": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)",
+        "index": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)",
         "targetAmount": 120,
         "targetVersion": 2,
         "tenantBComparison": 100,
@@ -1455,7 +1455,7 @@
               "detail": {
                 "plan": {
                   "table": "orders",
-                  "schema": "mcpguard_w2_fixture",
+                  "schema": "zhiqi_w2_fixture",
                   "target": "order_recalc_1",
                   "tenantId": "tenant_a",
                   "newAmount": 120,
@@ -1520,11 +1520,11 @@
               "detail": {
                 "plan": {
                   "table": "orders",
-                  "schema": "mcpguard_w2_fixture",
+                  "schema": "zhiqi_w2_fixture",
                   "target": "orders_shipping_lookup_idx",
                   "indexColumn": "shipping_code",
                   "affectedRows": 0,
-                  "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+                  "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
                 },
                 "planHash": "3mmjv0N8jCTwlk7yKQIilP92ucCkf4BjX_xBuxJqtO0",
                 "operation": "CREATE_ORDERS_INDEX",
@@ -1568,7 +1568,7 @@
               "detail": {
                 "plan": {
                   "table": "orders",
-                  "schema": "mcpguard_w2_fixture",
+                  "schema": "zhiqi_w2_fixture",
                   "target": "order_recalc_1",
                   "tenantId": "tenant_a",
                   "newAmount": 120,
@@ -1674,7 +1674,7 @@
               "detail": {
                 "plan": {
                   "table": "orders",
-                  "schema": "mcpguard_w2_fixture",
+                  "schema": "zhiqi_w2_fixture",
                   "target": "order_recalc_1",
                   "tenantId": "tenant_a",
                   "newAmount": 120,
@@ -1739,11 +1739,11 @@
               "detail": {
                 "plan": {
                   "table": "orders",
-                  "schema": "mcpguard_w2_fixture",
+                  "schema": "zhiqi_w2_fixture",
                   "target": "orders_shipping_lookup_idx",
                   "indexColumn": "shipping_code",
                   "affectedRows": 0,
-                  "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+                  "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
                 },
                 "planHash": "FPqBVsFHnaptbMDj0uCRkvwb9-hP3iGEO6dE93E7p70",
                 "operation": "CREATE_ORDERS_INDEX",
@@ -1787,7 +1787,7 @@
               "detail": {
                 "plan": {
                   "table": "orders",
-                  "schema": "mcpguard_w2_fixture",
+                  "schema": "zhiqi_w2_fixture",
                   "target": "order_recalc_1",
                   "tenantId": "tenant_a",
                   "newAmount": 120,
@@ -1914,7 +1914,7 @@
               "detail": {
                 "plan": {
                   "table": "orders",
-                  "schema": "mcpguard_w2_fixture",
+                  "schema": "zhiqi_w2_fixture",
                   "target": "order_recalc_1",
                   "tenantId": "tenant_a",
                   "newAmount": 120,
@@ -1972,11 +1972,11 @@
               "detail": {
                 "plan": {
                   "table": "orders",
-                  "schema": "mcpguard_w2_fixture",
+                  "schema": "zhiqi_w2_fixture",
                   "target": "orders_shipping_lookup_idx",
                   "indexColumn": "shipping_code",
                   "affectedRows": 0,
-                  "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+                  "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
                 },
                 "planHash": "FE6dfrnGJPdOJuRIrNpiYXKN79D5l8Lm3Isq0BdgAKk",
                 "operation": "CREATE_ORDERS_INDEX",
@@ -2020,7 +2020,7 @@
               "detail": {
                 "plan": {
                   "table": "orders",
-                  "schema": "mcpguard_w2_fixture",
+                  "schema": "zhiqi_w2_fixture",
                   "target": "order_recalc_1",
                   "tenantId": "tenant_a",
                   "newAmount": 120,
@@ -2333,7 +2333,7 @@
                 "detail": {
                   "plan": {
                     "table": "orders",
-                    "schema": "mcpguard_w2_fixture",
+                    "schema": "zhiqi_w2_fixture",
                     "target": "order_recalc_1",
                     "tenantId": "tenant_a",
                     "newAmount": 120,
@@ -2633,11 +2633,11 @@
                 "detail": {
                   "plan": {
                     "table": "orders",
-                    "schema": "mcpguard_w2_fixture",
+                    "schema": "zhiqi_w2_fixture",
                     "target": "orders_shipping_lookup_idx",
                     "indexColumn": "shipping_code",
                     "affectedRows": 0,
-                    "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+                    "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
                   },
                   "planHash": "BymXQXpIuCjaduhmzkM2knLRyPSzdKT5g_AXtxdOR9w",
                   "operation": "CREATE_ORDERS_INDEX",
@@ -2704,7 +2704,7 @@
                     "outcome": "INDEX_CREATED",
                     "indexValid": true,
                     "affectedRows": 0,
-                    "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+                    "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
                   }
                 },
                 "at": "2026-11-21T05:56:54.765664+08:00"
@@ -2823,7 +2823,7 @@
           "afterPostgreSQL": {
             "index": {
               "valid": true,
-              "definition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+              "definition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
             },
             "orders": [
               {
@@ -2902,7 +2902,7 @@
                 "detail": {
                   "plan": {
                     "table": "orders",
-                    "schema": "mcpguard_w2_fixture",
+                    "schema": "zhiqi_w2_fixture",
                     "target": "order_cancelled_1",
                     "tenantId": "tenant_a",
                     "affectedRows": 1,
@@ -3038,7 +3038,7 @@
           "beforePostgreSQL": {
             "index": {
               "valid": true,
-              "definition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+              "definition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
             },
             "orders": [
               {
@@ -3094,7 +3094,7 @@
           "afterPostgreSQL": {
             "index": {
               "valid": true,
-              "definition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+              "definition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
             },
             "orders": [
               {
@@ -3155,11 +3155,11 @@
             "detail": {
               "plan": {
                 "table": "orders",
-                "schema": "mcpguard_w2_fixture",
+                "schema": "zhiqi_w2_fixture",
                 "target": "orders_shipping_lookup_idx",
                 "indexColumn": "shipping_code",
                 "affectedRows": 0,
-                "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+                "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
               },
               "planHash": "BymXQXpIuCjaduhmzkM2knLRyPSzdKT5g_AXtxdOR9w",
               "operation": "CREATE_ORDERS_INDEX",
@@ -3296,7 +3296,7 @@
               "detail": {
                 "plan": {
                   "table": "orders",
-                  "schema": "mcpguard_w2_fixture",
+                  "schema": "zhiqi_w2_fixture",
                   "target": "order_recalc_1",
                   "tenantId": "tenant_a",
                   "newAmount": 120,
@@ -3407,9 +3407,9 @@
       },
       "checkedAt": "2026-11-20T21:58:40.388320+00:00",
       "sha256": {
-        "mcpguard": "210ae37278f2f9fd5d54eb3cab9c303e7a22afe758d69b09689311bafe1afab6",
-        "mcpguard-connect": "a3eeb57f692304401fa0b49a367c61a5c597073e828e71ef698b6e17a1ec9132",
-        "mcpguard-http-helper": "a7842dcf85533865c13ae067fda0b7887dc1abe698e76c4616e6773b52405a1e",
+        "zhiqi": "210ae37278f2f9fd5d54eb3cab9c303e7a22afe758d69b09689311bafe1afab6",
+        "zhiqi-connect": "a3eeb57f692304401fa0b49a367c61a5c597073e828e71ef698b6e17a1ec9132",
+        "zhiqi-http-helper": "a7842dcf85533865c13ae067fda0b7887dc1abe698e76c4616e6773b52405a1e",
         "w2_high_risk_orders.sql": "f15eef262746dbcd17cc67fe125b055af7098b0c29a4ed14bd5002c082ee21fe",
         "dsh-private-resume.mjs": "be87c30e563ed7f08bdadd27848cb3195dfc3126e5590427192b5e1a00be8a2d",
         "dsh-tool-host.mjs": "6db2166fceb76addebe87d644d63d986d1cebf922a9beb6a026e8d3a74f25c85",
@@ -3601,7 +3601,7 @@
                 "detail": {
                   "plan": {
                     "table": "orders",
-                    "schema": "mcpguard_w2_fixture",
+                    "schema": "zhiqi_w2_fixture",
                     "target": "order_recalc_1",
                     "tenantId": "tenant_a",
                     "newAmount": 120,
@@ -3901,11 +3901,11 @@
                 "detail": {
                   "plan": {
                     "table": "orders",
-                    "schema": "mcpguard_w2_fixture",
+                    "schema": "zhiqi_w2_fixture",
                     "target": "orders_shipping_lookup_idx",
                     "indexColumn": "shipping_code",
                     "affectedRows": 0,
-                    "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+                    "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
                   },
                   "planHash": "851yITy7n2OG3IGBALukCiHTKxyvDlQhzk1_mtedDEY",
                   "operation": "CREATE_ORDERS_INDEX",
@@ -3972,7 +3972,7 @@
                     "outcome": "INDEX_CREATED",
                     "indexValid": true,
                     "affectedRows": 0,
-                    "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+                    "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
                   }
                 },
                 "at": "2026-11-21T06:01:51.292819+08:00"
@@ -4091,7 +4091,7 @@
           "afterPostgreSQL": {
             "index": {
               "valid": true,
-              "definition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+              "definition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
             },
             "orders": [
               {
@@ -4170,7 +4170,7 @@
                 "detail": {
                   "plan": {
                     "table": "orders",
-                    "schema": "mcpguard_w2_fixture",
+                    "schema": "zhiqi_w2_fixture",
                     "target": "order_cancelled_1",
                     "tenantId": "tenant_a",
                     "affectedRows": 1,
@@ -4306,7 +4306,7 @@
           "beforePostgreSQL": {
             "index": {
               "valid": true,
-              "definition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+              "definition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
             },
             "orders": [
               {
@@ -4362,7 +4362,7 @@
           "afterPostgreSQL": {
             "index": {
               "valid": true,
-              "definition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+              "definition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
             },
             "orders": [
               {
@@ -4425,11 +4425,11 @@
             "detail": {
               "plan": {
                 "table": "orders",
-                "schema": "mcpguard_w2_fixture",
+                "schema": "zhiqi_w2_fixture",
                 "target": "orders_shipping_lookup_idx",
                 "indexColumn": "shipping_code",
                 "affectedRows": 0,
-                "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)"
+                "indexDefinition": "CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)"
               },
               "planHash": "851yITy7n2OG3IGBALukCiHTKxyvDlQhzk1_mtedDEY",
               "operation": "CREATE_ORDERS_INDEX",
@@ -4544,9 +4544,9 @@
       ],
       "checkedAt": "2026-11-20T22:02:13.447665+00:00",
       "sha256": {
-        "mcpguard": "210ae37278f2f9fd5d54eb3cab9c303e7a22afe758d69b09689311bafe1afab6",
-        "mcpguard-connect": "a3eeb57f692304401fa0b49a367c61a5c597073e828e71ef698b6e17a1ec9132",
-        "mcpguard-http-helper": "a7842dcf85533865c13ae067fda0b7887dc1abe698e76c4616e6773b52405a1e",
+        "zhiqi": "210ae37278f2f9fd5d54eb3cab9c303e7a22afe758d69b09689311bafe1afab6",
+        "zhiqi-connect": "a3eeb57f692304401fa0b49a367c61a5c597073e828e71ef698b6e17a1ec9132",
+        "zhiqi-http-helper": "a7842dcf85533865c13ae067fda0b7887dc1abe698e76c4616e6773b52405a1e",
         "w2_high_risk_orders.sql": "f15eef262746dbcd17cc67fe125b055af7098b0c29a4ed14bd5002c082ee21fe",
         "dsh-private-resume.mjs": "be87c30e563ed7f08bdadd27848cb3195dfc3126e5590427192b5e1a00be8a2d",
         "dsh-tool-host.mjs": "6db2166fceb76addebe87d644d63d986d1cebf922a9beb6a026e8d3a74f25c85",
@@ -4563,9 +4563,9 @@
   "verifiedLocal": {
     "status": "PASS",
     "sharedBuildFingerprints": {
-      "mcpguard": "210ae37278f2f9fd5d54eb3cab9c303e7a22afe758d69b09689311bafe1afab6",
-      "mcpguard-connect": "a3eeb57f692304401fa0b49a367c61a5c597073e828e71ef698b6e17a1ec9132",
-      "mcpguard-http-helper": "a7842dcf85533865c13ae067fda0b7887dc1abe698e76c4616e6773b52405a1e",
+      "zhiqi": "210ae37278f2f9fd5d54eb3cab9c303e7a22afe758d69b09689311bafe1afab6",
+      "zhiqi-connect": "a3eeb57f692304401fa0b49a367c61a5c597073e828e71ef698b6e17a1ec9132",
+      "zhiqi-http-helper": "a7842dcf85533865c13ae067fda0b7887dc1abe698e76c4616e6773b52405a1e",
       "w2_high_risk_orders.sql": "f15eef262746dbcd17cc67fe125b055af7098b0c29a4ed14bd5002c082ee21fe",
       "dsh-private-resume.mjs": "be87c30e563ed7f08bdadd27848cb3195dfc3126e5590427192b5e1a00be8a2d",
       "dsh-tool-host.mjs": "6db2166fceb76addebe87d644d63d986d1cebf922a9beb6a026e8d3a74f25c85",

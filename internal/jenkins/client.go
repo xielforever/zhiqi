@@ -20,7 +20,7 @@ import (
 	"unicode"
 
 	"github.com/google/uuid"
-	"github.com/xielforever/MCPGuard/internal/privatefile"
+	"github.com/xielforever/zhiqi/internal/privatefile"
 )
 
 var (
@@ -176,7 +176,7 @@ func (c *Client) inScope(name string) bool {
 
 func (c *Client) reference(name string) string {
 	mac := hmac.New(sha256.New, []byte(c.cfg.APIToken))
-	_, _ = mac.Write([]byte("mcpguard-jenkins-job/v1/" + c.binding + "/" + name))
+	_, _ = mac.Write([]byte("zhiqi-jenkins-job/v1/" + c.binding + "/" + name))
 	return base64.RawURLEncoding.EncodeToString([]byte(name)) + "." + base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 }
 

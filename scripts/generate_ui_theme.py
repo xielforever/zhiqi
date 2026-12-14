@@ -7,8 +7,8 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-TOKENS = ROOT / 'design-system/mcpguard/tokens.json'
-LABELS = ROOT / 'design-system/mcpguard/state-labels.json'
+TOKENS = ROOT / 'design-system/zhiqi/tokens.json'
+LABELS = ROOT / 'design-system/zhiqi/state-labels.json'
 DESTINATION = ROOT / 'internal/uitheme'
 
 
@@ -84,7 +84,7 @@ def generate():
         f'// UI/UX {tokens["version"]}; source SHA-256 {fingerprint}',
         '(() => {',
         '  const freeze = value => { Object.values(value).forEach(v => { if (v && typeof v === "object") freeze(v); }); return Object.freeze(value); };',
-        '  globalThis.MCPGuardUIStateLabels = freeze(' + data + ');',
+        '  globalThis.ZhiqiUIStateLabels = freeze(' + data + ');',
         '})();', ''
     ])
     return {'tokens.generated.css': css, 'state-labels.generated.js': javascript}

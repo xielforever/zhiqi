@@ -4,8 +4,8 @@ import (
 	"crypto/sha256"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 	"net/url"
 	"os"
 	"os/exec"
@@ -36,11 +36,11 @@ func TestPrivateDownloadV5UpgradeIntegration(t *testing.T) {
 		if _, e = target.Exec(f.ctx, string(migrationBytes(v))); e != nil {
 			t.Fatal(e)
 		}
-		if _, e = target.Exec(f.ctx, "INSERT INTO mcpguard_ra.schema_versions VALUES($1,$2)", v, migrationChecksum(v)); e != nil {
+		if _, e = target.Exec(f.ctx, "INSERT INTO zhiqi_ra.schema_versions VALUES($1,$2)", v, migrationChecksum(v)); e != nil {
 			t.Fatal(e)
 		}
 	}
-	rows, e := target.Query(f.ctx, `SELECT table_schema||'.'||table_name FROM information_schema.columns WHERE column_name='org_id' AND table_schema IN ('mcpguard','mcpguard_ra') GROUP BY table_schema,table_name ORDER BY table_schema,table_name`)
+	rows, e := target.Query(f.ctx, `SELECT table_schema||'.'||table_name FROM information_schema.columns WHERE column_name='org_id' AND table_schema IN ('zhiqi','zhiqi_ra') GROUP BY table_schema,table_name ORDER BY table_schema,table_name`)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -73,10 +73,10 @@ func TestPrivateDownloadV5UpgradeIntegration(t *testing.T) {
 	// The use counter is intentionally global by real key fingerprint. It is
 	// copied as part of restore rather than recreated at zero for this issuer.
 	var usage []byte
-	if e = f.admin.QueryRow(f.ctx, "SELECT jsonb_agg(to_jsonb(u)) FROM mcpguard_ra.credential_key_usage u WHERE fingerprint=$1", f.config.Issuer.KeyFingerprint).Scan(&usage); e != nil {
+	if e = f.admin.QueryRow(f.ctx, "SELECT jsonb_agg(to_jsonb(u)) FROM zhiqi_ra.credential_key_usage u WHERE fingerprint=$1", f.config.Issuer.KeyFingerprint).Scan(&usage); e != nil {
 		t.Fatal(e)
 	}
-	if _, e = tx.Exec(f.ctx, "INSERT INTO mcpguard_ra.credential_key_usage SELECT * FROM jsonb_populate_recordset(NULL::mcpguard_ra.credential_key_usage,$1::jsonb)", usage); e != nil {
+	if _, e = tx.Exec(f.ctx, "INSERT INTO zhiqi_ra.credential_key_usage SELECT * FROM jsonb_populate_recordset(NULL::zhiqi_ra.credential_key_usage,$1::jsonb)", usage); e != nil {
 		t.Fatal(e)
 	}
 	if e = tx.Commit(f.ctx); e != nil {
@@ -94,22 +94,22 @@ func TestPrivateDownloadV5UpgradeIntegration(t *testing.T) {
 		}
 	}
 	var after []byte
-	if e = target.QueryRow(f.ctx, "SELECT jsonb_agg(to_jsonb(u)) FROM mcpguard_ra.credential_key_usage u WHERE fingerprint=$1", f.config.Issuer.KeyFingerprint).Scan(&after); e != nil || sha256.Sum256(usage) != sha256.Sum256(after) {
+	if e = target.QueryRow(f.ctx, "SELECT jsonb_agg(to_jsonb(u)) FROM zhiqi_ra.credential_key_usage u WHERE fingerprint=$1", f.config.Issuer.KeyFingerprint).Scan(&after); e != nil || sha256.Sum256(usage) != sha256.Sum256(after) {
 		t.Fatal("key counter reset on upgrade")
 	}
 	var tickets int
-	if target.QueryRow(f.ctx, "SELECT count(*) FROM mcpguard_ra.download_tickets").Scan(&tickets) != nil || tickets != 0 {
+	if target.QueryRow(f.ctx, "SELECT count(*) FROM zhiqi_ra.download_tickets").Scan(&tickets) != nil || tickets != 0 {
 		t.Fatal("upgrade manufactured tickets")
 	}
-	if _, e = target.Exec(f.ctx, "SELECT setval('mcpguard.audit_events_seq_seq',1000000)"); e != nil {
+	if _, e = target.Exec(f.ctx, "SELECT setval('zhiqi.audit_events_seq_seq',1000000)"); e != nil {
 		t.Fatal(e)
 	}
-	command := exec.Command(os.Getenv("MCPGUARD_TEST_CATALOG_BINARY"), "grant-delivery-runtime", "mcpguard_downloads")
-	command.Env = append(os.Environ(), "MCPGUARD_MIGRATION_DSN="+dsn)
+	command := exec.Command(os.Getenv("ZHIQI_TEST_CATALOG_BINARY"), "grant-delivery-runtime", "zhiqi_downloads")
+	command.Env = append(os.Environ(), "ZHIQI_MIGRATION_DSN="+dsn)
 	if result, e := command.CombinedOutput(); e != nil {
 		t.Fatal("upgrade grant failed, output bytes: ", len(result))
 	}
-	address, _ = url.Parse(os.Getenv("MCPGUARD_TEST_DELIVERY_DSN"))
+	address, _ = url.Parse(os.Getenv("ZHIQI_TEST_DELIVERY_DSN"))
 	address.Path = "/" + database
 	store, e := metadata.Open(f.ctx, address.String(), f.s.Catalog.Store.Vault)
 	if e != nil {

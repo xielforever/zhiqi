@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/resources"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/resources"
 )
 
 func (g *Gateway) AttachDownloads(service *resources.DownloadService) {
@@ -115,7 +115,7 @@ func (g *Gateway) privateDownloadHTTP(w http.ResponseWriter, r *http.Request) {
 		writeResourceHTTP(w, nil, resources.ErrDenied)
 		return
 	}
-	if r.URL.RawQuery != "" || r.Header.Get("Origin") != "" || r.Header.Get("Cookie") != "" || len(r.Header.Values("X-MCPGuard-Delivery-Token")) != 1 || len(r.Header.Values("Authorization")) != 1 {
+	if r.URL.RawQuery != "" || r.Header.Get("Origin") != "" || r.Header.Get("Cookie") != "" || len(r.Header.Values("X-zhiqi-Delivery-Token")) != 1 || len(r.Header.Values("Authorization")) != 1 {
 		writeResourceHTTP(w, nil, resources.ErrDenied)
 		return
 	}
@@ -146,7 +146,7 @@ func (g *Gateway) privateDownloadHTTP(w http.ResponseWriter, r *http.Request) {
 		writeResourceHTTP(w, nil, resources.ErrUnavailable)
 		return
 	}
-	proof := r.Header.Get("X-MCPGuard-Delivery-Token")
+	proof := r.Header.Get("X-zhiqi-Delivery-Token")
 	in := v02.DownloadIDInput{DownloadID: r.PathValue("id")}
 	var contextProof *resources.ContextProof
 	if raw := r.Header.Get(resources.ContextHeader); len(r.Header.Values(resources.ContextHeader)) > 0 {
@@ -179,9 +179,9 @@ func (g *Gateway) privateDownloadHTTP(w http.ResponseWriter, r *http.Request) {
 	send := func(ticket v02.DownloadTicket, digest string, blob []byte) error {
 		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(3 * time.Second))
 		w.Header().Set("Content-Type", "application/octet-stream")
-		w.Header().Set("Content-Disposition", `attachment; filename="mcpguard-`+ticket.CredentialID+`.mgcred"`)
+		w.Header().Set("Content-Disposition", `attachment; filename="zhiqi-`+ticket.CredentialID+`.mgcred"`)
 		w.Header().Set("Content-Length", strconv.Itoa(len(blob)))
-		w.Header().Set("X-MCPGuard-Package-SHA256", digest)
+		w.Header().Set("X-zhiqi-Package-SHA256", digest)
 		started = true
 		w.WriteHeader(http.StatusOK)
 		n, e := w.Write(blob)

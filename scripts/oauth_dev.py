@@ -38,17 +38,17 @@ def up():
     STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
     if not (STATE / "env.json").exists():
         save("env.json", {
-            "container": "mcpguard-oauth-postgres",
+            "container": "zhiqi-oauth-postgres",
             **{k: secrets.token_hex(24) for k in ("admin_password", "app_password", "reader_password")},
-            **{k: base64.b64encode(secrets.token_bytes(32)).decode() for k in ("MCPGUARD_ENCRYPTION_KEY", "MCPGUARD_PLAN_KEY")},
-            "MCPGUARD_AUTH_MODE": "dev-tokens", "MCPGUARD_LISTEN": "127.0.0.1:18081",
+            **{k: base64.b64encode(secrets.token_bytes(32)).decode() for k in ("ZHIQI_ENCRYPTION_KEY", "ZHIQI_PLAN_KEY")},
+            "ZHIQI_AUTH_MODE": "dev-tokens", "ZHIQI_LISTEN": "127.0.0.1:18081",
             **{name + "_token": secrets.token_urlsafe(32) for name in dev.IDS},
         })
     dev.STATE = STATE
     dev.up()
     if not (STATE / "credentials.json").exists():
         save("credentials.json", {
-            "client_id": "mcpguard-chatgpt-local",
+            "client_id": "zhiqi-chatgpt-local",
             "client_secret": secrets.token_urlsafe(32),
             "passwords": {name: secrets.token_urlsafe(32) for name in dev.IDS},
         })
@@ -74,8 +74,8 @@ def configure(origin, redirect=None):
 def runtime():
     cfg = read("env.json")
     env = dev.runtime_env(cfg)
-    env["MCPGUARD_AUTH_MODE"] = "oauth-fixture"
-    env["MCPGUARD_OAUTH_FIXTURE_CONFIG"] = str(STATE / "server.json")
+    env["ZHIQI_AUTH_MODE"] = "oauth-fixture"
+    env["ZHIQI_OAUTH_FIXTURE_CONFIG"] = str(STATE / "server.json")
     return env
 
 
@@ -93,10 +93,10 @@ def main():
         configure(args.origin, args.redirect)
     elif args.command == "run":
         # No database admin credentials or login/client secrets in argv or env.
-        os.execve(str(dev.ROOT / "bin/mcpguard"), ["mcpguard"], runtime())
+        os.execve(str(dev.ROOT / "bin/zhiqi"), ["zhiqi"], runtime())
     else:
         cfg, server = read("env.json"), read("server.json")
-        print(json.dumps({"listen": cfg["MCPGUARD_LISTEN"], "resource": server["public_origin"] + "/mcp",
+        print(json.dumps({"listen": cfg["ZHIQI_LISTEN"], "resource": server["public_origin"] + "/mcp",
                           "client_id": server["client_id"], "redirect_uris": server["redirect_uris"],
                           "authentication": "oauth-fixture", "secrets_printed": False}, indent=2))
 

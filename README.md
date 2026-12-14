@@ -1,16 +1,16 @@
 # 执契 · 企业应用连接器
 
-<img src="design-system/mcpguard/brand/zhiqi-seal-concept.png" width="400" alt="执契的白文方印与碑刻字标">
+<img src="design-system/zhiqi/brand/zhiqi-seal-concept.png" width="400" alt="执契的白文方印与碑刻字标">
 
-执契（原 MCPGuard）让 AI 客户端按授权访问企业应用，对敏感操作提供审批和审计。管理员在[执契控制台](docs/console-connectors.md)登记 PostgreSQL、MySQL、Redis、Jenkins 和 Kubernetes 等应用，再按身份授予调用权限。
+执契让 AI 客户端按授权访问企业应用，对敏感操作提供审批和审计。管理员在[执契控制台](docs/console-connectors.md)登记 PostgreSQL、MySQL、Redis、Jenkins 和 Kubernetes 等应用，再按身份授予调用权限。
 
 [华为云 xyc CCE 隔离验收](deploy/helm/zhiqi/README.md)提供 Helm 发布包、Nacos 元库配置和本机 DSH Desktop 的接入流程。
 
 ## 客户端接入
 
-标准 MCP 客户端可通过 `/mcp` 使用 Streamable HTTP，支持 stdio 的客户端可通过 `mcpguard-connect` 接入同一个网关。DeepSeek Harness（DSH）可在内置 MCP 设置中添加该入口，按[接入说明](docs/console-connectors.md#客户端接入)发现获准应用，或复用 [Jenkins 受控构建流程](docs/jenkins-integration.md)。
+标准 MCP 客户端可通过 `/mcp` 使用 Streamable HTTP，支持 stdio 的客户端可通过 `zhiqi-connect` 接入同一个网关。DeepSeek Harness（DSH）可在内置 MCP 设置中添加该入口，按[接入说明](docs/console-connectors.md#客户端接入)发现获准应用，或复用 [Jenkins 受控构建流程](docs/jenkins-integration.md)。
 
-MCP 握手通过 `serverInfo.title` 提供展示名。已有接入可继续使用原服务标识 `serverInfo.name`、`mcpguard-*` 命令、`MCPGUARD_*` 环境变量及原有工具和路径。
+MCP 握手通过 `serverInfo.title` 提供展示名，`serverInfo.name` 为 `zhiqi`；客户端使用 `zhiqi-*` 命令、`ZHIQI_*` 环境变量及现有工具和路径。
 
 ## 本机运行记录
 
@@ -39,7 +39,7 @@ make dev-run   # 网关 http://127.0.0.1:8080/mcp
 支持 stdio 的客户端可启动：
 
 ```bash
-python3 /absolute/path/to/MCPGuard/scripts/dev.py connect --employee alice
+python3 /absolute/path/to/执契/scripts/dev.py connect --employee alice
 ```
 
 测试工具 `pg.get_demo_item` 只接受 `{"itemId":"item_demo_1"}`；数据范围由网关根据员工注入。`audit.list` 接受 `{"after":"0","limit":2}`，仅查询当前身份的审计摘要，每页 1–100 条。`gateway.health` 接受 `{}`，分别检查进程存活及元数据/业务 PG 依赖就绪。Alice、Bob 访问各自业务范围，Visitor 只有本人审计及健康检查权。随机秘密位于忽略提交的 `.dev/env.json`（0600）；`make dev-down` 清除本项目的本地测试容器和数据。
@@ -106,7 +106,7 @@ RA-10 已补齐原生 HTTP 私有头 helper、有界同步 worker、可选 stdio
 
 ## 2026-11-14：RA-11 计划读取与凭据绑定
 
-已实现 `pg.get_item` 计划读取：显式 `resourceId`/`credentialId`、不可变计划绑定、派发前后资格复查、服务端解析原生凭据和关联审计。工具只在 `MCPGUARD_RESOURCE_READS=enabled` 且提供显式私密文件时注册，默认构建仍不开放正式业务读取；契约保持 0.2.7，未新增字段。299 Go race 通过，见[验收](docs/validation/local-ra11-2026-11-14.md)。下一项为 RA-12 的受控写与他人审批，真实客户端与生产部署仍未验收。
+已实现 `pg.get_item` 计划读取：显式 `resourceId`/`credentialId`、不可变计划绑定、派发前后资格复查、服务端解析原生凭据和关联审计。工具只在 `ZHIQI_RESOURCE_READS=enabled` 且提供显式私密文件时注册，默认构建仍不开放正式业务读取；契约保持 0.2.7，未新增字段。299 Go race 通过，见[验收](docs/validation/local-ra11-2026-11-14.md)。下一项为 RA-12 的受控写与他人审批，真实客户端与生产部署仍未验收。
 
 ## 2026-11-16：RA-12 受控写与他人审批
 
@@ -114,7 +114,7 @@ RA-10 已补齐原生 HTTP 私有头 helper、有界同步 worker、可选 stdio
 
 ## 2026-11-16：RA-13 文件/授权/主体/资源级吊销与 epoch
 
-已实现运营方特权的 `mcpguard-catalog revoke`：按文件（凭据）、授权、主体、资源四级撤销，单事务内锁定并推进授权 epoch、级联终态化租约/未领取 ticket/context/grant、禁用绑定与资源头，并写入带影响计数的撤销审计。撤销提交后新领取与新派发失败，另一副本连接池也能观察到 epoch 与终态。标准场景 299 Go race 通过；吊销场景 5 项端到端用例通过，见[实现说明](docs/revocations-local.md)与[验收](docs/validation/local-ra13-2026-11-16.md)。在途停止与原生清理（RA-14）、客户端缓存清理与真实客户端（RA-18）、控制台撤销页（RA-16）未验收。
+已实现运营方特权的 `zhiqi-catalog revoke`：按文件（凭据）、授权、主体、资源四级撤销，单事务内锁定并推进授权 epoch、级联终态化租约/未领取 ticket/context/grant、禁用绑定与资源头，并写入带影响计数的撤销审计。撤销提交后新领取与新派发失败，另一副本连接池也能观察到 epoch 与终态。标准场景 299 Go race 通过；吊销场景 5 项端到端用例通过，见[实现说明](docs/revocations-local.md)与[验收](docs/validation/local-ra13-2026-11-16.md)。在途停止与原生清理（RA-14）、客户端缓存清理与真实客户端（RA-18）、控制台撤销页（RA-16）未验收。
 
 ## 2026-11-16：RA-14 在途停止、池淘汰与清理状态
 
@@ -134,4 +134,8 @@ RA-10 已补齐原生 HTTP 私有头 helper、有界同步 worker、可选 stdio
 
 ## 2026-11-26：执契 CCE 隔离验收
 
-在华为云 xyc CCE 的 `zhiqi` 命名空间以单副本 `Recreate` 发布 `zhiqi` Helm release，启动时从 Nacos 读取 `zhiqi / ZHIQI / metadata-pg.json` 的 PostgreSQL 元数据库配置，并以 `verify-ca` 连接执契专库。管理员在 `/console/` 创建、测试、启用并授权 Jenkins App；已安装的 DSH Desktop（`0.2.2-rc.5`）以独立申请人身份对同一 `connectorId` 完成订单/库存两次受控构建、独立审批、申请人恢复及 Jenkins 队列/构建回执。权限、停用、参数漂移、重复提交、Pod 替换和缩容恢复通过；回执丢失只完成部分验证。镜像 `zhiqi-d1f18f7@sha256:2a7e...3e0a4`，源码提交 `d1f18f7`。全部脱敏记录、截图和边界见[执契 CCE 隔离验收](docs/validation/zhiqi-cce-isolated-acceptance-2026-11-26.md)。生产发布仍由 [#24](https://github.com/xielforever/MCPGuard/issues/24) 与 [#25](https://github.com/xielforever/MCPGuard/issues/25) 批准和现场验收。
+在华为云 xyc CCE 的 `zhiqi` 命名空间以单副本 `Recreate` 发布 `zhiqi` Helm release，启动时从 Nacos 读取 `zhiqi / ZHIQI / metadata-pg.json` 的 PostgreSQL 元数据库配置，并以 `verify-ca` 连接执契专库。管理员在 `/console/` 创建、测试、启用并授权 Jenkins App；已安装的 DSH Desktop（`0.2.2-rc.5`）以独立申请人身份对同一 `connectorId` 完成订单/库存两次受控构建、独立审批、申请人恢复及 Jenkins 队列/构建回执。权限、停用、参数漂移、重复提交、Pod 替换和缩容恢复通过；回执丢失只完成部分验证。镜像 `zhiqi-d1f18f7@sha256:2a7e...3e0a4`，源码提交 `d1f18f7`。全部脱敏记录、截图和边界见[执契 CCE 隔离验收](docs/validation/zhiqi-cce-isolated-acceptance-2026-11-26.md)。生产发布仍由 [#24](https://github.com/xielforever/zhiqi/issues/24) 与 [#25](https://github.com/xielforever/zhiqi/issues/25) 批准和现场验收。
+
+## 2026-12-14：项目全量改名为 zhiqi / 执契
+
+项目已完成破坏性全量改名：Go module 为 `github.com/xielforever/zhiqi`，命令为 `zhiqi` / `zhiqi-connect` 等，环境变量为 `ZHIQI_*`，PostgreSQL schema 为 `zhiqi`，GitHub 仓库为 `xielforever/zhiqi`。tracked 文件和路径中不再保留旧技术名称；历史截图像素除外。当前 CCE 镜像 `sha256:0578bf65e5a1580b8d9f84dbf4981d31ffda82fe49d85a0e2c5064f3ed4a95c2`，Helm revision 17，网关 `3/3`、控制台 `1/1`，管理员登录、控制台 state、MCP `serverInfo.name=zhiqi` 和 `/livez`、`/console/`、`/readyz` 均通过。详见[全量改名记录](docs/validation/zhiqi-rename-2026-12-14.md)。

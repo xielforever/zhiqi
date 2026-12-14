@@ -10,11 +10,11 @@ import (
 	"sync"
 	"time"
 
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/deliveryclient"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/deliveryclient"
 )
 
-const CapabilityName = "io.mcpguard/private-client"
+const CapabilityName = "io.zhiqi/private-client"
 
 var ErrAdapter = errors.New("private client synchronization unavailable; business requests are never replayed")
 var ErrReconnect = errors.New("private Context requires host reconnect or explicit private repair")

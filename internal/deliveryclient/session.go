@@ -20,8 +20,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/privatefile"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/privatefile"
 )
 
 var ErrSession = errors.New("private session operation failed; inspect current identity, context and safe task status")
@@ -215,13 +215,13 @@ func (s *Session) request(ctx context.Context, method, path, name string, in, ou
 		return ErrSession
 	}
 	r.Header.Set("Authorization", "Bearer "+s.client.caller)
-	r.Header.Set("X-MCPGuard-Delivery-Token", s.client.proof)
+	r.Header.Set("X-zhiqi-Delivery-Token", s.client.proof)
 	r.Header.Set("Accept", "application/json")
 	if !create {
 		if s.client.contextProof == "" {
 			return ErrSession
 		}
-		r.Header.Set("X-MCPGuard-Credential-Context", s.client.contextProof)
+		r.Header.Set("X-zhiqi-Credential-Context", s.client.contextProof)
 	}
 	if in != nil {
 		r.Header.Set("Content-Type", "application/json")
@@ -372,7 +372,7 @@ func (s *Session) Prepare(ctx context.Context, grant string) (v02.PrepareDownloa
 	}
 	return out, nil
 }
-func cacheName(id string) string { return "mcpguard-" + id + ".mgcred" }
+func cacheName(id string) string { return "zhiqi-" + id + ".mgcred" }
 func (s *Session) file(entry *cacheEntry) ([]byte, error) {
 	raw, e := privatefile.Read(filepath.Join(s.dir, "files", cacheName(entry.CredentialID)), v02.MaxPackageBytes)
 	if e != nil || digestOf(raw) != entry.Digest || checkEnvelope(raw) != nil {
@@ -397,7 +397,7 @@ func (s *Session) inventory() (int, int64, error) {
 	var size int64
 	for _, f := range files {
 		name := f.Name()
-		id := strings.TrimSuffix(strings.TrimPrefix(name, "mcpguard-"), ".mgcred")
+		id := strings.TrimSuffix(strings.TrimPrefix(name, "zhiqi-"), ".mgcred")
 		if name != cacheName(id) || !validID(id) || f.IsDir() {
 			return 0, 0, ErrSession
 		}
@@ -478,7 +478,7 @@ func (s *Session) claim(ctx context.Context, ticket v02.DownloadTicket) (*cacheE
 		return nil, ErrSession
 	}
 	raw, e := io.ReadAll(io.LimitReader(response.Body, v02.MaxPackageBytes+1))
-	if e != nil || int64(len(raw)) != response.ContentLength || checkEnvelope(raw) != nil || digestOf(raw) != response.Header.Get("X-MCPGuard-Package-SHA256") {
+	if e != nil || int64(len(raw)) != response.ContentLength || checkEnvelope(raw) != nil || digestOf(raw) != response.Header.Get("X-zhiqi-Package-SHA256") {
 		return nil, ErrSession
 	}
 	if os.IsNotExist(exists) {

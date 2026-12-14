@@ -1,14 +1,14 @@
 {
   "status": "PASS",
-  "server": "mcpguard_local",
+  "server": "zhiqi_local",
   "tool": "audit.list",
   "deployment": {
     "at": "2026-10-23T06:36:57.509095+00:00",
     "endpoint": "http://127.0.0.1:18080/mcp",
-    "gateway": "mcpguard-local-gateway",
+    "gateway": "zhiqi-local-gateway",
     "previousSHA256": "c9f1fdc63367bcfbc26ac7cba37d020e0703662e97332f58f65ce4bff07ed8a0",
     "deployedSHA256": "72a29ed847de1316c3711f606e446a1da3eb97c879e1e08047957b3856c31ae7",
-    "backupDirectory": "/mnt/c/dev/projects/MCPGuard/.dev/local-service/before-audit-list-20261023T063651Z",
+    "backupDirectory": "/mnt/c/dev/projects/zhiqi/.dev/local-service/before-audit-list-20261023T063651Z",
     "ledgerBefore": {
       "actions": 91,
       "attempts": 91,
@@ -104,7 +104,7 @@
   },
   "nativeAuditInvocation": {
     "status": "PASS",
-    "invocation": "Current chat native tool mcp__mcpguard_local__audit_list",
+    "invocation": "Current chat native tool mcp__zhiqi_local__audit_list",
     "evidence": "local-audit-list-native-2026-10-23.json",
     "arguments": [
       {
@@ -149,7 +149,7 @@
   },
   "verifiedAtUTC": "2026-10-23 13:55:48 UTC",
   "nativeToolCatalog": [
-    "mcp__mcpguard_local__audit_list",
-    "mcp__mcpguard_local__pg_get_demo_item"
+    "mcp__zhiqi_local__audit_list",
+    "mcp__zhiqi_local__pg_get_demo_item"
   ]
 }

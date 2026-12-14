@@ -23,36 +23,36 @@ ROOT = fixture.ROOT
 BUILD = ROOT / '.dev/ra18-build'
 ITEM = 'item_demo_1'
 SELF_SERVICE = '/console/api/v2/self-service/'
-CONTEXT_HEADER = 'X-MCPGuard-Credential-Context'
+CONTEXT_HEADER = 'X-zhiqi-Credential-Context'
 HOST_LAUNCHER = (
     'import json,os,sys; '
     'token=json.load(open(sys.argv[1]))["alice_token"]; '
-    'os.execve(sys.argv[2],sys.argv[2:],dict(os.environ,MCPGUARD_TOKEN=token))'
+    'os.execve(sys.argv[2],sys.argv[2:],dict(os.environ,ZHIQI_TOKEN=token))'
 )
 
 
 def configure(entry):
-    fixture.STATE_ROOT = Path.home() / '.local/state/mcpguard-ra18'
+    fixture.STATE_ROOT = Path.home() / '.local/state/zhiqi-ra18'
     fixture.BUILD = BUILD
-    fixture.BINARIES += ('mcpguard-http-helper',)
+    fixture.BINARIES += ('zhiqi-http-helper',)
     fixture.configure_fixture(False)
     fixture.base.POINTER = ROOT / f'.dev/ra18-{entry}-latest'
 
 
 def prepare():
-    os.environ['MCPGUARD_FIXTURE_WRITE'] = '1'
+    os.environ['ZHIQI_FIXTURE_WRITE'] = '1'
     fixture.read.prepare()
     state, cfg = fixture.base.selected()
-    env = os.environ | {'MCPGUARD_MIGRATION_DSN': cfg['MCPGUARD_MIGRATION_DSN']}
-    for role in ('mcpguard_app', 'mcpguard_contexts'):
-        fixture.invoke(state, 'mcpguard-catalog', ['grant-write-runtime', role], env)
+    env = os.environ | {'ZHIQI_MIGRATION_DSN': cfg['ZHIQI_MIGRATION_DSN']}
+    for role in ('zhiqi_app', 'zhiqi_contexts'):
+        fixture.invoke(state, 'zhiqi-catalog', ['grant-write-runtime', role], env)
 
 
 class Codex:
     """Drive the product's own MCP connection and tool UI RPCs."""
 
     def __init__(self, executable, server_config, env, log):
-        self.override = 'mcp_servers={mcpguard_ra18={' + server_config + '}}'
+        self.override = 'mcp_servers={zhiqi_ra18={' + server_config + '}}'
         self.process = subprocess.Popen(
             [executable, '-c', self.override, 'app-server', '--stdio'], cwd=ROOT,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, env=env,
@@ -96,7 +96,7 @@ class Codex:
         return self.receive(self.send(method, params))
 
     def start(self):
-        result = self.rpc('initialize', {'clientInfo': {'name': 'mcpguard-ra18-verifier', 'version': '1'},
+        result = self.rpc('initialize', {'clientInfo': {'name': 'zhiqi-ra18-verifier', 'version': '1'},
                                          'capabilities': {'experimentalApi': True}})
         self.process.stdin.write('{"method":"initialized","params":{}}\n')
         self.process.stdin.flush()
@@ -104,13 +104,13 @@ class Codex:
         return result
 
     def tools(self):
-        result = self.rpc('mcpServerStatus/list', {'threadId': self.thread_id, 'serverName': 'mcpguard_ra18',
+        result = self.rpc('mcpServerStatus/list', {'threadId': self.thread_id, 'serverName': 'zhiqi_ra18',
                                                    'detail': 'toolsAndAuthOnly'})
-        return {tool['name'] for server in result['data'] if server['name'] == 'mcpguard_ra18'
+        return {tool['name'] for server in result['data'] if server['name'] == 'zhiqi_ra18'
                 for tool in server['tools'].values()}
 
     def call(self, tool, args, wait=True):
-        ident = self.send('mcpServer/tool/call', {'threadId': self.thread_id, 'server': 'mcpguard_ra18',
+        ident = self.send('mcpServer/tool/call', {'threadId': self.thread_id, 'server': 'zhiqi_ra18',
                                                 'tool': tool, 'arguments': args})
         return self.receive(ident) if wait else ident
 
@@ -132,23 +132,23 @@ class Scenario:
                        'checks': [], 'access': [], 'mcpProtocol': self.wire.PROFILE,
                        'clientSurface': 'Codex app-server mcpServer/tool/call', 'operatorSurface': 'console HTTP session',
                        'acceptanceLayer': 'automated native client', 'modelTurnStarted': False}
-        self.env = {k: v for k, v in self.dev.runtime_env(cfg).items() if not k.startswith('MCPGUARD_TEST_')}
-        self.env.pop('MCPGUARD_NATIVE_CONFIG', None)
+        self.env = {k: v for k, v in self.dev.runtime_env(cfg).items() if not k.startswith('ZHIQI_TEST_')}
+        self.env.pop('ZHIQI_NATIVE_CONFIG', None)
         self.env |= {
-            'MCPGUARD_LISTEN': f'127.0.0.1:{self.port}', 'MCPGUARD_LEGACY_DEMO': 'disabled',
-            'MCPGUARD_RESOURCE_CATALOG': 'enabled', 'MCPGUARD_RESOURCE_ACCESS': 'enabled',
-            'MCPGUARD_RESOURCE_CREDENTIALS': 'enabled', 'MCPGUARD_CREDENTIAL_KEYS': str(state / 'package-keys.json'),
-            'MCPGUARD_RESOURCE_DOWNLOADS': 'enabled', 'MCPGUARD_DELIVERY_DSN': cfg['deliveryDsn'],
-            'MCPGUARD_DOWNLOAD_TTL_SECONDS': '60', 'MCPGUARD_DOWNLOAD_MAX_READY': '10',
-            'MCPGUARD_RESOURCE_CONTEXTS': 'enabled', 'MCPGUARD_CONTEXT_DSN': cfg['contextDsn'],
-            'MCPGUARD_CONTEXT_TTL_SECONDS': '20', 'MCPGUARD_CONTEXT_LIFETIME_SECONDS': '600',
-            'MCPGUARD_CONTEXT_MAX_ACTIVATIONS': '10', 'MCPGUARD_SYNC_PAGE_LIMIT': '20',
-            'MCPGUARD_RESOURCE_READS': 'enabled', 'MCPGUARD_RESOURCE_WRITES': 'enabled',
-            'MCPGUARD_READ_SECRETS': str(state / 'ra-secrets.json'), 'MCPGUARD_PROVIDER_CONFIG': str(self.provider),
-            'MCPGUARD_RECOVERY_FENCE_DSN': cfg['MCPGUARD_MIGRATION_DSN'],
-            'MCPGUARD_CONSOLE_REVOCATION_DSN': cfg['MCPGUARD_MIGRATION_DSN'],
+            'ZHIQI_LISTEN': f'127.0.0.1:{self.port}', 'ZHIQI_LEGACY_DEMO': 'disabled',
+            'ZHIQI_RESOURCE_CATALOG': 'enabled', 'ZHIQI_RESOURCE_ACCESS': 'enabled',
+            'ZHIQI_RESOURCE_CREDENTIALS': 'enabled', 'ZHIQI_CREDENTIAL_KEYS': str(state / 'package-keys.json'),
+            'ZHIQI_RESOURCE_DOWNLOADS': 'enabled', 'ZHIQI_DELIVERY_DSN': cfg['deliveryDsn'],
+            'ZHIQI_DOWNLOAD_TTL_SECONDS': '60', 'ZHIQI_DOWNLOAD_MAX_READY': '10',
+            'ZHIQI_RESOURCE_CONTEXTS': 'enabled', 'ZHIQI_CONTEXT_DSN': cfg['contextDsn'],
+            'ZHIQI_CONTEXT_TTL_SECONDS': '20', 'ZHIQI_CONTEXT_LIFETIME_SECONDS': '600',
+            'ZHIQI_CONTEXT_MAX_ACTIVATIONS': '10', 'ZHIQI_SYNC_PAGE_LIMIT': '20',
+            'ZHIQI_RESOURCE_READS': 'enabled', 'ZHIQI_RESOURCE_WRITES': 'enabled',
+            'ZHIQI_READ_SECRETS': str(state / 'ra-secrets.json'), 'ZHIQI_PROVIDER_CONFIG': str(self.provider),
+            'ZHIQI_RECOVERY_FENCE_DSN': cfg['ZHIQI_MIGRATION_DSN'],
+            'ZHIQI_CONSOLE_REVOCATION_DSN': cfg['ZHIQI_MIGRATION_DSN'],
         }
-        self.client_env = {k: v for k, v in os.environ.items() if not k.startswith('MCPGUARD_')}
+        self.client_env = {k: v for k, v in os.environ.items() if not k.startswith('ZHIQI_')}
         self.secrets = [cfg[name + '_token'] for name in ('alice', 'bob', 'visitor')]
         self.visible_results = []
         self.auth = state / f'ra18-host-{uuid4()}.json'
@@ -164,19 +164,19 @@ class Scenario:
         return fixture.invoke(self.state, name, args, env or self.env, expected)
 
     def query(self, sql, pg=None, database=None):
-        default = 'mcpguard_meta' if pg is None else 'mcpguard_business'
+        default = 'zhiqi_meta' if pg is None else 'zhiqi_business'
         return fixture.query(self.cfg if pg is None else self.cfg['raPgAdmins'][pg], database or default, sql)
 
     @contextmanager
     def gateway(self, restored=None, *, startup_timeout=12):
         env = self.env.copy()
         if restored:
-            for name in ('MCPGUARD_METADATA_DSN', 'MCPGUARD_DELIVERY_DSN', 'MCPGUARD_CONTEXT_DSN',
-                         'MCPGUARD_RECOVERY_FENCE_DSN', 'MCPGUARD_CONSOLE_REVOCATION_DSN'):
+            for name in ('ZHIQI_METADATA_DSN', 'ZHIQI_DELIVERY_DSN', 'ZHIQI_CONTEXT_DSN',
+                         'ZHIQI_RECOVERY_FENCE_DSN', 'ZHIQI_CONSOLE_REVOCATION_DSN'):
                 parts = urlsplit(env[name])
                 env[name] = urlunsplit(parts._replace(path='/' + restored))
         with (self.state / 'ra18-gateway.log').open('a') as log:
-            process = subprocess.Popen([str(BUILD / 'mcpguard')], env=env, stdout=log, stderr=log)
+            process = subprocess.Popen([str(BUILD / 'zhiqi')], env=env, stdout=log, stderr=log)
             try:
                 def ready():
                     if process.poll() is not None:
@@ -192,9 +192,9 @@ class Scenario:
                 process.wait(timeout=12)
 
     def enroll(self):
-        self.invoke('mcpguard-credentials', ['enroll-client', '1800', str(self.auth)],
-                    self.env | {'MCPGUARD_METADATA_DSN': self.cfg['credentialDsn'],
-                                'MCPGUARD_TOKEN': self.cfg['alice_token']})
+        self.invoke('zhiqi-credentials', ['enroll-client', '1800', str(self.auth)],
+                    self.env | {'ZHIQI_METADATA_DSN': self.cfg['credentialDsn'],
+                                'ZHIQI_TOKEN': self.cfg['alice_token']})
         self.secrets.append(json.loads(self.auth.read_text())['deliveryToken'])
 
     def cached_proof(self):
@@ -208,19 +208,19 @@ class Scenario:
         return self.cached_proof()[0]
 
     def package(self, cred):
-        return self.profile / 'files' / f'mcpguard-{cred}.mgcred'
+        return self.profile / 'files' / f'zhiqi-{cred}.mgcred'
 
     def worker(self, expected=0):
         args = ['worker', *self.tool_args, '--auth-file', str(self.auth), '--directory', str(self.profile), '--once']
-        self.invoke('mcpguard-http-helper', args, self.client_env | {'MCPGUARD_TOKEN': self.cfg['alice_token']}, expected)
+        self.invoke('zhiqi-http-helper', args, self.client_env | {'ZHIQI_TOKEN': self.cfg['alice_token']}, expected)
 
     @contextmanager
     def codex(self, url_only=False, cached_header=None):
         string = json.dumps
         user = 'alice' if not isinstance(url_only, str) else url_only
-        env = self.client_env | {'MCPGUARD_TOKEN': self.cfg[user + '_token']}
+        env = self.client_env | {'ZHIQI_TOKEN': self.cfg[user + '_token']}
         if url_only:
-            config = f'url={string(self.endpoint)},bearer_token_env_var="MCPGUARD_TOKEN"'
+            config = f'url={string(self.endpoint)},bearer_token_env_var="ZHIQI_TOKEN"'
             if cached_header:
                 env['RA18_TEST_CACHED_CONTEXT'] = cached_header
                 config += f',env_http_headers={{{string(CONTEXT_HEADER)}="RA18_TEST_CACHED_CONTEXT"}}'
@@ -228,13 +228,13 @@ class Scenario:
             # The host helper starts with a filtered environment. Load the
             # fixture identity only inside this trusted child process.
             helper = [sys.executable, '-c', HOST_LAUNCHER, str(self.state / 'env.json'),
-                      str(BUILD / 'mcpguard-http-helper'), 'headers', *self.tool_args,
+                      str(BUILD / 'zhiqi-http-helper'), 'headers', *self.tool_args,
                       '--auth-file', str(self.auth), '--directory', str(self.profile)]
             config = f'url={string(self.endpoint)},http_headers_helper={string(shlex.join(helper))}'
         else:
             args = [*self.tool_args, '--private-auth-file', str(self.auth), '--private-directory', str(self.profile)]
-            config = (f'command={string(str(BUILD / "mcpguard-connect"))},args={string(args)},'
-                      'env_vars=["MCPGUARD_TOKEN"]')
+            config = (f'command={string(str(BUILD / "zhiqi-connect"))},args={string(args)},'
+                      'env_vars=["ZHIQI_TOKEN"]')
         config += ',startup_timeout_sec=20,tool_timeout_sec=12'
         with (self.state / 'ra18-codex.log').open('a') as log:
             client = Codex(self.executable, config, env, log)
@@ -289,14 +289,14 @@ class Scenario:
         grant = str(UUID(result['grant']['grantId']))
         blocked = self.tool(client, 'credential.prepare_download', {'grantId': grant, 'requestKey': str(uuid4())}, True)
         self.check(result['grant']['state'] == 'PROVISIONING' and bool(blocked), 'PROVISIONING cannot issue a package')
-        provision_env = self.env | {'MCPGUARD_METADATA_DSN': self.cfg['provisionerDsn']}
-        self.invoke('mcpguard-provision', ['run', self.org, grant], provision_env)
+        provision_env = self.env | {'ZHIQI_METADATA_DSN': self.cfg['provisionerDsn']}
+        self.invoke('zhiqi-provision', ['run', self.org, grant], provision_env)
         sql = f"""
           SELECT json_build_object('accountId',a.account_id,'identity',a.native_identity,'nativeVerified',j.state,
                     'jobId', j.job_id,'roleOid',o.role_oid,'grantState',h.state,'grantVersion',h.version::text)::text
-          FROM mcpguard_ra.provisioning_jobs j JOIN mcpguard_ra.account_claims a USING(org_id,account_id)
-          JOIN mcpguard_ra.native_observations o USING(org_id,job_id,account_id)
-          JOIN mcpguard_ra.access_grant_heads h USING(org_id,grant_id)
+          FROM zhiqi_ra.provisioning_jobs j JOIN zhiqi_ra.account_claims a USING(org_id,account_id)
+          JOIN zhiqi_ra.native_observations o USING(org_id,job_id,account_id)
+          JOIN zhiqi_ra.access_grant_heads h USING(org_id,grant_id)
           WHERE j.grant_id='{grant}'
         """
         verified = json.loads(self.query(sql))
@@ -313,7 +313,7 @@ class Scenario:
         for k in ('nonce', 'ciphertext', 'authenticationTag'):
             self.secrets.append(package[k])
         ctx = self.cache()['contextId']
-        actual = self.query(f"SELECT state FROM mcpguard_ra.context_activation_versions WHERE context_id='{ctx}' AND credential_id='{cred}' ORDER BY revision DESC LIMIT 1")
+        actual = self.query(f"SELECT state FROM zhiqi_ra.context_activation_versions WHERE context_id='{ctx}' AND credential_id='{cred}' ORDER BY revision DESC LIMIT 1")
         self.check(actual == 'ACTIVE', 'the real client delivered and activated a private package')
         evidence = verified | {'resourceId': resource, 'resourceVersion': '1', 'requestId': req_id,
                                'decisionId': result['decision']['decisionId'], 'grantId': grant,
@@ -348,7 +348,7 @@ class Scenario:
     def native_session(self, user, sql):
         with (self.state / 'ra18-native-session.log').open('a') as log:
             process = subprocess.Popen(['docker', 'exec', '-i', self.cfg['raPgAdmins'][0]['container'], 'psql',
-                                        '-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-U', user, '-d', 'mcpguard_business'],
+                                        '-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-U', user, '-d', 'zhiqi_business'],
                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, text=True)
             try:
                 process.stdin.write(sql + '\nSELECT pg_backend_pid();\n')
@@ -365,11 +365,11 @@ class Scenario:
                 process.wait(timeout=8)
 
     def cleanup(self, access, want_status, want_receipt=None):
-        admin = self.env | {'MCPGUARD_MIGRATION_DSN': self.cfg['MCPGUARD_MIGRATION_DSN'],
-                            'MCPGUARD_METADATA_DSN': self.cfg['MCPGUARD_MIGRATION_DSN']}
+        admin = self.env | {'ZHIQI_MIGRATION_DSN': self.cfg['ZHIQI_MIGRATION_DSN'],
+                            'ZHIQI_METADATA_DSN': self.cfg['ZHIQI_MIGRATION_DSN']}
         args = ['revocation-cleanup', 'retry', self.org, str(self.provider)]
-        retry = json.loads(self.invoke('mcpguard-catalog', args, admin).stdout)
-        recorded = json.loads(self.invoke('mcpguard-catalog', ['revocation-cleanup', 'status', self.org], admin).stdout)
+        retry = json.loads(self.invoke('zhiqi-catalog', args, admin).stdout)
+        recorded = json.loads(self.invoke('zhiqi-catalog', ['revocation-cleanup', 'status', self.org], admin).stdout)
         row = next(row for row in recorded['rows'] if row['accountId'] == access['accountId'])
         receipt = row.get('nativeReceipt', {})
         self.check(row['state'] == want_status and receipt.get('status') == want_receipt,
@@ -417,9 +417,9 @@ class Scenario:
         repeat = self.tool(client, 'action.resume', args, False)
         self.check(repeat['outcome'] == 'NOT_RESUMABLE' and self.version(write) == '2', 'unknown write reserves a single dispatch and never replays')
         self.tool(client, 'action.resume', {'actionId': queued}, True)
-        self.check(self.query(f"SELECT count(*) FROM mcpguard_ra.write_audit WHERE request_id='{queued}' AND event_type='DISPATCH_INTENT'") == '0',
+        self.check(self.query(f"SELECT count(*) FROM zhiqi_ra.write_audit WHERE request_id='{queued}' AND event_type='DISPATCH_INTENT'") == '0',
                    'an approved action which had not claimed dispatch is refused after revocation')
-        audit = self.query(f"SELECT string_agg(event_type,',' ORDER BY seq) FROM mcpguard_ra.write_audit WHERE request_id='{action}'")
+        audit = self.query(f"SELECT string_agg(event_type,',' ORDER BY seq) FROM zhiqi_ra.write_audit WHERE request_id='{action}'")
         self.check(audit == 'PLANNED,APPROVED,DISPATCH_INTENT,OUTCOME_UNKNOWN', 'unknown write has a durable single-intent audit')
         self.tool(client, 'history.get_result', {'actionId': write['completedAction']}, True)
         self.read(client, second)
@@ -447,7 +447,7 @@ class Scenario:
         renewed = self.cache()
         self.check(renewed['contextId'] == ctx and renewed['expiresAt'] > original_context['expiresAt'],
                    'same Codex connection keeps working after private pre-expiry renewal')
-        self.wire.until(lambda: self.query(f"SELECT expires_at<=clock_timestamp() FROM mcpguard_ra.credential_contexts WHERE context_id='{ctx}'") == 't', 30)
+        self.wire.until(lambda: self.query(f"SELECT expires_at<=clock_timestamp() FROM zhiqi_ra.credential_contexts WHERE context_id='{ctx}'") == 't', 30)
         if self.entry == 'http':
             denied = self.read(client, access, error=True)
             self.check(denied['dispatchState'] == 'NOT_DISPATCHED', 'cached HTTP context is refused after natural expiry')
@@ -462,7 +462,7 @@ class Scenario:
                                           'codexReconnectRequired': self.entry == 'http'}
 
     def take_backup(self):
-        saved = self.dev.docker('exec', self.cfg['container'], 'pg_dump', '-U', 'postgres', '-d', 'mcpguard_meta', '-Fc', capture_output=True).stdout
+        saved = self.dev.docker('exec', self.cfg['container'], 'pg_dump', '-U', 'postgres', '-d', 'zhiqi_meta', '-Fc', capture_output=True).stdout
         self.check(saved.startswith(b'PGDMP'), 'captured a real PostgreSQL metadata dump before revocation')
         return saved
 
@@ -471,17 +471,17 @@ class Scenario:
         self.query(f'CREATE DATABASE {database}', database='postgres')
         self.dev.docker('exec', '-i', self.cfg['container'], 'pg_restore', '-U', 'postgres', '-d', database,
                         '--exit-on-error', input=dump, capture_output=True)
-        parts = urlsplit(self.cfg['MCPGUARD_MIGRATION_DSN'])
+        parts = urlsplit(self.cfg['ZHIQI_MIGRATION_DSN'])
         admin = urlunsplit(parts._replace(path='/' + database))
-        summary = self.invoke('mcpguard-catalog', ['restore-check', self.org],
-                              self.env | {'MCPGUARD_MIGRATION_DSN': admin}, expected=1)
+        summary = self.invoke('zhiqi-catalog', ['restore-check', self.org],
+                              self.env | {'ZHIQI_MIGRATION_DSN': admin}, expected=1)
         fence = json.loads(summary.stdout)
         self.check(fence['suspect'] and fence['native'] > fence['expected'], 'real restored metadata is behind its native recovery fence')
         with self.gateway(database):
             # The read target's native role still works. Its denial here proves
             # the fence rather than an earlier account cleanup.
             ctx, header = saved_proof
-            now = self.query(f"SELECT state='ACTIVE' AND expires_at>clock_timestamp() FROM mcpguard_ra.credential_contexts WHERE context_id='{ctx['contextId']}'", database=database)
+            now = self.query(f"SELECT state='ACTIVE' AND expires_at>clock_timestamp() FROM zhiqi_ra.credential_contexts WHERE context_id='{ctx['contextId']}'", database=database)
             self.check(now == 't', 'restored context is still unexpired before checking the fence')
             with self.codex(url_only='alice', cached_header=header) as client:
                 denied = self.read(client, access, error=True)
@@ -492,7 +492,7 @@ class Scenario:
             status, _, _ = self.wire.http(self.port, f"/api/v2/credential-contexts/{ctx['contextId']}/activations",
                                           self.cfg['alice_token'], request, {CONTEXT_HEADER: header})
             self.check(status == 403, 'restored metadata cannot activate the earlier encrypted file')
-            frozen = self.query(f"SELECT state FROM mcpguard_ra.credential_leases WHERE credential_id='{access['credentialId']}'", database=database)
+            frozen = self.query(f"SELECT state FROM zhiqi_ra.credential_leases WHERE credential_id='{access['credentialId']}'", database=database)
             self.check(frozen == 'ACTIVE', 'recovery protection blocks access without rewriting an unaffected recorded lease')
             disabled = self.query(f"SELECT NOT rolcanlogin FROM pg_roles WHERE oid={revoked['roleOid']} AND rolname='{revoked['identity']}'", pg=0)
             self.check(disabled == 't' and self.version(revoked) == '2', 'native account and row still match the original revocation evidence')
@@ -500,13 +500,13 @@ class Scenario:
             applied = self.operator(SELF_SERVICE + 'revocations', reviewer,
                                     {'kind': 'GRANT', 'targetId': revoked['grantId'], 'reason': 'Reconcile the recorded fixture revocation'})['revocation']
             self.check(applied['grants'] == 1, 'operator reapplies the single recorded missing revocation')
-            admin_env = self.env | {'MCPGUARD_MIGRATION_DSN': admin}
-            pending = self.invoke('mcpguard-catalog', ['restore-check', self.org], admin_env, expected=1)
+            admin_env = self.env | {'ZHIQI_MIGRATION_DSN': admin}
+            pending = self.invoke('zhiqi-catalog', ['restore-check', self.org], admin_env, expected=1)
             self.check(json.loads(pending.stdout) == fence, 'ordinary revocation leaves the old recovery point fenced')
             with self.codex(url_only='alice', cached_header=header) as client:
                 denied = self.read(client, access, error=True)
                 self.check(denied['dispatchState'] == 'NOT_DISPATCHED', 'replayed revocation alone does not reopen dispatch')
-            accepted = self.invoke('mcpguard-catalog', ['restore-accept', self.org, self.dev.IDS['visitor']], admin_env)
+            accepted = self.invoke('zhiqi-catalog', ['restore-accept', self.org, self.dev.IDS['visitor']], admin_env)
             confirmed = json.loads(accepted.stdout)
             self.check(not confirmed['suspect'] and confirmed['expected'] == fence['native'],
                        'administrative acceptance records the reconciled native generation')
@@ -548,7 +548,7 @@ class Scenario:
                 self.read(client, second)
                 self.report['fileRevocation'] = {'credentialId': first['credentialId'], 'epoch': revoke['epoch'], 'cleanupPending': 0}
                 self.expiry_and_file_recovery(client, second)
-        self.env['MCPGUARD_CONTEXT_TTL_SECONDS'] = '120'
+        self.env['ZHIQI_CONTEXT_TTL_SECONDS'] = '120'
         with self.gateway():
             with self.codex() as client:
                 reviewer = self.login('visitor')
@@ -573,10 +573,10 @@ class Scenario:
                 with self.native_session(write['identity'], 'SELECT current_user;') as idle:
                     self.in_flight(client, reviewer, write, second)
                     try:
-                        self.query('ALTER ROLE mcpguard_account_manager NOLOGIN', pg=0)
+                        self.query('ALTER ROLE zhiqi_account_manager NOLOGIN', pg=0)
                         self.cleanup(write, 'FAILED')
                     finally:
-                        self.query('ALTER ROLE mcpguard_account_manager LOGIN', pg=0)
+                        self.query('ALTER ROLE zhiqi_account_manager LOGIN', pg=0)
                     receipt = self.cleanup(write, 'FAILED', 'SESSIONS_REMAIN')
                     self.check(receipt['activeSessions'] >= 1 and self.query(f"SELECT count(*) FROM pg_stat_activity WHERE pid={idle}", pg=0) == '1',
                                'NOLOGIN still leaves a real pre-existing session and cleanup remains unconfirmed')

@@ -8,14 +8,14 @@ base=importlib.util.module_from_spec(spec);spec.loader.exec_module(base)
 base.BUILD=ROOT/'.dev/ra04-build';base.POINTER=ROOT/'.dev/ra04-latest'
 # systemd may clear /tmp after a WSL restart. Preserve the private state on the
 # Linux filesystem, while retaining the base fixture's strict parent checks.
-STATE_ROOT=Path.home()/'.local/state/mcpguard-ra04'
+STATE_ROOT=Path.home()/'.local/state/zhiqi-ra04'
 STATE_ROOT.mkdir(parents=True,exist_ok=True,mode=0o700);os.chmod(STATE_ROOT,0o700)
 base.Path=lambda *parts:STATE_ROOT if parts==('/tmp',) else Path(*parts)
 
 def build():
     base.BUILD.mkdir(parents=True,exist_ok=True)
     commands=['python3 scripts/generate_v02_contracts.py --check']
-    for name in ('mcpguard','mcpguard-catalog','mcpguard-connect','mcpguard-demo-http'):
+    for name in ('zhiqi','zhiqi-catalog','zhiqi-connect','zhiqi-demo-http'):
         commands.append(f'go build -p 2 -o .dev/ra04-build/{name} ./cmd/{name}')
     base.runner(['sh','-c',' && '.join(commands)])
 base.build=build
@@ -36,17 +36,17 @@ def prepare():
     cfg['console_secrets']={name:secrets.token_urlsafe(32) for name in base.dev.IDS}
     logins=[{'Username':name,'OrgID':base.dev.ORG,'PrincipalID':identity,'PasswordHash':hashlib.sha256(cfg['console_secrets'][name].encode()).hexdigest()} for name,identity in base.dev.IDS.items()]
     base.dev.write_private(state/'access-console.json',json.dumps(logins))
-    cfg['MCPGUARD_CONSOLE_CONFIG']=str(state/'access-console.json')
-    env=os.environ.copy();env['MCPGUARD_MIGRATION_DSN']=cfg['MCPGUARD_MIGRATION_DSN']
-    for args in (['grant-access-runtime','mcpguard_app'],['import-access',str(state/'access.json')],['import-access',str(state/'access.json')]):
-        subprocess.run([str(base.BUILD/'mcpguard-catalog'),*args],env=env,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    cfg['ZHIQI_CONSOLE_CONFIG']=str(state/'access-console.json')
+    env=os.environ.copy();env['ZHIQI_MIGRATION_DSN']=cfg['ZHIQI_MIGRATION_DSN']
+    for args in (['grant-access-runtime','zhiqi_app'],['import-access',str(state/'access.json')],['import-access',str(state/'access.json')]):
+        subprocess.run([str(base.BUILD/'zhiqi-catalog'),*args],env=env,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     cfg['raAccessPhase']=True;base.dev.write_private(state/'env.json',json.dumps(cfg))
     print(json.dumps({'phase':'RA-04','runId':cfg['runId'],'policies':len(policies),'independentBrowserLogins':len(logins),'existingServiceChanged':False}))
 
 def wire():base.wire()
 def smoke():
     state,cfg=base.selected();env=base.dev.runtime_env(cfg)
-    env.update({'MCPGUARD_TEST_STATE':str(state),'MCPGUARD_TEST_BINARY':str(base.BUILD/'mcpguard'),'MCPGUARD_TEST_CONNECT_BINARY':str(base.BUILD/'mcpguard-connect')})
+    env.update({'ZHIQI_TEST_STATE':str(state),'ZHIQI_TEST_BINARY':str(base.BUILD/'zhiqi'),'ZHIQI_TEST_CONNECT_BINARY':str(base.BUILD/'zhiqi-connect')})
     result=subprocess.run([sys.executable,'tests/access_e2e.py'],cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     log=state/('access-wire-'+str(__import__('time').time_ns())+'.log');base.dev.write_private(log,result.stdout)
     if result.returncode:raise SystemExit('RA-04 process checks failed; private evidence: '+str(log))

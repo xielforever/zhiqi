@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/xielforever/MCPGuard/internal/auth"
-	"github.com/xielforever/MCPGuard/internal/rules"
+	"github.com/xielforever/zhiqi/internal/auth"
+	"github.com/xielforever/zhiqi/internal/rules"
 )
 
 type MCPRequest struct {

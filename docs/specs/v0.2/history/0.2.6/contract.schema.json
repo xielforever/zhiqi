@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mcpguard.example/contracts/v0.2/contract.schema.json",
-  "title": "MCPGuard v0.2 versioned contracts",
+  "$id": "https://zhiqi.example/contracts/v0.2/contract.schema.json",
+  "title": "zhiqi v0.2 versioned contracts",
   "description": "Canonical source. RA-09 adds enrolled client contexts, bounded private synchronization, multi-resource activation and renewal. Formal resource execution and native MCP client adapters remain later stages.",
   "$defs": {
     "UUID": {
@@ -965,7 +965,7 @@
         },
         "audience": {
           "type": "string",
-          "const": "mcpguard-execution"
+          "const": "zhiqi-execution"
         },
         "issuedAt": {
           "$ref": "#/$defs/Timestamp"
@@ -2857,7 +2857,7 @@
         "audience": {
           "type": "string",
           "enum": [
-            "mcpguard-delivery"
+            "zhiqi-delivery"
           ]
         },
         "scope": {

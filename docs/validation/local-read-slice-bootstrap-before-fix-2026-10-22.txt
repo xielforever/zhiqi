@@ -1,21 +1,21 @@
 Original bootstrap failure (before fix):
 Traceback (most recent call last):
-  File "/mnt/c/dev/projects/MCPGuard/.dev/local-bootstrap.py", line 14, in <module>
+  File "/mnt/c/dev/projects/zhiqi/.dev/local-bootstrap.py", line 14, in <module>
     dev.up()
-  File "/mnt/c/dev/projects/MCPGuard/scripts/dev.py", line 130, in up
+  File "/mnt/c/dev/projects/zhiqi/scripts/dev.py", line 130, in up
     psql(cfg, "postgres", sql)
-  File "/mnt/c/dev/projects/MCPGuard/scripts/dev.py", line 64, in psql
+  File "/mnt/c/dev/projects/zhiqi/scripts/dev.py", line 64, in psql
     return docker("exec", "-i", cfg["container"], "psql", "-X", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", database, input=sql, capture_output=True, text=True)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/mnt/c/dev/projects/MCPGuard/scripts/dev.py", line 33, in docker
+  File "/mnt/c/dev/projects/zhiqi/scripts/dev.py", line 33, in docker
     return run(["docker", "--host=unix:///var/run/docker.sock", *args], env=env, **kwargs)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/mnt/c/dev/projects/MCPGuard/scripts/dev.py", line 25, in run
+  File "/mnt/c/dev/projects/zhiqi/scripts/dev.py", line 25, in run
     return subprocess.run(args, cwd=ROOT, check=True, **kwargs)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/usr/lib/python3.11/subprocess.py", line 571, in run
     raise CalledProcessError(retcode, process.args,
-subprocess.CalledProcessError: Command '['docker', '--host=unix:///var/run/docker.sock', 'exec', '-i', 'mcpguard-dev-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', 'postgres']' returned non-zero exit status 2.
+subprocess.CalledProcessError: Command '['docker', '--host=unix:///var/run/docker.sock', 'exec', '-i', 'zhiqi-dev-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'postgres', '-d', 'postgres']' returned non-zero exit status 2.
 
 PostgreSQL lifecycle log (redacted):
 

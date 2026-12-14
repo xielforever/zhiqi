@@ -8,7 +8,7 @@ import path from 'node:path';
 import { createInterface, emitKeypressEvents } from 'node:readline';
 import { pathToFileURL } from 'node:url';
 
-const metadataKey = 'mcpguard.dev/authorization-code';
+const metadataKey = 'zhiqi.dev/authorization-code';
 const toolName = 'action.resume';
 const protocolVersion = '2025-11-25';
 const connectTimeout = 16000;
@@ -149,14 +149,14 @@ async function resume() {
 
     phase = 'installed-runtime';
     process.env.DSH_TELEMETRY = 'off';
-    const asar = process.env.MCPGUARD_DSH_ASAR ?? path.join(path.dirname(process.execPath), 'resources', 'app.asar');
+    const asar = process.env.ZHIQI_DSH_ASAR ?? path.join(path.dirname(process.execPath), 'resources', 'app.asar');
     const modules = path.join(asar, 'dsh', 'node_modules');
     const [harness, sdk] = await Promise.all([
       packageInfo(modules, '@deepseek-ai/dsh-mcp-client'), packageInfo(modules, '@modelcontextprotocol/client'),
     ]);
     const loadSDK = (module) => import(pathToFileURL(path.join(modules, '@modelcontextprotocol', 'client', 'dist', module)).href);
     const { Client, StreamableHTTPClientTransport } = await loadSDK('index.mjs');
-    client = new Client({ name: 'dsh-mcpguard-private-resume', version: harness.version }, {
+    client = new Client({ name: 'dsh-zhiqi-private-resume', version: harness.version }, {
       capabilities: {}, supportedProtocolVersions: [protocolVersion], versionNegotiation: { mode: 'legacy' },
     });
 
@@ -170,7 +170,7 @@ async function resume() {
         throw new Error('invalid gateway URL');
       }
       const headers = new Headers(config.headers);
-      if (headers.has('x-mcpguard-authorization-code')) throw new Error('code in transport configuration');
+      if (headers.has('x-zhiqi-authorization-code')) throw new Error('code in transport configuration');
       transport = new StreamableHTTPClientTransport(endpoint, { requestInit: { headers, redirect: 'error' } });
     } else if (config.transport === 'stdio') {
       const { StdioClientTransport } = await loadSDK('stdio.mjs');

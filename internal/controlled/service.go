@@ -11,8 +11,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/xielforever/MCPGuard/internal/jenkins"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/jenkins"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 var ErrDenied = errors.New("operation not authorized or object unavailable")
@@ -55,11 +55,11 @@ func rollback(tx pgx.Tx) {
 }
 func (s *Service) current(ctx context.Context, tx pgx.Tx, p metadata.Principal) (metadata.Principal, error) {
 	var epoch int64
-	if e := tx.QueryRow(ctx, `SELECT mcpguard.lock_auth_epoch($1)`, p.OrgID).Scan(&epoch); e != nil {
+	if e := tx.QueryRow(ctx, `SELECT zhiqi.lock_auth_epoch($1)`, p.OrgID).Scan(&epoch); e != nil {
 		return p, e
 	}
 	var cur metadata.Principal
-	e := tx.QueryRow(ctx, `SELECT org_id::text,id::text,scope_id,can_read,expires_at,token_hash FROM mcpguard.principals WHERE org_id=$1 AND id=$2 AND token_hash=$3 AND enabled AND expires_at>clock_timestamp()`, p.OrgID, p.ID, p.TokenHash).Scan(&cur.OrgID, &cur.ID, &cur.ScopeID, &cur.CanRead, &cur.ExpiresAt, &cur.TokenHash)
+	e := tx.QueryRow(ctx, `SELECT org_id::text,id::text,scope_id,can_read,expires_at,token_hash FROM zhiqi.principals WHERE org_id=$1 AND id=$2 AND token_hash=$3 AND enabled AND expires_at>clock_timestamp()`, p.OrgID, p.ID, p.TokenHash).Scan(&cur.OrgID, &cur.ID, &cur.ScopeID, &cur.CanRead, &cur.ExpiresAt, &cur.TokenHash)
 	if errors.Is(e, pgx.ErrNoRows) {
 		e = ErrDenied
 	}
@@ -67,7 +67,7 @@ func (s *Service) current(ctx context.Context, tx pgx.Tx, p metadata.Principal) 
 }
 func (s *Service) head(ctx context.Context, tx pgx.Tx, org string) (int64, error) {
 	var v int64
-	e := tx.QueryRow(ctx, `SELECT revision FROM mcpguard.control_heads WHERE org_id=$1 FOR SHARE`, org).Scan(&v)
+	e := tx.QueryRow(ctx, `SELECT revision FROM zhiqi.control_heads WHERE org_id=$1 FOR SHARE`, org).Scan(&v)
 	return v, e
 }
 func (s *Service) authorize(ctx context.Context, tx pgx.Tx, p metadata.Principal, t Tool, args map[string]any) (approval bool, err error) {
@@ -75,13 +75,13 @@ func (s *Service) authorize(ctx context.Context, tx pgx.Tx, p metadata.Principal
 		return false, ErrDenied
 	}
 	var allowed bool
-	err = tx.QueryRow(ctx, `SELECT r.enabled AND mcpguard.has_tool_grant(r.org_id,$2,$3) FROM mcpguard.control_resources r WHERE r.org_id=$1 AND r.name=$4`, p.OrgID, p.ID, t.Name, t.Resource).Scan(&allowed)
+	err = tx.QueryRow(ctx, `SELECT r.enabled AND zhiqi.has_tool_grant(r.org_id,$2,$3) FROM zhiqi.control_resources r WHERE r.org_id=$1 AND r.name=$4`, p.OrgID, p.ID, t.Name, t.Resource).Scan(&allowed)
 	if err != nil || !allowed {
 		return false, ErrDenied
 	}
 	approval = t.Effect == "WRITE"
 	b, _ := json.Marshal(args)
-	rows, e := tx.Query(ctx, `SELECT effect,pattern FROM mcpguard.control_rules WHERE org_id=$1 AND tool_name=$2 AND enabled ORDER BY id`, p.OrgID, t.Name)
+	rows, e := tx.Query(ctx, `SELECT effect,pattern FROM zhiqi.control_rules WHERE org_id=$1 AND tool_name=$2 AND enabled ORDER BY id`, p.OrgID, t.Name)
 	if e != nil {
 		return false, e
 	}
@@ -117,7 +117,7 @@ func (s *Service) Visible(ctx context.Context, p metadata.Principal) ([]string, 
 			resources = append(resources, tool.Resource)
 		}
 	}
-	rows, e := s.Store.Pool.Query(ctx, `SELECT t.name,t.resource FROM unnest($3::text[],$4::text[]) AS t(name,resource) JOIN mcpguard.control_resources r ON r.org_id=$1 AND r.name=t.resource WHERE r.enabled AND mcpguard.has_tool_grant($1,$2,t.name)`, p.OrgID, p.ID, names, resources)
+	rows, e := s.Store.Pool.Query(ctx, `SELECT t.name,t.resource FROM unnest($3::text[],$4::text[]) AS t(name,resource) JOIN zhiqi.control_resources r ON r.org_id=$1 AND r.name=t.resource WHERE r.enabled AND zhiqi.has_tool_grant($1,$2,t.name)`, p.OrgID, p.ID, names, resources)
 	if e != nil {
 		return nil, e
 	}
@@ -148,7 +148,7 @@ type action struct {
 	Dispatch, Status, Side                                               string
 }
 
-const actionSelect = `SELECT a.org_id::text,a.id::text,a.principal_id::text,a.attempt_id::text,a.tool_name,a.resource_name,a.scope_id,a.plan_hash,a.binding_hash,a.state,a.config_revision,a.revision,a.requires_approval,a.cancel_requested,a.plan_ciphertext,a.created_at,a.expires_at,e.id::text,e.result_ciphertext,coalesce(e.dispatch_state,'NOT_DISPATCHED'),coalesce(e.request_status,''),coalesce(e.side_effect_status,'NONE'),coalesce(e.hard_deadline,a.expires_at) FROM mcpguard.managed_actions a LEFT JOIN mcpguard.managed_executions e ON (e.org_id,e.action_id)=(a.org_id,a.id)`
+const actionSelect = `SELECT a.org_id::text,a.id::text,a.principal_id::text,a.attempt_id::text,a.tool_name,a.resource_name,a.scope_id,a.plan_hash,a.binding_hash,a.state,a.config_revision,a.revision,a.requires_approval,a.cancel_requested,a.plan_ciphertext,a.created_at,a.expires_at,e.id::text,e.result_ciphertext,coalesce(e.dispatch_state,'NOT_DISPATCHED'),coalesce(e.request_status,''),coalesce(e.side_effect_status,'NONE'),coalesce(e.hard_deadline,a.expires_at) FROM zhiqi.managed_actions a LEFT JOIN zhiqi.managed_executions e ON (e.org_id,e.action_id)=(a.org_id,a.id)`
 
 func scan(row pgx.Row) (a action, e error) {
 	e = row.Scan(&a.Org, &a.ID, &a.Owner, &a.Attempt, &a.Tool, &a.Resource, &a.Scope, &a.Hash, &a.Binding, &a.State, &a.Config, &a.Revision, &a.Approval, &a.Cancel, &a.Cipher, &a.Created, &a.Expires, &a.Execution, &a.Result, &a.Dispatch, &a.Status, &a.Side, &a.Deadline)
@@ -161,11 +161,11 @@ func (a action) binding(purpose string) string {
 	return a.Org + "/" + a.ID + "/" + purpose + "/controlled-v1"
 }
 func (s *Service) audit(ctx context.Context, tx pgx.Tx, a action, actor, event string) error {
-	_, e := tx.Exec(ctx, `INSERT INTO mcpguard.managed_audit(id,org_id,principal_id,action_id,attempt_id,execution_id,event_type) VALUES($1,$2,$3,$4,$5,$6,$7)`, uuid.NewString(), a.Org, actor, a.ID, a.Attempt, a.Execution, event)
+	_, e := tx.Exec(ctx, `INSERT INTO zhiqi.managed_audit(id,org_id,principal_id,action_id,attempt_id,execution_id,event_type) VALUES($1,$2,$3,$4,$5,$6,$7)`, uuid.NewString(), a.Org, actor, a.ID, a.Attempt, a.Execution, event)
 	return e
 }
 func (s *Service) state(ctx context.Context, tx pgx.Tx, a *action, next, event string) error {
-	_, e := tx.Exec(ctx, `UPDATE mcpguard.managed_actions SET state=$3,revision=revision+1 WHERE org_id=$1 AND id=$2`, a.Org, a.ID, next)
+	_, e := tx.Exec(ctx, `UPDATE zhiqi.managed_actions SET state=$3,revision=revision+1 WHERE org_id=$1 AND id=$2`, a.Org, a.ID, next)
 	if e != nil {
 		return e
 	}
@@ -263,7 +263,7 @@ func (s *Service) recordAction(ctx context.Context, tx pgx.Tx, p metadata.Princi
 	b, _ := json.Marshal(frozenPlan{a.Org, a.Owner, a.Scope, a.Tool, a.Resource, a.Binding, a.Expires.Format(time.RFC3339Nano), "1", a.Config, args})
 	a.Hash = s.Store.Vault.Hash(b)
 	a.Cipher = s.Store.Vault.Seal(b, a.binding("PLAN"))
-	_, e := tx.Exec(ctx, `INSERT INTO mcpguard.managed_actions(org_id,id,principal_id,attempt_id,tool_name,resource_name,scope_id,config_revision,plan_hash,plan_ciphertext,binding_hash,requires_approval,state,created_at,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`, a.Org, a.ID, a.Owner, a.Attempt, a.Tool, a.Resource, a.Scope, a.Config, a.Hash, a.Cipher, a.Binding, a.Approval, a.State, a.Created, a.Expires)
+	_, e := tx.Exec(ctx, `INSERT INTO zhiqi.managed_actions(org_id,id,principal_id,attempt_id,tool_name,resource_name,scope_id,config_revision,plan_hash,plan_ciphertext,binding_hash,requires_approval,state,created_at,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`, a.Org, a.ID, a.Owner, a.Attempt, a.Tool, a.Resource, a.Scope, a.Config, a.Hash, a.Cipher, a.Binding, a.Approval, a.State, a.Created, a.Expires)
 	if e != nil {
 		return action{}, e
 	}
@@ -271,7 +271,7 @@ func (s *Service) recordAction(ctx context.Context, tx pgx.Tx, p metadata.Princi
 		return action{}, e
 	}
 	if approval {
-		_, e = tx.Exec(ctx, `INSERT INTO mcpguard.notification_outbox(org_id,id,action_id) VALUES($1,$2,$3)`, a.Org, uuid.NewString(), a.ID)
+		_, e = tx.Exec(ctx, `INSERT INTO zhiqi.notification_outbox(org_id,id,action_id) VALUES($1,$2,$3)`, a.Org, uuid.NewString(), a.ID)
 		if e != nil {
 			return action{}, e
 		}
@@ -287,7 +287,7 @@ func (s *Service) deferred(a action) map[string]any {
 }
 func (s *Service) view(ctx context.Context, a action) map[string]any {
 	var rid string
-	_ = s.Store.Pool.QueryRow(ctx, `SELECT id::text FROM mcpguard.control_resources WHERE org_id=$1 AND name=$2`, a.Org, a.Resource).Scan(&rid)
+	_ = s.Store.Pool.QueryRow(ctx, `SELECT id::text FROM zhiqi.control_resources WHERE org_id=$1 AND name=$2`, a.Org, a.Resource).Scan(&rid)
 	mode, source := "BOUNDED_WAIT", any("POLICY")
 	if a.Approval {
 		mode = "CONTROL_FLOW"
@@ -387,7 +387,7 @@ func (s *Service) control(ctx context.Context, p metadata.Principal, id, op stri
 			outcome = "CANCELLED"
 		case "EXECUTING":
 			if !a.Cancel {
-				_, e = tx.Exec(ctx, `UPDATE mcpguard.managed_actions SET cancel_requested=true,revision=revision+1 WHERE org_id=$1 AND id=$2`, a.Org, a.ID)
+				_, e = tx.Exec(ctx, `UPDATE zhiqi.managed_actions SET cancel_requested=true,revision=revision+1 WHERE org_id=$1 AND id=$2`, a.Org, a.ID)
 				a.Cancel = true
 				a.Revision++
 				if e == nil {
@@ -430,7 +430,7 @@ func (s *Service) control(ctx context.Context, p metadata.Principal, id, op stri
 			}
 			if valid && a.Approval {
 				var reviewerOK bool
-				pe = tx.QueryRow(ctx, `SELECT p.enabled AND p.expires_at>clock_timestamp() AND mcpguard.has_reviewer_grant(a.org_id,d.reviewer_id,a.resource_name) AND d.reviewer_id<>a.principal_id AND d.plan_hash=a.plan_hash AND d.vote='APPROVE' FROM mcpguard.managed_decisions d JOIN mcpguard.managed_actions a ON (a.org_id,a.id)=(d.org_id,d.action_id) JOIN mcpguard.principals p ON (p.org_id,p.id)=(d.org_id,d.reviewer_id) WHERE a.org_id=$1 AND a.id=$2`, a.Org, a.ID).Scan(&reviewerOK)
+				pe = tx.QueryRow(ctx, `SELECT p.enabled AND p.expires_at>clock_timestamp() AND zhiqi.has_reviewer_grant(a.org_id,d.reviewer_id,a.resource_name) AND d.reviewer_id<>a.principal_id AND d.plan_hash=a.plan_hash AND d.vote='APPROVE' FROM zhiqi.managed_decisions d JOIN zhiqi.managed_actions a ON (a.org_id,a.id)=(d.org_id,d.action_id) JOIN zhiqi.principals p ON (p.org_id,p.id)=(d.org_id,d.reviewer_id) WHERE a.org_id=$1 AND a.id=$2`, a.Org, a.ID).Scan(&reviewerOK)
 				valid = pe == nil && reviewerOK
 			}
 			if !valid {
@@ -441,7 +441,7 @@ func (s *Service) control(ctx context.Context, p metadata.Principal, id, op stri
 				a.Execution = &eid
 				a.Dispatch = "INTENT_RECORDED"
 				a.Status = "RUNNING"
-				e = tx.QueryRow(ctx, `INSERT INTO mcpguard.managed_executions(org_id,id,action_id,owner_instance,hard_deadline,request_status,dispatch_state,side_effect_status) VALUES($1,$2,$3,$4,clock_timestamp()+interval '5 seconds','RUNNING','INTENT_RECORDED','NONE') RETURNING hard_deadline`, a.Org, eid, a.ID, s.Store.Instance).Scan(&a.Deadline)
+				e = tx.QueryRow(ctx, `INSERT INTO zhiqi.managed_executions(org_id,id,action_id,owner_instance,hard_deadline,request_status,dispatch_state,side_effect_status) VALUES($1,$2,$3,$4,clock_timestamp()+interval '5 seconds','RUNNING','INTENT_RECORDED','NONE') RETURNING hard_deadline`, a.Org, eid, a.ID, s.Store.Instance).Scan(&a.Deadline)
 				if e == nil {
 					e = s.state(ctx, tx, &a, "EXECUTING", "EXECUTION_INTENT")
 				}
@@ -486,7 +486,7 @@ func (s *Service) legacyControl(ctx context.Context, tx pgx.Tx, p metadata.Princ
 		return nil, ErrInput
 	}
 	a := action{Org: p.OrgID, ID: id, Owner: p.ID, Tool: "pg.get_demo_item", Resource: "demo.pg", Legacy: true, Revision: 1}
-	e := tx.QueryRow(ctx, `SELECT a.state,a.plan_hash,a.created_at,e.hard_deadline,e.id::text,e.attempt_id::text,e.result_ciphertext,e.dispatch_state,e.request_status,e.side_effect_status FROM mcpguard.actions a JOIN mcpguard.executions e ON (e.org_id,e.action_id)=(a.org_id,a.id) WHERE a.org_id=$1 AND a.id=$2 AND a.principal_id=$3`, p.OrgID, id, p.ID).Scan(&a.State, &a.Hash, &a.Created, &a.Expires, &a.Execution, &a.Attempt, &a.Result, &a.Dispatch, &a.Status, &a.Side)
+	e := tx.QueryRow(ctx, `SELECT a.state,a.plan_hash,a.created_at,e.hard_deadline,e.id::text,e.attempt_id::text,e.result_ciphertext,e.dispatch_state,e.request_status,e.side_effect_status FROM zhiqi.actions a JOIN zhiqi.executions e ON (e.org_id,e.action_id)=(a.org_id,a.id) WHERE a.org_id=$1 AND a.id=$2 AND a.principal_id=$3`, p.OrgID, id, p.ID).Scan(&a.State, &a.Hash, &a.Created, &a.Expires, &a.Execution, &a.Attempt, &a.Result, &a.Dispatch, &a.Status, &a.Side)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return nil, ErrDenied
 	}
@@ -543,7 +543,7 @@ func (s *Service) execute(ctx context.Context, a action, jenkinsClient *jenkins.
 				return
 			case <-tick.C:
 				var stop bool
-				e := s.Store.Pool.QueryRow(ctx, `SELECT cancel_requested FROM mcpguard.managed_actions WHERE org_id=$1 AND id=$2`, a.Org, a.ID).Scan(&stop)
+				e := s.Store.Pool.QueryRow(ctx, `SELECT cancel_requested FROM zhiqi.managed_actions WHERE org_id=$1 AND id=$2`, a.Org, a.ID).Scan(&stop)
 				if e != nil || stop {
 					cancel()
 					return
@@ -578,14 +578,14 @@ func (s *Service) complete(a action, result map[string]any, recovering bool) err
 	defer rollback(tx)
 	// All completion paths acquire the action lock before the execution row.
 	var state string
-	if e = tx.QueryRow(ctx, `SELECT state FROM mcpguard.managed_actions WHERE org_id=$1 AND id=$2 FOR UPDATE`, a.Org, a.ID).Scan(&state); e != nil {
+	if e = tx.QueryRow(ctx, `SELECT state FROM zhiqi.managed_actions WHERE org_id=$1 AND id=$2 FOR UPDATE`, a.Org, a.ID).Scan(&state); e != nil {
 		return e
 	}
 	if state != "EXECUTING" {
 		return nil
 	}
 	b, _ := json.Marshal(result)
-	query := `UPDATE mcpguard.managed_executions SET request_status=$3,dispatch_state=$4,side_effect_status=$5,result_ciphertext=$6 WHERE org_id=$1 AND action_id=$2 AND request_status='RUNNING'`
+	query := `UPDATE zhiqi.managed_executions SET request_status=$3,dispatch_state=$4,side_effect_status=$5,result_ciphertext=$6 WHERE org_id=$1 AND action_id=$2 AND request_status='RUNNING'`
 	if recovering {
 		query += ` AND hard_deadline<clock_timestamp()-interval '15 seconds'`
 	} else {
@@ -636,7 +636,7 @@ func (s *Service) Recover(ctx context.Context) error {
 			return e
 		}
 	}
-	_, e = s.Store.Pool.Exec(ctx, `WITH expired AS (UPDATE mcpguard.managed_actions SET state='EXPIRED',revision=revision+1 WHERE state IN ('PENDING_APPROVAL','READY') AND expires_at<clock_timestamp() RETURNING *) INSERT INTO mcpguard.managed_audit(id,org_id,principal_id,action_id,attempt_id,event_type) SELECT gen_random_uuid(),org_id,principal_id,id,attempt_id,'ACTION_EXPIRED' FROM expired`)
+	_, e = s.Store.Pool.Exec(ctx, `WITH expired AS (UPDATE zhiqi.managed_actions SET state='EXPIRED',revision=revision+1 WHERE state IN ('PENDING_APPROVAL','READY') AND expires_at<clock_timestamp() RETURNING *) INSERT INTO zhiqi.managed_audit(id,org_id,principal_id,action_id,attempt_id,event_type) SELECT gen_random_uuid(),org_id,principal_id,id,attempt_id,'ACTION_EXPIRED' FROM expired`)
 	return e
 }
 func (s *Service) Result(ctx context.Context, p metadata.Principal, id string) (any, error) {
@@ -654,7 +654,7 @@ func (s *Service) Result(ctx context.Context, p metadata.Principal, id string) (
 		return nil, e
 	}
 	var cipher []byte
-	e = s.Store.Pool.QueryRow(ctx, `SELECT e.result_ciphertext FROM mcpguard.actions a JOIN mcpguard.executions e ON (e.org_id,e.action_id)=(a.org_id,a.id) WHERE a.org_id=$1 AND a.id=$2 AND a.principal_id=$3`, p.OrgID, id, p.ID).Scan(&cipher)
+	e = s.Store.Pool.QueryRow(ctx, `SELECT e.result_ciphertext FROM zhiqi.actions a JOIN zhiqi.executions e ON (e.org_id,e.action_id)=(a.org_id,a.id) WHERE a.org_id=$1 AND a.id=$2 AND a.principal_id=$3`, p.OrgID, id, p.ID).Scan(&cipher)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return nil, ErrDenied
 	}
@@ -697,7 +697,7 @@ func (s *Service) History(ctx context.Context, p metadata.Principal, after strin
 			return nil, ErrInput
 		}
 	}
-	rows, e := s.Store.Pool.Query(ctx, `SELECT id::text,tool_name,state,created_at FROM (SELECT id,tool_name,state,created_at FROM mcpguard.managed_actions WHERE org_id=$1 AND principal_id=$2 UNION ALL SELECT id,tool_name,state,created_at FROM mcpguard.actions WHERE org_id=$1 AND principal_id=$2) a WHERE (created_at,id)>($3,$4::uuid) ORDER BY created_at,id LIMIT $5`, p.OrgID, p.ID, cursor.Created, cursor.ID, limit)
+	rows, e := s.Store.Pool.Query(ctx, `SELECT id::text,tool_name,state,created_at FROM (SELECT id,tool_name,state,created_at FROM zhiqi.managed_actions WHERE org_id=$1 AND principal_id=$2 UNION ALL SELECT id,tool_name,state,created_at FROM zhiqi.actions WHERE org_id=$1 AND principal_id=$2) a WHERE (created_at,id)>($3,$4::uuid) ORDER BY created_at,id LIMIT $5`, p.OrgID, p.ID, cursor.Created, cursor.ID, limit)
 	if e != nil {
 		return nil, e
 	}

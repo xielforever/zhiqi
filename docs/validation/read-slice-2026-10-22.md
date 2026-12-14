@@ -40,9 +40,9 @@ SDK 数字 ID 精度问题由独立客户端发现，已在 [wireids](../../inte
 
 复现命令为 `make dev-up && make dev-test`。Python 机器结果写入本地 `.dev/e2e-results.json`；其中只有检查名称、版本与结果，不包含令牌、DSN 或业务结果。测试账号、密钥和私有环境配置不放入本文或版本库。
 
-本沙箱的 `/usr/bin/go` 不是 Go 编译器，本次实际执行通过环境变量选择 `GO=/tmp/mcpguard-review/toolchain/go/bin/go`，并使用 `GOTOOLCHAIN=go1.26.8`、独立临时 GOMODCACHE/GOCACHE。其他环境使用正常安装的 Go 即可；本沙箱重跑构建时也须选择实际编译器。已有二进制可直接 `make dev-run`。
+本沙箱的 `/usr/bin/go` 不是 Go 编译器，本次实际执行通过环境变量选择 `GO=/tmp/zhiqi-review/toolchain/go/bin/go`，并使用 `GOTOOLCHAIN=go1.26.8`、独立临时 GOMODCACHE/GOCACHE。其他环境使用正常安装的 Go 即可；本沙箱重跑构建时也须选择实际编译器。已有二进制可直接 `make dev-run`。
 
-已归档 [48 项独立检查结果](read-slice-e2e-2026-10-22.json)、[镜像运行结果](read-slice-image-2026-10-22.json)及 [源文件清单与构建产物 SHA256](read-slice-artifacts-2026-10-22.json)。镜像是本地 `mcpguard:read-slice`，没有推送镜像仓库。
+已归档 [48 项独立检查结果](read-slice-e2e-2026-10-22.json)、[镜像运行结果](read-slice-image-2026-10-22.json)及 [源文件清单与构建产物 SHA256](read-slice-artifacts-2026-10-22.json)。镜像是本地 `zhiqi:read-slice`，没有推送镜像仓库。
 
 设计验证器的 `databaseExecuted=false` 与 `serviceIntegrationRun=false` 仍如实表示它自身仅检查设计文件；运行 SQL 和服务联调由上面的独立测试执行。真实运行的是读取增量迁移，完整 `docs/specs/metadata-model.sql` 仍只通过语法检查。
 

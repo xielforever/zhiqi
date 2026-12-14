@@ -2,8 +2,8 @@ package gateway
 
 import (
 	"context"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/resources"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/resources"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -66,7 +66,7 @@ func (g *Gateway) contextHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == http.MethodPost && r.URL.Path == "/api/v2/credential-contexts" {
-		if r.URL.RawQuery != "" || len(r.Header.Values("X-MCPGuard-Delivery-Token")) != 1 || len(r.Header.Values(resources.ContextHeader)) > 0 {
+		if r.URL.RawQuery != "" || len(r.Header.Values("X-zhiqi-Delivery-Token")) != 1 || len(r.Header.Values(resources.ContextHeader)) > 0 {
 			writeResourceHTTP(w, nil, resources.ErrDenied)
 			return
 		}
@@ -75,7 +75,7 @@ func (g *Gateway) contextHTTP(w http.ResponseWriter, r *http.Request) {
 			writeResourceHTTP(w, nil, e)
 			return
 		}
-		out, e := g.Contexts.Create(call, p, r.Header.Get("X-MCPGuard-Delivery-Token"), in)
+		out, e := g.Contexts.Create(call, p, r.Header.Get("X-zhiqi-Delivery-Token"), in)
 		writeResourceHTTP(w, out, e)
 		return
 	}
@@ -88,8 +88,8 @@ func (g *Gateway) contextHTTP(w http.ResponseWriter, r *http.Request) {
 		writeResourceHTTP(w, nil, e)
 		return
 	}
-	if token := r.Header.Get("X-MCPGuard-Delivery-Token"); token != "" {
-		if len(r.Header.Values("X-MCPGuard-Delivery-Token")) != 1 {
+	if token := r.Header.Get("X-zhiqi-Delivery-Token"); token != "" {
+		if len(r.Header.Values("X-zhiqi-Delivery-Token")) != 1 {
 			writeResourceHTTP(w, nil, resources.ErrDenied)
 			return
 		}

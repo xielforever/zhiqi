@@ -7,7 +7,7 @@ import (
 	"strconv"
 
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
 )
 
 // ImportCredentials registers public policy and key identity only. Key bytes
@@ -29,18 +29,18 @@ func ImportCredentials(ctx context.Context, dsn string, raw []byte) error {
 	defer rollback(tx)
 	org := cfg.Issuer.OrgID
 	var epoch int64
-	if e = tx.QueryRow(ctx, "SELECT mcpguard.lock_auth_epoch_exclusive($1)", org).Scan(&epoch); e != nil {
+	if e = tx.QueryRow(ctx, "SELECT zhiqi.lock_auth_epoch_exclusive($1)", org).Scan(&epoch); e != nil {
 		return e
 	}
 	i := cfg.Issuer
-	if _, e = tx.Exec(ctx, "INSERT INTO mcpguard_ra.credential_key_registry VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING", org, i.Issuer, i.KeyID, i.KeyFingerprint); e != nil {
+	if _, e = tx.Exec(ctx, "INSERT INTO zhiqi_ra.credential_key_registry VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING", org, i.Issuer, i.KeyID, i.KeyFingerprint); e != nil {
 		return e
 	}
 	var same bool
-	if tx.QueryRow(ctx, "SELECT fingerprint=$4 FROM mcpguard_ra.credential_key_registry WHERE org_id=$1 AND issuer=$2 AND key_id=$3", org, i.Issuer, i.KeyID, i.KeyFingerprint).Scan(&same) != nil || !same {
+	if tx.QueryRow(ctx, "SELECT fingerprint=$4 FROM zhiqi_ra.credential_key_registry WHERE org_id=$1 AND issuer=$2 AND key_id=$3", org, i.Issuer, i.KeyID, i.KeyFingerprint).Scan(&same) != nil || !same {
 		return ErrConflict
 	}
-	if _, e = tx.Exec(ctx, "INSERT INTO mcpguard_ra.credential_key_usage(fingerprint) VALUES($1) ON CONFLICT DO NOTHING", i.KeyFingerprint); e != nil {
+	if _, e = tx.Exec(ctx, "INSERT INTO zhiqi_ra.credential_key_usage(fingerprint) VALUES($1) ON CONFLICT DO NOTHING", i.KeyFingerprint); e != nil {
 		return e
 	}
 	encoded, _ := json.Marshal(i)
@@ -52,7 +52,7 @@ func ImportCredentials(ctx context.Context, dsn string, raw []byte) error {
 			return ErrDenied
 		}
 		var exists bool
-		if tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM mcpguard_ra.resource_versions r JOIN mcpguard_ra.profile_versions p ON (p.org_id,p.resource_id)=(r.org_id,r.resource_id) WHERE r.org_id=$1 AND r.resource_id=$2 AND r.version=$3 AND p.profile_id=$4 AND p.version=$5)", org, p.ResourceID, p.ResourceVersion, p.ProfileID, p.ProfileVersion).Scan(&exists) != nil || !exists {
+		if tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM zhiqi_ra.resource_versions r JOIN zhiqi_ra.profile_versions p ON (p.org_id,p.resource_id)=(r.org_id,r.resource_id) WHERE r.org_id=$1 AND r.resource_id=$2 AND r.version=$3 AND p.profile_id=$4 AND p.version=$5)", org, p.ResourceID, p.ResourceVersion, p.ProfileID, p.ProfileVersion).Scan(&exists) != nil || !exists {
 			return ErrDenied
 		}
 		encoded, _ = json.Marshal(p)
@@ -74,7 +74,7 @@ func putCredentialConfig(ctx context.Context, tx pgx.Tx, table string, key []any
 	var same bool
 	index := len(key) + 1
 	args := append(append([]any{}, key...), raw)
-	e := tx.QueryRow(ctx, "SELECT version,definition=$"+strconv.Itoa(index)+"::jsonb FROM mcpguard_ra."+table+" WHERE "+where, args...).Scan(&old, &same)
+	e := tx.QueryRow(ctx, "SELECT version,definition=$"+strconv.Itoa(index)+"::jsonb FROM zhiqi_ra."+table+" WHERE "+where, args...).Scan(&old, &same)
 	if e == nil && same {
 		return nil
 	}
@@ -101,7 +101,7 @@ func putCredentialConfig(ctx context.Context, tx pgx.Tx, table string, key []any
 			}
 			sets += f + "=$" + strconv.Itoa(index+j)
 		}
-		_, e = tx.Exec(ctx, "UPDATE mcpguard_ra."+table+" SET "+sets+" WHERE "+where, values...)
+		_, e = tx.Exec(ctx, "UPDATE zhiqi_ra."+table+" SET "+sets+" WHERE "+where, values...)
 		return e
 	}
 	for _, f := range fields {
@@ -114,6 +114,6 @@ func putCredentialConfig(ctx context.Context, tx pgx.Tx, table string, key []any
 		}
 		marks += "$" + strconv.Itoa(j+1)
 	}
-	_, e = tx.Exec(ctx, "INSERT INTO mcpguard_ra."+table+"("+columns+") VALUES("+marks+")", values...)
+	_, e = tx.Exec(ctx, "INSERT INTO zhiqi_ra."+table+"("+columns+") VALUES("+marks+")", values...)
 	return e
 }

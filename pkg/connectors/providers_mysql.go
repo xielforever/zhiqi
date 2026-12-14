@@ -137,7 +137,7 @@ func (p *Providers) queryMySQL(ctx context.Context, def Definition, query string
 		return nil, mysqlReadError(err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	wrapped := fmt.Sprintf("SELECT * FROM (%s) AS _mcpguard_q LIMIT ?", safeSQL)
+	wrapped := fmt.Sprintf("SELECT * FROM (%s) AS _zhiqi_q LIMIT ?", safeSQL)
 	rows, err := tx.QueryContext(ctx, wrapped, limit+1)
 	if err != nil {
 		return nil, mysqlReadError(err)

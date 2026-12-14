@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mcpguard.example.invalid/specs/error.schema.json",
-  "title": "MCPGuard management error envelope v1",
+  "$id": "https://zhiqi.example.invalid/specs/error.schema.json",
+  "title": "zhiqi management error envelope v1",
   "description": "Management HTTP errors only; native backend 401/403 must not become an MCP OAuth challenge.",
   "type": "object",
   "additionalProperties": false,

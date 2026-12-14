@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/xielforever/MCPGuard/internal/uitheme"
+	"github.com/xielforever/zhiqi/internal/uitheme"
 )
 
 const consoleSecurityHeaders = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"

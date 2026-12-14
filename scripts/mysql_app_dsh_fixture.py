@@ -28,7 +28,7 @@ LIST_COLUMNS = "connector.mysql.list_columns"
 
 
 def start_mysql(stack, scratch, run_id, log):
-    container = f"mcpguard-mysql-test-{run_id}"
+    container = f"zhiqi-mysql-test-{run_id}"
     label = f"mysql-app-{run_id}"
     root_secret = scratch / "mysql-root.txt"
     reader_config = scratch / "mysql-reader.cnf"
@@ -40,15 +40,15 @@ def start_mysql(stack, scratch, run_id, log):
     stack.callback(fixture.stop_container, container, label, log)
     fixture.dev.docker(
         "run", "--pull", "never", "-d", "--name", container,
-        "--label", f"mcpguard.fixture={label}", "-p", "127.0.0.1::3306",
-        "--mount", f"type=bind,src={root_secret},dst=/run/mcpguard-root.txt,readonly",
-        "--mount", f"type=bind,src={reader_config},dst=/run/mcpguard-reader.cnf,readonly",
-        "-e", "MYSQL_ROOT_PASSWORD_FILE=/run/mcpguard-root.txt",
+        "--label", f"zhiqi.fixture={label}", "-p", "127.0.0.1::3306",
+        "--mount", f"type=bind,src={root_secret},dst=/run/zhiqi-root.txt,readonly",
+        "--mount", f"type=bind,src={reader_config},dst=/run/zhiqi-reader.cnf,readonly",
+        "-e", "MYSQL_ROOT_PASSWORD_FILE=/run/zhiqi-root.txt",
         MYSQL_IMAGE, "--lower-case-table-names=0", stdout=log, stderr=log, timeout=60,
     )
     root_query = (
         "exec", "-i", container, "sh", "-c",
-        'MYSQL_PWD="$(cat /run/mcpguard-root.txt)" exec mysql --protocol=socket -uroot --batch --skip-column-names',
+        'MYSQL_PWD="$(cat /run/zhiqi-root.txt)" exec mysql --protocol=socket -uroot --batch --skip-column-names',
     )
 
     def ready():
@@ -78,7 +78,7 @@ def start_mysql(stack, scratch, run_id, log):
         GRANT SELECT ON {CASE_DISTINCT_DB}.* TO 'app_catalog_reader'@'%';
     """, text=True, stdout=log, stderr=log, timeout=15)
     sibling = fixture.dev.docker(
-        "exec", "-i", container, "mysql", "--defaults-extra-file=/run/mcpguard-reader.cnf",
+        "exec", "-i", container, "mysql", "--defaults-extra-file=/run/zhiqi-reader.cnf",
         "--batch", "--skip-column-names", input=f"SHOW TABLES FROM {PRIVATE_DB}; SHOW TABLES FROM {CASE_DISTINCT_DB};",
         text=True, capture_output=True, timeout=15,
     ).stdout.splitlines()
@@ -205,15 +205,15 @@ def main():
     install = install_path()
     fixture.check((install / EXECUTABLE).is_file(), "The installed DeepSeek Harness client is unavailable")
     run_id = uuid4().hex[:12]
-    scratch = Path(tempfile.mkdtemp(prefix="mcpguard-mysql-app-"))
+    scratch = Path(tempfile.mkdtemp(prefix="zhiqi-mysql-app-"))
     print(f"Preparing {run_id}; private fixture logs in {scratch}", flush=True)
     with ExitStack() as stack:
         log = stack.enter_context((scratch / "fixture.log").open("w", encoding="utf-8"))
         binary = args.gateway_binary.resolve(strict=True) if args.gateway_binary else fixture.build(scratch, log)
         mysql_version, connection = start_mysql(stack, scratch, run_id, log)
         cfg = fixture.prepare_metadata(stack, scratch, binary, run_id, log)
-        cfg["MCPGUARD_CONNECTOR_ALLOWED_CIDRS"] = "127.0.0.1/32"
-        fixture.dev.psql(cfg, "mcpguard_meta", f"INSERT INTO mcpguard.control_members VALUES ('{fixture.dev.ORG}','{fixture.dev.IDS['visitor']}',true)")
+        cfg["ZHIQI_CONNECTOR_ALLOWED_CIDRS"] = "127.0.0.1/32"
+        fixture.dev.psql(cfg, "zhiqi_meta", f"INSERT INTO zhiqi.control_members VALUES ('{fixture.dev.ORG}','{fixture.dev.IDS['visitor']}',true)")
         browser = {}
 
         def prepare_browser(port, password):

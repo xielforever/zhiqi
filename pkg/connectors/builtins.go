@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"io"
 
-	"github.com/xielforever/MCPGuard/internal/jenkins"
+	"github.com/xielforever/zhiqi/internal/jenkins"
 )
 
 func decodeStrictJSON(raw json.RawMessage, dst any) error {

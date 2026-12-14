@@ -2,7 +2,7 @@
   "status": "PASS",
   "runId": "2c543f39809a",
   "client": "installed DeepSeek Harness MCP registry and executor",
-  "transport": "mcpguard-connect stdio to Streamable HTTP",
+  "transport": "zhiqi-connect stdio to Streamable HTTP",
   "backend": "isolated PostgreSQL 16.14",
   "projects": [
     {

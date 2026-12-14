@@ -1,7 +1,7 @@
 package store
 
 import (
-	"github.com/xielforever/MCPGuard/internal/rules"
+	"github.com/xielforever/zhiqi/internal/rules"
 )
 
 func (s *Store) CreateRule(r *rules.Rule) error {

@@ -14,8 +14,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 // DownloadService is server-only. Prepare returns safe metadata; only Deliver
@@ -43,7 +43,7 @@ func (s *DownloadService) audit(ctx context.Context, tx pgx.Tx, p metadata.Princ
 	if aid != "" {
 		a = aid
 	}
-	_, e := tx.Exec(ctx, "INSERT INTO mcpguard_ra.download_audit(org_id,subject_id,download_id,credential_id,authorization_id,event_type) VALUES($1,$2,$3,$4,$5,$6)", p.OrgID, p.ID, d, c, a, event)
+	_, e := tx.Exec(ctx, "INSERT INTO zhiqi_ra.download_audit(org_id,subject_id,download_id,credential_id,authorization_id,event_type) VALUES($1,$2,$3,$4,$5,$6)", p.OrgID, p.ID, d, c, a, event)
 	if e != nil {
 		return ErrUnavailable
 	}
@@ -56,7 +56,7 @@ func (s *DownloadService) ticket(ctx context.Context, tx pgx.Tx, p metadata.Prin
 	if s.Credentials.Access.Catalog.SchemaVersion >= 7 {
 		clientColumn = "d.client_id::text"
 	}
-	e := tx.QueryRow(ctx, `SELECT d.download_id::text,d.credential_id::text,d.lease_id::text,d.subject_id::text,d.expires_at,l.expires_at,d.state,d.revision::text,CASE WHEN d.state='CLAIMED' THEN coalesce((SELECT CASE a.event_type WHEN 'DELIVERY_WRITE_COMPLETED' THEN 'WRITE_COMPLETED' ELSE 'WRITE_INTERRUPTED' END FROM mcpguard_ra.download_audit a WHERE a.org_id=d.org_id AND a.download_id=d.download_id AND a.event_type IN ('DELIVERY_WRITE_COMPLETED','DELIVERY_WRITE_INTERRUPTED') ORDER BY a.seq DESC LIMIT 1),'UNKNOWN') ELSE 'NOT_STARTED' END,`+clientColumn+`,l.resource_id::text,l.grant_id::text FROM mcpguard_ra.download_tickets d JOIN mcpguard_ra.credential_leases l ON (l.org_id,l.lease_id,l.credential_id)=(d.org_id,d.lease_id,d.credential_id) WHERE d.org_id=$1 AND d.subject_id=$2 AND d.download_id=$3 FOR UPDATE OF d`, p.OrgID, p.ID, id).Scan(&out.DownloadID, &out.CredentialID, &out.LeaseID, &out.OwnerID, &expiry, &credentialExpiry, &out.State, &out.Revision, &out.DeliveryOutcome, &out.ClientInstanceID, &out.ResourceID, &out.GrantID)
+	e := tx.QueryRow(ctx, `SELECT d.download_id::text,d.credential_id::text,d.lease_id::text,d.subject_id::text,d.expires_at,l.expires_at,d.state,d.revision::text,CASE WHEN d.state='CLAIMED' THEN coalesce((SELECT CASE a.event_type WHEN 'DELIVERY_WRITE_COMPLETED' THEN 'WRITE_COMPLETED' ELSE 'WRITE_INTERRUPTED' END FROM zhiqi_ra.download_audit a WHERE a.org_id=d.org_id AND a.download_id=d.download_id AND a.event_type IN ('DELIVERY_WRITE_COMPLETED','DELIVERY_WRITE_INTERRUPTED') ORDER BY a.seq DESC LIMIT 1),'UNKNOWN') ELSE 'NOT_STARTED' END,`+clientColumn+`,l.resource_id::text,l.grant_id::text FROM zhiqi_ra.download_tickets d JOIN zhiqi_ra.credential_leases l ON (l.org_id,l.lease_id,l.credential_id)=(d.org_id,d.lease_id,d.credential_id) WHERE d.org_id=$1 AND d.subject_id=$2 AND d.download_id=$3 FOR UPDATE OF d`, p.OrgID, p.ID, id).Scan(&out.DownloadID, &out.CredentialID, &out.LeaseID, &out.OwnerID, &expiry, &credentialExpiry, &out.State, &out.Revision, &out.DeliveryOutcome, &out.ClientInstanceID, &out.ResourceID, &out.GrantID)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return out, ErrDenied
 	}
@@ -83,7 +83,7 @@ func (s *DownloadService) transition(ctx context.Context, tx pgx.Tx, p metadata.
 	if aid != "" {
 		auth = aid
 	}
-	_, e := tx.Exec(ctx, "UPDATE mcpguard_ra.download_tickets SET state=$3,revision=revision+1,claimed_authorization_id=$4,claimed_at=CASE WHEN $3='CLAIMED' THEN clock_timestamp() ELSE NULL END WHERE org_id=$1 AND download_id=$2", p.OrgID, t.DownloadID, state, auth)
+	_, e := tx.Exec(ctx, "UPDATE zhiqi_ra.download_tickets SET state=$3,revision=revision+1,claimed_authorization_id=$4,claimed_at=CASE WHEN $3='CLAIMED' THEN clock_timestamp() ELSE NULL END WHERE org_id=$1 AND download_id=$2", p.OrgID, t.DownloadID, state, auth)
 	if e != nil {
 		return ErrUnavailable
 	}
@@ -127,7 +127,7 @@ func (s *DownloadService) refresh(ctx context.Context, tx pgx.Tx, p metadata.Pri
 }
 func (s *DownloadService) prior(ctx context.Context, tx pgx.Tx, p metadata.Principal, in v02.PrepareDownloadInput, client string) (*v02.PrepareDownloadResult, error) {
 	var did, hash string
-	e := tx.QueryRow(ctx, "SELECT download_id::text,payload_hash FROM mcpguard_ra.download_commands WHERE org_id=$1 AND subject_id=$2 AND request_key=$3", p.OrgID, p.ID, s.requestHash(in.RequestKey)).Scan(&did, &hash)
+	e := tx.QueryRow(ctx, "SELECT download_id::text,payload_hash FROM zhiqi_ra.download_commands WHERE org_id=$1 AND subject_id=$2 AND request_key=$3", p.OrgID, p.ID, s.requestHash(in.RequestKey)).Scan(&did, &hash)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -203,7 +203,7 @@ func (s *DownloadService) prepare(ctx context.Context, p metadata.Principal, in 
 	// Reject an already-full owner queue before reserving or encrypting. The
 	// final transaction repeats this count to cover concurrent preparations.
 	var pending int
-	if tx.QueryRow(ctx, "SELECT count(*) FROM mcpguard_ra.download_tickets WHERE org_id=$1 AND subject_id=$2 AND state='READY' AND expires_at>clock_timestamp()", p.OrgID, p.ID).Scan(&pending) != nil {
+	if tx.QueryRow(ctx, "SELECT count(*) FROM zhiqi_ra.download_tickets WHERE org_id=$1 AND subject_id=$2 AND state='READY' AND expires_at>clock_timestamp()", p.OrgID, p.ID).Scan(&pending) != nil {
 		return out, ErrUnavailable
 	}
 	if pending >= s.MaxReady {
@@ -280,7 +280,7 @@ func (s *DownloadService) insertTicket(ctx context.Context, final pgx.Tx, p meta
 	}
 	now = now.UTC().Truncate(time.Microsecond)
 	var ready int
-	if final.QueryRow(ctx, "SELECT count(*) FROM mcpguard_ra.download_tickets WHERE org_id=$1 AND subject_id=$2 AND state='READY' AND expires_at>$3", p.OrgID, p.ID, now).Scan(&ready) != nil {
+	if final.QueryRow(ctx, "SELECT count(*) FROM zhiqi_ra.download_tickets WHERE org_id=$1 AND subject_id=$2 AND state='READY' AND expires_at>$3", p.OrgID, p.ID, now).Scan(&ready) != nil {
 		return out, ErrUnavailable
 	}
 	if ready >= s.MaxReady {
@@ -295,10 +295,10 @@ func (s *DownloadService) insertTicket(ctx context.Context, final pgx.Tx, p meta
 		return out, ErrDenied
 	}
 	did := uuid.NewString()
-	query := "INSERT INTO mcpguard_ra.download_tickets(org_id,download_id,subject_id,credential_id,lease_id,issued_at,expires_at,state,revision) VALUES($1,$2,$3,$4,$5,$6,$7,'READY',1)"
+	query := "INSERT INTO zhiqi_ra.download_tickets(org_id,download_id,subject_id,credential_id,lease_id,issued_at,expires_at,state,revision) VALUES($1,$2,$3,$4,$5,$6,$7,'READY',1)"
 	args := []any{p.OrgID, did, p.ID, status.CredentialID, status.LeaseID, now, expiry}
 	if client != "" {
-		query = "INSERT INTO mcpguard_ra.download_tickets(org_id,download_id,subject_id,credential_id,lease_id,issued_at,expires_at,state,revision,client_id) VALUES($1,$2,$3,$4,$5,$6,$7,'READY',1,$8)"
+		query = "INSERT INTO zhiqi_ra.download_tickets(org_id,download_id,subject_id,credential_id,lease_id,issued_at,expires_at,state,revision,client_id) VALUES($1,$2,$3,$4,$5,$6,$7,'READY',1,$8)"
 		args = append(args, client)
 	}
 	_, e = final.Exec(ctx, query, args...)
@@ -306,7 +306,7 @@ func (s *DownloadService) insertTicket(ctx context.Context, final pgx.Tx, p meta
 		return out, ErrUnavailable
 	}
 	payload, _ := json.Marshal(in)
-	_, e = final.Exec(ctx, "INSERT INTO mcpguard_ra.download_commands VALUES($1,$2,$3,$4,$5)", p.OrgID, p.ID, s.requestHash(in.RequestKey), s.Credentials.Access.Catalog.Store.Vault.Hash(payload), did)
+	_, e = final.Exec(ctx, "INSERT INTO zhiqi_ra.download_commands VALUES($1,$2,$3,$4,$5)", p.OrgID, p.ID, s.requestHash(in.RequestKey), s.Credentials.Access.Catalog.Store.Vault.Hash(payload), did)
 	if e != nil {
 		return out, ErrUnavailable
 	}
@@ -351,7 +351,7 @@ func (s *DownloadService) EnrollDelivery(ctx context.Context, p metadata.Princip
 	token := base64.RawURLEncoding.EncodeToString(random)
 	aid := uuid.NewString()
 	hash := s.Credentials.Access.Catalog.Store.Vault.Hash([]byte("private-delivery/" + token))
-	_, e = tx.Exec(ctx, "INSERT INTO mcpguard_ra.delivery_authorizations VALUES($1,$2,$3,$4,$5,'mcpguard-delivery','credential:claim',$6,$7,'ACTIVE',1)", p.OrgID, aid, p.ID, p.TokenHash, hash, now, expiry)
+	_, e = tx.Exec(ctx, "INSERT INTO zhiqi_ra.delivery_authorizations VALUES($1,$2,$3,$4,$5,'zhiqi-delivery','credential:claim',$6,$7,'ACTIVE',1)", p.OrgID, aid, p.ID, p.TokenHash, hash, now, expiry)
 	if e != nil {
 		return info, "", ErrUnavailable
 	}
@@ -361,7 +361,7 @@ func (s *DownloadService) EnrollDelivery(ctx context.Context, p metadata.Princip
 	if e = commit(ctx, tx); e != nil {
 		return info, "", e
 	}
-	info = v02.DeliveryAuthorizationInfo{AuthorizationID: aid, OwnerID: p.ID, ExpiresAt: expiry.Format(time.RFC3339Nano), Audience: "mcpguard-delivery", Scope: "credential:claim"}
+	info = v02.DeliveryAuthorizationInfo{AuthorizationID: aid, OwnerID: p.ID, ExpiresAt: expiry.Format(time.RFC3339Nano), Audience: "zhiqi-delivery", Scope: "credential:claim"}
 	return info, token, nil
 }
 func (s *DownloadService) authority(ctx context.Context, tx pgx.Tx, p metadata.Principal, token string) (string, error) {
@@ -370,7 +370,7 @@ func (s *DownloadService) authority(ctx context.Context, tx pgx.Tx, p metadata.P
 		return "", ErrDenied
 	}
 	var id string
-	e = tx.QueryRow(ctx, "SELECT authorization_id::text FROM mcpguard_ra.delivery_authorizations WHERE org_id=$1 AND subject_id=$2 AND principal_token_hash=$3 AND verifier_hash=$4 AND audience='mcpguard-delivery' AND scope='credential:claim' AND state='ACTIVE' AND expires_at>clock_timestamp()", p.OrgID, p.ID, p.TokenHash, s.Credentials.Access.Catalog.Store.Vault.Hash([]byte("private-delivery/"+token))).Scan(&id)
+	e = tx.QueryRow(ctx, "SELECT authorization_id::text FROM zhiqi_ra.delivery_authorizations WHERE org_id=$1 AND subject_id=$2 AND principal_token_hash=$3 AND verifier_hash=$4 AND audience='zhiqi-delivery' AND scope='credential:claim' AND state='ACTIVE' AND expires_at>clock_timestamp()", p.OrgID, p.ID, p.TokenHash, s.Credentials.Access.Catalog.Store.Vault.Hash([]byte("private-delivery/"+token))).Scan(&id)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return "", ErrDenied
 	}
@@ -450,7 +450,7 @@ func (s *DownloadService) deliver(ctx context.Context, p metadata.Principal, tok
 	}
 	var blob []byte
 	var digest string
-	e = tx.QueryRow(ctx, "SELECT b.envelope,p.digest FROM mcpguard_ra.credential_blobs b JOIN mcpguard_ra.credential_packages p USING(org_id,credential_id) WHERE b.org_id=$1 AND b.credential_id=$2", p.OrgID, ticket.CredentialID).Scan(&blob, &digest)
+	e = tx.QueryRow(ctx, "SELECT b.envelope,p.digest FROM zhiqi_ra.credential_blobs b JOIN zhiqi_ra.credential_packages p USING(org_id,credential_id) WHERE b.org_id=$1 AND b.credential_id=$2", p.OrgID, ticket.CredentialID).Scan(&blob, &digest)
 	if e != nil {
 		return ErrUnavailable
 	}
@@ -459,7 +459,7 @@ func (s *DownloadService) deliver(ctx context.Context, p metadata.Principal, tok
 		return ErrUnavailable
 	}
 	if proof != nil {
-		if _, e = tx.Exec(ctx, "UPDATE mcpguard_ra.download_tickets SET state='CLAIMED',revision=revision+1,claimed_authorization_id=$3,claimed_at=clock_timestamp(),claimed_context_id=$4 WHERE org_id=$1 AND download_id=$2", p.OrgID, ticket.DownloadID, aid, binding.view.ContextID); e != nil {
+		if _, e = tx.Exec(ctx, "UPDATE zhiqi_ra.download_tickets SET state='CLAIMED',revision=revision+1,claimed_authorization_id=$3,claimed_at=clock_timestamp(),claimed_context_id=$4 WHERE org_id=$1 AND download_id=$2", p.OrgID, ticket.DownloadID, aid, binding.view.ContextID); e != nil {
 			return ErrUnavailable
 		}
 		if e = s.audit(ctx, tx, p, ticket.DownloadID, ticket.CredentialID, aid, "CLAIM_COMMITTED"); e != nil {

@@ -1,8 +1,8 @@
 # Wave 2 高危操作隔离验收
 
-本轮按 Wave 2 Must 草案在本地实现高危操作与渠道通知。原 [RA-18 #21](https://github.com/xielforever/MCPGuard/issues/21) 按既有范围保持 Review。
+本轮按 Wave 2 Must 草案在本地实现高危操作与渠道通知。原 [RA-18 #21](https://github.com/xielforever/zhiqi/issues/21) 按既有范围保持 Review。
 
-同一候选 MCPGuard 工件通过 HTTP 直连和 stdio 的三项正例，共六条动作。DeepSeek Harness 版本为 `0.2.2-rc.3`，捆绑的 MCP SDK 为 `2.2.0`。两份最终报告的十项共享工件 SHA-256 均一致。
+同一候选 执契 工件通过 HTTP 直连和 stdio 的三项正例，共六条动作。DeepSeek Harness 版本为 `0.2.2-rc.3`，捆绑的 MCP SDK 为 `2.2.0`。两份最终报告的十项共享工件 SHA-256 均一致。
 
 ## 候选行为
 
@@ -12,7 +12,7 @@
 | `CREATE_ORDERS_INDEX` | 在测试订单的 `shipping_code` 上新建普通索引 | PostgreSQL 目录中的索引定义、归属与有效状态相符，业务行保持原值 |
 | `DELETE_CANCELLED_ORDER` | `tenant_a/order_cancelled_1`，状态 `CANCELLED`，版本 1 | 删除指定的 1 行，同主键的其他租户记录与其余行保持原值 |
 
-高危工具通过 `MCPGUARD_HIGH_RISK_WRITES=enabled` 启用，要求本地回环、开发身份、控制台、指定资源与指定的独立审批人。两条入口在独立夹具中接同一候选网关，HTTP 使用企业微信本地接收器，stdio 使用飞书本地接收器。数据库执行账号只能通过夹具的三个固定函数操作测试订单。
+高危工具通过 `ZHIQI_HIGH_RISK_WRITES=enabled` 启用，要求本地回环、开发身份、控制台、指定资源与指定的独立审批人。两条入口在独立夹具中接同一候选网关，HTTP 使用企业微信本地接收器，stdio 使用飞书本地接收器。数据库执行账号只能通过夹具的三个固定函数操作测试订单。
 
 审批人收到待办回执后可批准。授权通知携带动作编号、到期时间和登录后取码路径。申请人从受信任的 DeepSeek Harness 本地输入提交一次性授权码，用服务端时间校验有效期。运行时默认有效期为 5 分钟，可配置。复跑脚本用 180 秒，将自然到期用例和其他操作并行安排，以覆盖仍有效的跨动作提交和同码并发。旧 `action.resume` 的模型参数仍仅有 `actionId`，授权码通过已安装 Harness 所带的 MCP 客户端私下提交。网关将授权码消费和唯一派发意图提交到同一事务后才调用 PostgreSQL。结果未知时保留原动作与派发记录。
 
@@ -59,7 +59,7 @@ stdio 的自然到期使用同一网关工件在独立夹具 `d3a3a7ae63` 实测
 
 ```bash
 python3 -B scripts/write_fixture.py prepare
-MCPGUARD_TEST_RUN='TestHighRiskAuditWriteFailure|TestHighRiskFaultCommitOutcomeUnknownNeverRetries' \
+ZHIQI_TEST_RUN='TestHighRiskAuditWriteFailure|TestHighRiskFaultCommitOutcomeUnknownNeverRetries' \
   python3 -B scripts/read_fixture.py test
 ```
 

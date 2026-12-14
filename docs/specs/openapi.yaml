@@ -1,7 +1,7 @@
 openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
-  title: MCPGuard management API design
+  title: zhiqi management API design
   version: 0.1.0-draft
   description: |
     拟议管理 API 核心子集，尚未实现或完成兼容验证。
@@ -9,7 +9,7 @@ info:
     浏览器管理会话不能替代 MCP access token；本规范不选择企业 IdP。
     HTTP 200 表示查询或命令成功，不证明原生操作已成功或无副作用。
 servers:
-  - url: https://mcpguard.example.invalid/api/v1
+  - url: https://zhiqi.example.invalid/api/v1
     description: 示例地址，不是已部署服务
 security:
   - BrowserSession: []
@@ -466,7 +466,7 @@ components:
     BrowserSession:
       type: apiKey
       in: cookie
-      name: mcpguard_session
+      name: zhiqi_session
       description: |
         拟议服务端会话cookie，实际企业OIDC登录方案尚未选定。
         Secure/HttpOnly/SameSite、Origin和CSRF在实现时共同验证。

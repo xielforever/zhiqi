@@ -8,9 +8,9 @@ import (
 	"errors"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
-	"github.com/xielforever/MCPGuard/internal/runtimeconfig"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/runtimeconfig"
 	"os"
 	"path/filepath"
 	"sync"
@@ -52,7 +52,7 @@ func (f *accessFixture) awaitDeadline(t *testing.T, timestamp string) {
 
 func newAccessFixture(t *testing.T, reviewSeconds int) *accessFixture {
 	t.Helper()
-	path := os.Getenv("MCPGUARD_RA_CONFIG")
+	path := os.Getenv("ZHIQI_RA_CONFIG")
 	if path == "" {
 		t.Skip("explicit RA-04 fixture required")
 	}
@@ -67,7 +67,7 @@ func newAccessFixture(t *testing.T, reviewSeconds int) *accessFixture {
 		t.Skip("explicit RA-04 fixture required")
 	}
 	ctx := context.Background()
-	dsn := os.Getenv("MCPGUARD_TEST_METADATA_ADMIN_DSN")
+	dsn := os.Getenv("ZHIQI_TEST_METADATA_ADMIN_DSN")
 	admin, e := pgx.Connect(ctx, dsn)
 	if e != nil {
 		t.Fatal("metadata unavailable")
@@ -92,7 +92,7 @@ func newAccessFixture(t *testing.T, reviewSeconds int) *accessFixture {
 		t.Fatal(e)
 	}
 	org := uuid.NewString()
-	if _, e = admin.Exec(ctx, "INSERT INTO mcpguard.authorization_heads(org_id) VALUES($1)", org); e != nil {
+	if _, e = admin.Exec(ctx, "INSERT INTO zhiqi.authorization_heads(org_id) VALUES($1)", org); e != nil {
 		t.Fatal(e)
 	}
 	people := map[string]metadata.Principal{}
@@ -100,7 +100,7 @@ func newAccessFixture(t *testing.T, reviewSeconds int) *accessFixture {
 		token := uuid.NewString() + uuid.NewString()
 		hash := sha256.Sum256([]byte(token))
 		id := uuid.NewString()
-		if _, e = admin.Exec(ctx, `INSERT INTO mcpguard.principals(org_id,id,display_name,token_hash,expires_at,scope_id) VALUES($1,$2,$3,$4,clock_timestamp()+interval '1 day','ra_access')`, org, id, name, hash[:]); e != nil {
+		if _, e = admin.Exec(ctx, `INSERT INTO zhiqi.principals(org_id,id,display_name,token_hash,expires_at,scope_id) VALUES($1,$2,$3,$4,clock_timestamp()+interval '1 day','ra_access')`, org, id, name, hash[:]); e != nil {
 			t.Fatal(e)
 		}
 		person, e := store.VerifyToken(ctx, token)
@@ -171,7 +171,7 @@ func approveInput(r v02.AccessRequest) v02.DecisionInput {
 func (f *accessFixture) count(t *testing.T, table string, id string) int {
 	t.Helper()
 	var n int
-	e := f.admin.QueryRow(f.ctx, "SELECT count(*) FROM mcpguard_ra."+table+" WHERE org_id=$1 AND request_id=$2", f.people["alice"].OrgID, id).Scan(&n)
+	e := f.admin.QueryRow(f.ctx, "SELECT count(*) FROM zhiqi_ra."+table+" WHERE org_id=$1 AND request_id=$2", f.people["alice"].OrgID, id).Scan(&n)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -221,7 +221,7 @@ func TestAccessWorkflowIntegration(t *testing.T) {
 		if _, e = f.s.Catalog.Snapshot(f.ctx, f.people["alice"], r.ResourceID); !errors.Is(e, ErrDenied) {
 			t.Fatal("approval manufactured native binding")
 		}
-		if _, e = f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.access_grant_heads SET state='ACTIVE',revision=revision+1 WHERE org_id=$1 AND grant_id=$2", r.OrgID, out.Grant.GrantID); e == nil {
+		if _, e = f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.access_grant_heads SET state='ACTIVE',revision=revision+1 WHERE org_id=$1 AND grant_id=$2", r.OrgID, out.Grant.GrantID); e == nil {
 			t.Fatal("unverified grant activated")
 		}
 		if _, e = f.s.Cancel(f.ctx, f.people["alice"], v02.CancelAccessInput{RequestID: r.RequestID, ExpectedRevision: out.Request.Revision, RequestKey: uuid.NewString()}); !errors.Is(e, ErrConflict) {
@@ -231,7 +231,7 @@ func TestAccessWorkflowIntegration(t *testing.T) {
 			t.Fatal("decision/grant not unique")
 		}
 		var ciphertext []byte
-		if f.admin.QueryRow(f.ctx, "SELECT request_ciphertext FROM mcpguard_ra.access_requests WHERE org_id=$1 AND request_id=$2", r.OrgID, r.RequestID).Scan(&ciphertext) != nil || bytes.Contains(ciphertext, []byte(r.Reason)) {
+		if f.admin.QueryRow(f.ctx, "SELECT request_ciphertext FROM zhiqi_ra.access_requests WHERE org_id=$1 AND request_id=$2", r.OrgID, r.RequestID).Scan(&ciphertext) != nil || bytes.Contains(ciphertext, []byte(r.Reason)) {
 			t.Fatal("request reason was stored as plaintext")
 		}
 	})
@@ -318,7 +318,7 @@ func TestAccessWorkflowIntegration(t *testing.T) {
 		if e != nil || other.RequestID == id {
 			t.Fatal("idempotency crossed caller")
 		}
-		if _, e = f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.resource_access SET can_request=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", f.people["alice"].OrgID, f.people["alice"].ID, input.ResourceID); e != nil {
+		if _, e = f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.resource_access SET can_request=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", f.people["alice"].OrgID, f.people["alice"].ID, input.ResourceID); e != nil {
 			t.Fatal(e)
 		}
 		if _, e = f.s.Request(f.ctx, f.people["alice"], input); !errors.Is(e, ErrDenied) {
@@ -373,7 +373,7 @@ func TestAccessWorkflowIntegration(t *testing.T) {
 			t.Fatal("decision key payload changed")
 		}
 		in.Reason = "bounded human approval"
-		if _, e = f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.access_reviewers SET can_approve=false WHERE org_id=$1 AND resource_id=$2 AND principal_id=$3", r.OrgID, r.ResourceID, f.people["reviewer"].ID); e != nil {
+		if _, e = f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.access_reviewers SET can_approve=false WHERE org_id=$1 AND resource_id=$2 AND principal_id=$3", r.OrgID, r.ResourceID, f.people["reviewer"].ID); e != nil {
 			t.Fatal(e)
 		}
 		if _, e = f.s.Decide(f.ctx, f.people["reviewer"], r.RequestID, in); !errors.Is(e, ErrDenied) {
@@ -414,19 +414,19 @@ func TestAccessWorkflowIntegration(t *testing.T) {
 			var e error
 			switch change {
 			case "resource":
-				_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.resource_heads SET revision=revision+1 WHERE org_id=$1 AND resource_id=$2", r.OrgID, r.ResourceID)
+				_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.resource_heads SET revision=revision+1 WHERE org_id=$1 AND resource_id=$2", r.OrgID, r.ResourceID)
 			case "policy":
-				_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.access_policy_heads SET revision=revision+1 WHERE org_id=$1 AND resource_id=$2", r.OrgID, r.ResourceID)
+				_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.access_policy_heads SET revision=revision+1 WHERE org_id=$1 AND resource_id=$2", r.OrgID, r.ResourceID)
 			case "request-right":
 				for _, enabled := range []bool{false, true} {
-					_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.resource_access SET can_request=$4 WHERE org_id=$1 AND resource_id=$2 AND principal_id=$3", r.OrgID, r.ResourceID, r.OwnerID, enabled)
+					_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.resource_access SET can_request=$4 WHERE org_id=$1 AND resource_id=$2 AND principal_id=$3", r.OrgID, r.ResourceID, r.OwnerID, enabled)
 					if e != nil {
 						break
 					}
 				}
 			case "principal":
 				for _, enabled := range []bool{false, true} {
-					_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard.principals SET enabled=$3 WHERE org_id=$1 AND id=$2", r.OrgID, r.OwnerID, enabled)
+					_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi.principals SET enabled=$3 WHERE org_id=$1 AND id=$2", r.OrgID, r.OwnerID, enabled)
 					if e != nil {
 						break
 					}
@@ -448,7 +448,7 @@ func TestAccessWorkflowIntegration(t *testing.T) {
 		f := newAccessFixture(t, 1)
 		r := f.request(t, "alice")
 		var deadline time.Time
-		if err := f.admin.QueryRow(f.ctx, "SELECT request_deadline FROM mcpguard_ra.access_requests WHERE org_id=$1 AND request_id=$2", r.OrgID, r.RequestID).Scan(&deadline); err != nil {
+		if err := f.admin.QueryRow(f.ctx, "SELECT request_deadline FROM zhiqi_ra.access_requests WHERE org_id=$1 AND request_id=$2", r.OrgID, r.RequestID).Scan(&deadline); err != nil {
 			t.Fatal("read persisted review deadline: ", err)
 		}
 		f.awaitDeadline(t, deadline.Format(time.RFC3339Nano))
@@ -474,7 +474,7 @@ func TestAccessWorkflowIntegration(t *testing.T) {
 		if e != nil || out.Request.State != "APPROVED" || out.Grant.State != "EXPIRED" {
 			t.Fatal("expiry rewrote approval history")
 		}
-		if _, e = f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.access_grant_heads SET state='PROVISIONING',revision=revision+1,auth_epoch=auth_epoch+1 WHERE org_id=$1 AND grant_id=$2", r.OrgID, g.GrantID); e == nil {
+		if _, e = f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.access_grant_heads SET state='PROVISIONING',revision=revision+1,auth_epoch=auth_epoch+1 WHERE org_id=$1 AND grant_id=$2", r.OrgID, g.GrantID); e == nil {
 			t.Fatal("expired grant resurrected")
 		}
 	})
@@ -485,14 +485,14 @@ func TestAccessWorkflowIntegration(t *testing.T) {
 		if e != nil {
 			t.Fatal(e)
 		}
-		if _, e = f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.resource_heads SET enabled=false,revision=revision+1 WHERE org_id=$1 AND resource_id=$2", r.OrgID, r.ResourceID); e != nil {
+		if _, e = f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.resource_heads SET enabled=false,revision=revision+1 WHERE org_id=$1 AND resource_id=$2", r.OrgID, r.ResourceID); e != nil {
 			t.Fatal(e)
 		}
 		g, e := f.s.Grant(f.ctx, f.people["alice"], out.Grant.GrantID)
 		if e != nil || g.State != "REVOKED" {
 			t.Fatal("invalid grant remained provisioning")
 		}
-		if _, e = f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.resource_heads SET enabled=true,revision=revision+1 WHERE org_id=$1 AND resource_id=$2", r.OrgID, r.ResourceID); e != nil {
+		if _, e = f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.resource_heads SET enabled=true,revision=revision+1 WHERE org_id=$1 AND resource_id=$2", r.OrgID, r.ResourceID); e != nil {
 			t.Fatal(e)
 		}
 		g, e = f.s.Grant(f.ctx, f.people["alice"], out.Grant.GrantID)
@@ -535,7 +535,7 @@ func TestAccessWorkflowIntegration(t *testing.T) {
 		r := f.request(t, "alice")
 		suffix := uuid.NewString()[:8]
 		fn := "ra_audit_" + suffix
-		sql := `CREATE FUNCTION mcpguard_ra.` + fn + `() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.request_id='` + r.RequestID + `'::uuid AND NEW.event_type='DECISION_APPROVE' THEN RAISE EXCEPTION 'injected audit failure';END IF;RETURN NEW;END $$;CREATE TRIGGER ` + fn + ` BEFORE INSERT ON mcpguard_ra.access_audit FOR EACH ROW EXECUTE FUNCTION mcpguard_ra.` + fn + `();`
+		sql := `CREATE FUNCTION zhiqi_ra.` + fn + `() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.request_id='` + r.RequestID + `'::uuid AND NEW.event_type='DECISION_APPROVE' THEN RAISE EXCEPTION 'injected audit failure';END IF;RETURN NEW;END $$;CREATE TRIGGER ` + fn + ` BEFORE INSERT ON zhiqi_ra.access_audit FOR EACH ROW EXECUTE FUNCTION zhiqi_ra.` + fn + `();`
 		if _, e := f.admin.Exec(f.ctx, sql); e != nil {
 			t.Fatal(e)
 		}
@@ -549,13 +549,13 @@ func TestAccessWorkflowIntegration(t *testing.T) {
 		if e != nil || out.Request.State != "PENDING_APPROVAL" {
 			t.Fatal("audit failure left approved request")
 		}
-		if _, e = f.admin.Exec(f.ctx, "DROP TRIGGER "+fn+" ON mcpguard_ra.access_audit;DROP FUNCTION mcpguard_ra."+fn+"()"); e != nil {
+		if _, e = f.admin.Exec(f.ctx, "DROP TRIGGER "+fn+" ON zhiqi_ra.access_audit;DROP FUNCTION zhiqi_ra."+fn+"()"); e != nil {
 			t.Fatal(e)
 		}
-		if _, e = f.s.Catalog.Store.Pool.Exec(f.ctx, "DELETE FROM mcpguard_ra.access_audit WHERE org_id=$1", r.OrgID); e == nil {
+		if _, e = f.s.Catalog.Store.Pool.Exec(f.ctx, "DELETE FROM zhiqi_ra.access_audit WHERE org_id=$1", r.OrgID); e == nil {
 			t.Fatal("runtime can delete audit")
 		}
-		if _, e = f.s.Catalog.Store.Pool.Exec(f.ctx, "UPDATE mcpguard_ra.access_policy_heads SET enabled=false WHERE org_id=$1", r.OrgID); e == nil {
+		if _, e = f.s.Catalog.Store.Pool.Exec(f.ctx, "UPDATE zhiqi_ra.access_policy_heads SET enabled=false WHERE org_id=$1", r.OrgID); e == nil {
 			t.Fatal("runtime can change approval policy")
 		}
 	})

@@ -16,16 +16,16 @@ def key():return str(uuid.uuid4())
 def main():
     port=wire.dev.free_port();origin=f'http://127.0.0.1:{port}'
     env=wire.dev.runtime_env(CFG)
-    env['MCPGUARD_LISTEN']=f'127.0.0.1:{port}'
-    env['MCPGUARD_RESOURCE_CATALOG']='enabled';env['MCPGUARD_RESOURCE_ACCESS']='enabled'
+    env['ZHIQI_LISTEN']=f'127.0.0.1:{port}'
+    env['ZHIQI_RESOURCE_CATALOG']='enabled';env['ZHIQI_RESOURCE_ACCESS']='enabled'
     # Fixed demo adapters are unnecessary for the new workflow, which dispatches
     # no native account or business operation.
-    env.pop('MCPGUARD_NATIVE_CONFIG',None)
+    env.pop('ZHIQI_NATIVE_CONFIG',None)
     checks_path=STATE/'access-e2e-results.json'
     process=None;bridge=None
     def start():
         log=open(STATE/'access-process.log','a')
-        p=subprocess.Popen([os.environ['MCPGUARD_TEST_BINARY']],cwd=ROOT,env=env,stdout=log,stderr=log);log.close()
+        p=subprocess.Popen([os.environ['ZHIQI_TEST_BINARY']],cwd=ROOT,env=env,stdout=log,stderr=log);log.close()
         def ready():
             if p.poll() is not None:raise AssertionError('isolated access binary startup failed')
             try:return wire.http(port,'/healthz',method='GET')[0]==200

@@ -22,8 +22,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgconn/ctxwatch"
 	"github.com/jackc/pgx/v5/pgxpool"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 type Endpoint struct {
@@ -75,7 +75,7 @@ func LoadFileSecrets(path string) (*FileSecrets, error) {
 	for _, endpoint := range private.Endpoints {
 		ip := net.ParseIP(endpoint.Host)
 		if ip == nil || !ip.IsLoopback() || endpoint.Port < 1 || endpoint.Port > 65535 || endpoint.SSLMode != "disable" ||
-			!regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`).MatchString(endpoint.Database) || endpoint.Database == "mcpguard_meta" {
+			!regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`).MatchString(endpoint.Database) || endpoint.Database == "zhiqi_meta" {
 			return nil, ErrUnavailable
 		}
 	}
@@ -156,7 +156,7 @@ func (m *ReadManager) poolMode(ctx context.Context, p metadata.Principal, s Snap
 		return nil, fmt.Errorf("pool binding mismatch: %w", ErrUnavailable)
 	}
 	ip := net.ParseIP(endpoint.Host)
-	if ip == nil || !ip.IsLoopback() || endpoint.SSLMode != "disable" || endpoint.Database == "mcpguard_meta" {
+	if ip == nil || !ip.IsLoopback() || endpoint.SSLMode != "disable" || endpoint.Database == "zhiqi_meta" {
 		return nil, fmt.Errorf("pool endpoint (host=%s db=%s): %w", endpoint.Host, endpoint.Database, ErrUnavailable)
 	}
 	key := fmt.Sprintf("%s/%s/%s/%s/%s/%d/%s/%s/%s/%s/%s/%s", mode, p.OrgID, p.ID, s.Resource.ResourceID, s.Resource.Version, s.Epoch, s.Binding.BindingID, s.Binding.BindingVersion, s.Binding.NativeIdentity, s.Binding.SecretVersion, s.Profile.Version, endpoint.Fingerprint())
@@ -187,9 +187,9 @@ func (m *ReadManager) poolMode(ctx context.Context, p metadata.Principal, s Snap
 	config.MinConns = 0
 	config.MaxConnIdleTime = time.Minute
 	config.ConnConfig.ConnectTimeout = 2 * time.Second
-	readOnly, appName := "on", "mcpguard-ra03-reader"
+	readOnly, appName := "on", "zhiqi-ra03-reader"
 	if mode == "rw" {
-		readOnly, appName = "off", "mcpguard-ra12-writer"
+		readOnly, appName = "off", "zhiqi-ra12-writer"
 	}
 	config.ConnConfig.RuntimeParams = map[string]string{"application_name": appName, "default_transaction_read_only": readOnly, "row_security": "on", "statement_timeout": "3000", "idle_in_transaction_session_timeout": "5000", "search_path": "pg_catalog"}
 	config.ConnConfig.BuildContextWatcherHandler = func(conn *pgconn.PgConn) ctxwatch.Handler {
@@ -258,7 +258,7 @@ func (m *ReadManager) nativeRead(ctx context.Context, p metadata.Principal, s Sn
 		if tx.QueryRow(ctx, extendedRoleCheck, time.Now().UTC()).Scan(&login, &effective, &database, &oid, &safe) != nil || !safe {
 			return nil, ErrDenied
 		}
-		if m.Catalog.Store.Pool.QueryRow(ctx, "SELECT role_oid::text FROM mcpguard_ra.native_observations WHERE org_id=$1 AND account_id=$2 ORDER BY observed_at LIMIT 1", p.OrgID, *s.Binding.AccountID).Scan(&expectedOID) != nil || oid != expectedOID {
+		if m.Catalog.Store.Pool.QueryRow(ctx, "SELECT role_oid::text FROM zhiqi_ra.native_observations WHERE org_id=$1 AND account_id=$2 ORDER BY observed_at LIMIT 1", p.OrgID, *s.Binding.AccountID).Scan(&expectedOID) != nil || oid != expectedOID {
 			return nil, ErrDenied
 		}
 	}

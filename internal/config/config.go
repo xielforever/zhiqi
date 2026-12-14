@@ -63,7 +63,7 @@ func DefaultConfig() *Config {
 		},
 		Database: DatabaseConfig{
 			Driver: "sqlite3",
-			DSN:    "mcpguard.db",
+			DSN:    "zhiqi.db",
 		},
 		Proxy: ProxyConfig{
 			Mode: "stdio",

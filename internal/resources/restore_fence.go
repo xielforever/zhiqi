@@ -31,7 +31,7 @@ func (f *RestoreFence) Native(ctx context.Context, org, endpointRef string) (int
 	}
 	defer conn.Close(context.Background())
 	var generation int64
-	if e = conn.QueryRow(ctx, "SELECT mcpguard_provision.fence_generation($1)", org).Scan(&generation); e != nil {
+	if e = conn.QueryRow(ctx, "SELECT zhiqi_provision.fence_generation($1)", org).Scan(&generation); e != nil {
 		return 0, ErrUnavailable
 	}
 	return generation, nil
@@ -64,7 +64,7 @@ func (f *RestoreFence) Expected(ctx context.Context, org string) (int64, error) 
 
 func expectedRecoveryGeneration(ctx context.Context, db databaseClock, org string) (int64, error) {
 	var generation int64
-	e := db.QueryRow(ctx, `SELECT generation FROM mcpguard_ra.recovery_fence WHERE org_id=$1`, org).Scan(&generation)
+	e := db.QueryRow(ctx, `SELECT generation FROM zhiqi_ra.recovery_fence WHERE org_id=$1`, org).Scan(&generation)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return 0, nil
 	}
@@ -106,7 +106,7 @@ func (f *RestoreFence) Advance(ctx context.Context, org string) (int64, error) {
 			return 0, ErrUnavailable
 		}
 		var generation int64
-		e = conn.QueryRow(ctx, "SELECT mcpguard_provision.advance_fence($1)", org).Scan(&generation)
+		e = conn.QueryRow(ctx, "SELECT zhiqi_provision.advance_fence($1)", org).Scan(&generation)
 		conn.Close(context.Background())
 		if e != nil {
 			return 0, ErrUnavailable
@@ -155,7 +155,7 @@ func (f *RestoreFence) Record(ctx context.Context, org string, generation int64,
 	}
 	defer rollback(tx)
 	var epoch int64
-	if e = tx.QueryRow(ctx, `SELECT mcpguard.lock_auth_epoch_exclusive($1)`, org).Scan(&epoch); e != nil {
+	if e = tx.QueryRow(ctx, `SELECT zhiqi.lock_auth_epoch_exclusive($1)`, org).Scan(&epoch); e != nil {
 		return ErrUnavailable
 	}
 	expected, e := expectedRecoveryGeneration(ctx, tx, org)
@@ -172,7 +172,7 @@ func (f *RestoreFence) Record(ctx context.Context, org string, generation int64,
 	if generation > expected {
 		// Approvals from the restored snapshot must be planned and reviewed
 		// again against the accepted authorization state.
-		if e = tx.QueryRow(ctx, `SELECT mcpguard_ra.advance_access_epoch($1)`, org).Scan(&epoch); e != nil {
+		if e = tx.QueryRow(ctx, `SELECT zhiqi_ra.advance_access_epoch($1)`, org).Scan(&epoch); e != nil {
 			return ErrUnavailable
 		}
 	}
@@ -183,7 +183,7 @@ func (f *RestoreFence) Record(ctx context.Context, org string, generation int64,
 }
 
 func recordRecoveryGeneration(ctx context.Context, tx pgx.Tx, org string, generation int64, verifier string) error {
-	_, e := tx.Exec(ctx, `INSERT INTO mcpguard_ra.recovery_fence(org_id,generation,verified_at,verified_by,updated_at) VALUES($1,$2,clock_timestamp(),$3,clock_timestamp()) ON CONFLICT(org_id) DO UPDATE SET generation=$2,verified_at=clock_timestamp(),verified_by=$3,updated_at=clock_timestamp()`, org, generation, verifier)
+	_, e := tx.Exec(ctx, `INSERT INTO zhiqi_ra.recovery_fence(org_id,generation,verified_at,verified_by,updated_at) VALUES($1,$2,clock_timestamp(),$3,clock_timestamp()) ON CONFLICT(org_id) DO UPDATE SET generation=$2,verified_at=clock_timestamp(),verified_by=$3,updated_at=clock_timestamp()`, org, generation, verifier)
 	if e != nil {
 		return ErrUnavailable
 	}

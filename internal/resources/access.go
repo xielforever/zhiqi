@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 var ErrIdempotency = errors.New("access idempotency conflict")
@@ -47,12 +47,12 @@ func (s *AccessService) begin(ctx context.Context, p metadata.Principal) (pgx.Tx
 		return nil, 0, ErrUnavailable
 	}
 	var epoch int64
-	if e = tx.QueryRow(ctx, "SELECT mcpguard.lock_auth_epoch_exclusive($1)", p.OrgID).Scan(&epoch); e != nil {
+	if e = tx.QueryRow(ctx, "SELECT zhiqi.lock_auth_epoch_exclusive($1)", p.OrgID).Scan(&epoch); e != nil {
 		rollback(tx)
 		return nil, 0, ErrUnavailable
 	}
 	var current bool
-	e = tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM mcpguard.principals WHERE org_id=$1 AND id=$2 AND token_hash=$3 AND enabled AND expires_at>clock_timestamp())", p.OrgID, p.ID, p.TokenHash).Scan(&current)
+	e = tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM zhiqi.principals WHERE org_id=$1 AND id=$2 AND token_hash=$3 AND enabled AND expires_at>clock_timestamp())", p.OrgID, p.ID, p.TokenHash).Scan(&current)
 	if e != nil {
 		rollback(tx)
 		return nil, 0, ErrUnavailable
@@ -109,14 +109,14 @@ func normalizedTime(raw string) (time.Time, string, error) {
 func (s *AccessService) choose(ctx context.Context, tx pgx.Tx, org, owner, rid, pid string) (selection, error) {
 	var out selection
 	rows, e := tx.Query(ctx, `SELECT DISTINCT h.version::text,h.revision,a.revision,s.revision,p.definition,v.definition,ph.revision
- FROM mcpguard_ra.resource_heads h
- JOIN mcpguard_ra.resource_access a ON (a.org_id,a.resource_id)=(h.org_id,h.resource_id)
- JOIN mcpguard.principals person ON (person.org_id,person.id)=(a.org_id,a.principal_id)
- JOIN mcpguard_ra.subject_revisions s ON (s.org_id,s.principal_id)=(a.org_id,a.principal_id)
- JOIN mcpguard_ra.tool_bindings t ON (t.org_id,t.resource_id,t.resource_version)=(h.org_id,h.resource_id,h.version)
- JOIN mcpguard_ra.profile_versions p ON (p.org_id,p.resource_id,p.profile_id,p.version)=(t.org_id,t.resource_id,t.profile_id,t.profile_version)
- JOIN mcpguard_ra.access_policy_heads ph ON (ph.org_id,ph.resource_id,ph.resource_version,ph.profile_id,ph.profile_version)=(h.org_id,h.resource_id,h.version,p.profile_id,p.version)
- JOIN mcpguard_ra.access_policy_versions v ON (v.org_id,v.resource_id,v.resource_version,v.profile_id,v.profile_version,v.version)=(ph.org_id,ph.resource_id,ph.resource_version,ph.profile_id,ph.profile_version,ph.version)
+ FROM zhiqi_ra.resource_heads h
+ JOIN zhiqi_ra.resource_access a ON (a.org_id,a.resource_id)=(h.org_id,h.resource_id)
+ JOIN zhiqi.principals person ON (person.org_id,person.id)=(a.org_id,a.principal_id)
+ JOIN zhiqi_ra.subject_revisions s ON (s.org_id,s.principal_id)=(a.org_id,a.principal_id)
+ JOIN zhiqi_ra.tool_bindings t ON (t.org_id,t.resource_id,t.resource_version)=(h.org_id,h.resource_id,h.version)
+ JOIN zhiqi_ra.profile_versions p ON (p.org_id,p.resource_id,p.profile_id,p.version)=(t.org_id,t.resource_id,t.profile_id,t.profile_version)
+ JOIN zhiqi_ra.access_policy_heads ph ON (ph.org_id,ph.resource_id,ph.resource_version,ph.profile_id,ph.profile_version)=(h.org_id,h.resource_id,h.version,p.profile_id,p.version)
+ JOIN zhiqi_ra.access_policy_versions v ON (v.org_id,v.resource_id,v.resource_version,v.profile_id,v.profile_version,v.version)=(ph.org_id,ph.resource_id,ph.resource_version,ph.profile_id,ph.profile_version,ph.version)
  WHERE h.org_id=$1 AND a.principal_id=$2 AND h.resource_id=$3 AND p.profile_id=$4
  AND h.enabled AND a.can_discover AND a.can_request AND person.enabled AND person.expires_at>clock_timestamp() AND ph.enabled`, org, owner, rid, pid)
 	if e != nil {
@@ -149,13 +149,13 @@ func (s *AccessService) choose(ctx context.Context, tx pgx.Tx, org, owner, rid, 
 	out.Qualification.PolicyVersion = out.Policy.Version
 	if s.Catalog.SchemaVersion >= 3 {
 		var version int64
-		e = tx.QueryRow(ctx, "SELECT version FROM mcpguard_ra.provision_targets WHERE org_id=$1 AND resource_id=$2 AND resource_version=$3 AND profile_id=$4 AND profile_version=$5", org, rid, out.ResourceVersion, pid, out.Profile.Version).Scan(&version)
+		e = tx.QueryRow(ctx, "SELECT version FROM zhiqi_ra.provision_targets WHERE org_id=$1 AND resource_id=$2 AND resource_version=$3 AND profile_id=$4 AND profile_version=$5", org, rid, out.ResourceVersion, pid, out.Profile.Version).Scan(&version)
 		if e == nil {
 			out.Qualification.ProvisionTargetVersion = version
 		} else if !errors.Is(e, pgx.ErrNoRows) {
 			return out, ErrUnavailable
 		}
-		e = tx.QueryRow(ctx, "SELECT version FROM mcpguard_ra.existing_account_registrations WHERE org_id=$1 AND subject_id=$2 AND resource_id=$3 AND resource_version=$4 AND profile_id=$5 AND profile_version=$6", org, owner, rid, out.ResourceVersion, pid, out.Profile.Version).Scan(&version)
+		e = tx.QueryRow(ctx, "SELECT version FROM zhiqi_ra.existing_account_registrations WHERE org_id=$1 AND subject_id=$2 AND resource_id=$3 AND resource_version=$4 AND profile_id=$5 AND profile_version=$6", org, owner, rid, out.ResourceVersion, pid, out.Profile.Version).Scan(&version)
 		if e == nil {
 			out.Qualification.RegistrationVersion = version
 		} else if !errors.Is(e, pgx.ErrNoRows) {
@@ -168,7 +168,7 @@ func (s *AccessService) request(ctx context.Context, tx pgx.Tx, org, id string) 
 	r := &accessRequest{}
 	var ciphertext, q []byte
 	var state, revision string
-	e := tx.QueryRow(ctx, `SELECT request_ciphertext,qualification,state,revision::text,request_deadline FROM mcpguard_ra.access_requests WHERE org_id=$1 AND request_id=$2`, org, id).Scan(&ciphertext, &q, &state, &revision, &r.Deadline)
+	e := tx.QueryRow(ctx, `SELECT request_ciphertext,qualification,state,revision::text,request_deadline FROM zhiqi_ra.access_requests WHERE org_id=$1 AND request_id=$2`, org, id).Scan(&ciphertext, &q, &state, &revision, &r.Deadline)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return nil, ErrDenied
 	}
@@ -191,7 +191,7 @@ func (s *AccessService) reviewer(ctx context.Context, tx pgx.Tx, p metadata.Prin
 		return false, nil
 	}
 	var allowed bool
-	e := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM mcpguard_ra.access_reviewers WHERE org_id=$1 AND resource_id=$2 AND principal_id=$3 AND can_approve)", p.OrgID, r.View.ResourceID, p.ID).Scan(&allowed)
+	e := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM zhiqi_ra.access_reviewers WHERE org_id=$1 AND resource_id=$2 AND principal_id=$3 AND can_approve)", p.OrgID, r.View.ResourceID, p.ID).Scan(&allowed)
 	if e != nil {
 		return false, ErrUnavailable
 	}
@@ -202,11 +202,11 @@ func (s *AccessService) audit(ctx context.Context, tx pgx.Tx, p metadata.Princip
 	if grantID != "" {
 		grant = grantID
 	}
-	_, e := tx.Exec(ctx, "INSERT INTO mcpguard_ra.access_audit(org_id,actor_id,subject_id,request_id,grant_id,event_type) VALUES($1,$2,$3,$4,$5,$6)", p.OrgID, p.ID, r.View.OwnerID, r.View.RequestID, grant, event)
+	_, e := tx.Exec(ctx, "INSERT INTO zhiqi_ra.access_audit(org_id,actor_id,subject_id,request_id,grant_id,event_type) VALUES($1,$2,$3,$4,$5,$6)", p.OrgID, p.ID, r.View.OwnerID, r.View.RequestID, grant, event)
 	return e
 }
 func (s *AccessService) state(ctx context.Context, tx pgx.Tx, p metadata.Principal, r *accessRequest, next string) error {
-	tag, e := tx.Exec(ctx, "UPDATE mcpguard_ra.access_requests SET state=$3,revision=revision+1 WHERE org_id=$1 AND request_id=$2 AND state='PENDING_APPROVAL'", p.OrgID, r.View.RequestID, next)
+	tag, e := tx.Exec(ctx, "UPDATE zhiqi_ra.access_requests SET state=$3,revision=revision+1 WHERE org_id=$1 AND request_id=$2 AND state='PENDING_APPROVAL'", p.OrgID, r.View.RequestID, next)
 	if e != nil || tag.RowsAffected() != 1 {
 		return ErrConflict
 	}
@@ -254,7 +254,7 @@ func (s *AccessService) command(ctx context.Context, tx pgx.Tx, p metadata.Princ
 	hash := s.Catalog.Store.Vault.Hash(b)
 	var saved string
 	var ciphertext []byte
-	e := tx.QueryRow(ctx, "SELECT payload_hash,response_ciphertext FROM mcpguard_ra.access_commands WHERE org_id=$1 AND actor_id=$2 AND command=$3 AND target=$4 AND key=$5", p.OrgID, p.ID, command, target, key).Scan(&saved, &ciphertext)
+	e := tx.QueryRow(ctx, "SELECT payload_hash,response_ciphertext FROM zhiqi_ra.access_commands WHERE org_id=$1 AND actor_id=$2 AND command=$3 AND target=$4 AND key=$5", p.OrgID, p.ID, command, target, key).Scan(&saved, &ciphertext)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -274,7 +274,7 @@ func (s *AccessService) saveCommand(ctx context.Context, tx pgx.Tx, p metadata.P
 	b, _ := json.Marshal(input)
 	response, _ := json.Marshal(out)
 	encrypted := s.Catalog.Store.Vault.Seal(response, "access-command/"+p.OrgID+"/"+p.ID+"/"+command+"/"+target+"/"+key)
-	_, e := tx.Exec(ctx, "INSERT INTO mcpguard_ra.access_commands VALUES($1,$2,$3,$4,$5,$6,$7)", p.OrgID, p.ID, command, target, key, s.Catalog.Store.Vault.Hash(b), encrypted)
+	_, e := tx.Exec(ctx, "INSERT INTO zhiqi_ra.access_commands VALUES($1,$2,$3,$4,$5,$6,$7)", p.OrgID, p.ID, command, target, key, s.Catalog.Store.Vault.Hash(b), encrypted)
 	return e
 }
 func (s *AccessService) Request(ctx context.Context, p metadata.Principal, in v02.AccessRequestInput) (v02.AccessRequest, error) {
@@ -311,7 +311,7 @@ func (s *AccessService) Request(ctx context.Context, p metadata.Principal, in v0
 	if !expiry.After(now) || expiry.After(now.Add(time.Duration(chosen.Policy.MaxGrantTtlSeconds)*time.Second)) {
 		return out, ErrInput
 	}
-	ids, e := accessIDs(ctx, tx, "SELECT request_id::text FROM mcpguard_ra.access_requests WHERE org_id=$1 AND subject_id=$2 AND state='PENDING_APPROVAL' ORDER BY request_id LIMIT 33", p.OrgID, p.ID)
+	ids, e := accessIDs(ctx, tx, "SELECT request_id::text FROM zhiqi_ra.access_requests WHERE org_id=$1 AND subject_id=$2 AND state='PENDING_APPROVAL' ORDER BY request_id LIMIT 33", p.OrgID, p.ID)
 	if e != nil {
 		return out, e
 	}
@@ -348,7 +348,7 @@ func (s *AccessService) Request(ctx context.Context, p metadata.Principal, in v0
 	if expiry.Before(deadline) {
 		deadline = expiry
 	}
-	_, e = tx.Exec(ctx, `INSERT INTO mcpguard_ra.access_requests(org_id,request_id,subject_id,resource_id,resource_version,profile_id,profile_version,request_hash,requested_expiry,request_deadline,qualification,request_ciphertext,state,revision) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'PENDING_APPROVAL',1)`, p.OrgID, id, p.ID, in.ResourceID, out.ResourceVersion, in.ProfileID, out.ProfileVersion, out.RequestHash, expiry, deadline, q, encrypted)
+	_, e = tx.Exec(ctx, `INSERT INTO zhiqi_ra.access_requests(org_id,request_id,subject_id,resource_id,resource_version,profile_id,profile_version,request_hash,requested_expiry,request_deadline,qualification,request_ciphertext,state,revision) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'PENDING_APPROVAL',1)`, p.OrgID, id, p.ID, in.ResourceID, out.ResourceVersion, in.ProfileID, out.ProfileVersion, out.RequestHash, expiry, deadline, q, encrypted)
 	if e != nil {
 		return out, ErrUnavailable
 	}
@@ -387,7 +387,7 @@ func (s *AccessService) status(ctx context.Context, tx pgx.Tx, p metadata.Princi
 	}
 	out.Request = r.View
 	var cipher []byte
-	e := tx.QueryRow(ctx, "SELECT decision_ciphertext FROM mcpguard_ra.access_decisions WHERE org_id=$1 AND request_id=$2", p.OrgID, r.View.RequestID).Scan(&cipher)
+	e := tx.QueryRow(ctx, "SELECT decision_ciphertext FROM zhiqi_ra.access_decisions WHERE org_id=$1 AND request_id=$2", p.OrgID, r.View.RequestID).Scan(&cipher)
 	if e == nil {
 		raw, e := s.Catalog.Store.Vault.Open(cipher, "access-decision/"+p.OrgID+"/"+r.View.RequestID)
 		var decision v02.AccessDecision
@@ -544,7 +544,7 @@ func (s *AccessService) Decide(ctx context.Context, p metadata.Principal, id str
 	if in.ApprovedExpiry != nil {
 		approved = expiry
 	}
-	_, e = tx.Exec(ctx, `INSERT INTO mcpguard_ra.access_decisions(org_id,decision_id,request_id,request_hash,request_revision,subject_id,decider_id,decision,source,approved_expiry,decision_ciphertext) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'HUMAN',$9,$10)`, p.OrgID, decision.DecisionID, id, decision.RequestHash, decision.RequestRevision, r.View.OwnerID, p.ID, in.Decision, approved, encrypted)
+	_, e = tx.Exec(ctx, `INSERT INTO zhiqi_ra.access_decisions(org_id,decision_id,request_id,request_hash,request_revision,subject_id,decider_id,decision,source,approved_expiry,decision_ciphertext) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'HUMAN',$9,$10)`, p.OrgID, decision.DecisionID, id, decision.RequestHash, decision.RequestRevision, r.View.OwnerID, p.ID, in.Decision, approved, encrypted)
 	if e != nil {
 		return out, ErrUnavailable
 	}
@@ -553,19 +553,19 @@ func (s *AccessService) Decide(ctx context.Context, p metadata.Principal, id str
 		next = "APPROVED"
 		gid := uuid.NewString()
 		if s.Catalog.SchemaVersion >= 3 {
-			if _, e = tx.Exec(ctx, "INSERT INTO mcpguard_ra.access_grant_ids VALUES($1,$2,$3)", p.OrgID, gid, id); e != nil {
+			if _, e = tx.Exec(ctx, "INSERT INTO zhiqi_ra.access_grant_ids VALUES($1,$2,$3)", p.OrgID, gid, id); e != nil {
 				return out, ErrUnavailable
 			}
 		}
-		_, e = tx.Exec(ctx, `INSERT INTO mcpguard_ra.access_grant_versions(org_id,grant_id,version,request_id,decision_id,subject_id,resource_id,resource_version,profile_id,profile_version,expires_at) VALUES($1,$2,1,$3,$4,$5,$6,$7,$8,$9,$10)`, p.OrgID, gid, id, decision.DecisionID, r.View.OwnerID, r.View.ResourceID, r.View.ResourceVersion, r.View.ProfileID, r.View.ProfileVersion, expiry)
+		_, e = tx.Exec(ctx, `INSERT INTO zhiqi_ra.access_grant_versions(org_id,grant_id,version,request_id,decision_id,subject_id,resource_id,resource_version,profile_id,profile_version,expires_at) VALUES($1,$2,1,$3,$4,$5,$6,$7,$8,$9,$10)`, p.OrgID, gid, id, decision.DecisionID, r.View.OwnerID, r.View.ResourceID, r.View.ResourceVersion, r.View.ProfileID, r.View.ProfileVersion, expiry)
 		if e != nil {
 			return out, ErrUnavailable
 		}
 		var epoch int64
-		if e = tx.QueryRow(ctx, "SELECT mcpguard_ra.advance_access_epoch($1)", p.OrgID).Scan(&epoch); e != nil {
+		if e = tx.QueryRow(ctx, "SELECT zhiqi_ra.advance_access_epoch($1)", p.OrgID).Scan(&epoch); e != nil {
 			return out, e
 		}
-		if _, e = tx.Exec(ctx, "INSERT INTO mcpguard_ra.access_grant_heads VALUES($1,$2,1,'PROVISIONING',1,$3)", p.OrgID, gid, epoch); e != nil {
+		if _, e = tx.Exec(ctx, "INSERT INTO zhiqi_ra.access_grant_heads VALUES($1,$2,1,'PROVISIONING',1,$3)", p.OrgID, gid, epoch); e != nil {
 			return out, e
 		}
 		if e = s.audit(ctx, tx, p, r, gid, "GRANT_PROVISIONING"); e != nil {

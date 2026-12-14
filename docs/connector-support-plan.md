@@ -18,7 +18,7 @@
 ## 需求来源与现状
 
 - 用户已确定由执契提供企业应用连接，后端按 App 实例配置。客户端可走标准 MCP，也可用后续的 DSH 原生入口。两条入口使用同一网关核验身份、授权、审批、执行与审计。
-- 2026-11-25 核对远端 `main` 为 `b1bc240`。Wave 4 的 [#29](https://github.com/xielforever/MCPGuard/issues/29) 为 Open，验收范围是原四类连接器的控制台管理和限域读取。[双项目证据](validation/local-connector-multi-project-2026-11-21.md) 已核对共享、私有和停用场景。本地品牌工作树承载本草案。
+- 2026-11-25 核对远端 `main` 为 `b1bc240`。Wave 4 的 [#29](https://github.com/xielforever/zhiqi/issues/29) 为 Open，验收范围是原四类连接器的控制台管理和限域读取。[双项目证据](validation/local-connector-multi-project-2026-11-21.md) 已核对共享、私有和停用场景。本地品牌工作树承载本草案。
 - [Jenkins App 隔离验收](validation/local-jenkins-app-2026-11-22.md) 已覆盖 Chrome 创建、测试和启用同一 App，以及安装版 DSH 经 Streamable HTTP 使用该 App 完成动态参数查询、独立审批、队列回执及故障验证。此次以该记录为基线，验收从页面配置到本次 DSH 连接器交付的完整链路。
 - [MySQL App](validation/local-mysql-app-2026-11-22.md) 已完成隔离验证。[18080 本机证据](validation/local-mysql-app-18080-2026-11-23.md) 中单库只读与停用通过，第二身份因令牌返回 HTTP 401 未取得本机 App 授权拒绝证据。
 - 本机安装包读回 DSH MCP 管理器版本为 `0.2.2-rc.5`。[官方 MCP 管理器](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/mcp/mcp-manager/README.md) 提供现成的 MCP 注册与连接管理做法。实际插件接口和凭据引用以选定安装版验证。
@@ -41,7 +41,7 @@
 | 实施方案 | 沿用上一版建议的可安装 DSH 入口，由 DSH 连接执契并使用自己的调用身份。Jenkins 凭据由执契保存。标准 MCP 客户端读取同一 App，用于验证兼容性和权限一致性。 |
 | 构建前置条件 | 隔离环境已开启连接器管理，组织已配置 Jenkins 受控资源，申请人具备构建提交权限，审批人具有独立审批权限。App 的获准调用主体在页面选择。[现有配置说明](jenkins-integration.md) |
 | 审批与渠道边界 | Jenkins 沿用独立审批、原申请人显式继续。[PostgreSQL 高危操作](validation/local-wave2-high-risk-2026-11-21.md) 沿用已有的渠道通知、短时授权码和审计。 |
-| Issue 和波次 | [#29](https://github.com/xielforever/MCPGuard/issues/29) 的页面管理范围和已归档 Jenkins App 是基线。首批新增的交付验收在计划定稿后按仓库规则查重并承接对应工作项。[#21](https://github.com/xielforever/MCPGuard/issues/21) 按既有 RA-18 范围继续 Review。 |
+| Issue 和波次 | [#29](https://github.com/xielforever/zhiqi/issues/29) 的页面管理范围和已归档 Jenkins App 是基线。首批新增的交付验收在计划定稿后按仓库规则查重并承接对应工作项。[#21](https://github.com/xielforever/zhiqi/issues/21) 按既有 RA-18 范围继续 Review。 |
 
 ## 优先级
 
@@ -52,7 +52,7 @@
 | C | 华为云或腾讯云的一项只读资产发现 | 从 ECS 或 CVM 实例清单选一个场景，按获准地域及项目读取实例状态。 | 无。可用的测试云账号及实际资源范围。 |
 | C | 将一个外部 MCP 服务登记为上游 App | 有实际使用场景后评估工具发现和选定工具的授权发布。 | 无。可用的上游服务、身份及允许调用的工具范围。 |
 | C | 企业身份与 SSO | 有对接需求时复评身份映射及生命周期。 | 无。身份源、对接人及测试账号。 |
-| 建议 W | 生产部署及正式环境验收 | 当前结果可在隔离环境交付。获批范围、候选版本与回退准备齐备后，进入 [#24](https://github.com/xielforever/MCPGuard/issues/24) 和 [#25](https://github.com/xielforever/MCPGuard/issues/25) 所属发布流程。 | 无。生产范围与窗口由该波次确认。 |
+| 建议 W | 生产部署及正式环境验收 | 当前结果可在隔离环境交付。获批范围、候选版本与回退准备齐备后，进入 [#24](https://github.com/xielforever/zhiqi/issues/24) 和 [#25](https://github.com/xielforever/zhiqi/issues/25) 所属发布流程。 | 无。生产范围与窗口由该波次确认。 |
 
 ## 验收条件
 

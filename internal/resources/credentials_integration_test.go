@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 type credentialFixture struct {
@@ -26,7 +26,7 @@ type credentialFixture struct {
 
 func newCredentialFixture(t *testing.T) *credentialFixture {
 	t.Helper()
-	path := os.Getenv("MCPGUARD_RA_CONFIG")
+	path := os.Getenv("ZHIQI_RA_CONFIG")
 	if path == "" {
 		t.Skip("explicit RA-07 fixture required")
 	}
@@ -47,7 +47,7 @@ func newCredentialFixture(t *testing.T) *credentialFixture {
 	}
 	key, _ := packageKey(keyBytes)
 	org := f.people["alice"].OrgID
-	issuer := v02.CredentialIssuer{OrgID: org, Issuer: "mcpguard.test", IssuerEpoch: uuid.NewString(), KeyID: "reference.v1", KeyFingerprint: key.Fingerprint(), Version: "1", Enabled: true}
+	issuer := v02.CredentialIssuer{OrgID: org, Issuer: "zhiqi.test", IssuerEpoch: uuid.NewString(), KeyID: "reference.v1", KeyFingerprint: key.Fingerprint(), Version: "1", Enabled: true}
 	conf := v02.CredentialConfiguration{SchemaVersion: "0.2", Issuer: issuer, Policies: []v02.CredentialLeasePolicy{}}
 	for _, p := range f.bundle.Profiles {
 		conf.Policies = append(conf.Policies, v02.CredentialLeasePolicy{OrgID: org, ResourceID: p.ResourceID, ResourceVersion: "1", ProfileID: p.ProfileID, ProfileVersion: p.Version, Version: "1", MaxTtlSeconds: 600, Enabled: true})
@@ -56,7 +56,7 @@ func newCredentialFixture(t *testing.T) *credentialFixture {
 	if e = ImportCredentials(f.ctx, f.dsn, raw); e != nil {
 		t.Fatal(e)
 	}
-	store, e := metadata.Open(f.ctx, os.Getenv("MCPGUARD_TEST_CREDENTIAL_DSN"), f.s.Catalog.Store.Vault)
+	store, e := metadata.Open(f.ctx, os.Getenv("ZHIQI_TEST_CREDENTIAL_DSN"), f.s.Catalog.Store.Vault)
 	if e != nil {
 		t.Fatal("credential runtime unavailable")
 	}
@@ -92,7 +92,7 @@ func (f *credentialFixture) issue(t *testing.T, name string, index int) (v02.Cre
 func (f *credentialFixture) blob(t *testing.T, cid string) []byte {
 	t.Helper()
 	var raw []byte
-	if e := f.admin.QueryRow(f.ctx, "SELECT envelope FROM mcpguard_ra.credential_blobs WHERE credential_id=$1", cid).Scan(&raw); e != nil {
+	if e := f.admin.QueryRow(f.ctx, "SELECT envelope FROM zhiqi_ra.credential_blobs WHERE credential_id=$1", cid).Scan(&raw); e != nil {
 		t.Fatal(e)
 	}
 	return raw
@@ -100,7 +100,7 @@ func (f *credentialFixture) blob(t *testing.T, cid string) []byte {
 func (f *credentialFixture) count(t *testing.T, table string) int {
 	t.Helper()
 	var n int
-	if f.admin.QueryRow(f.ctx, "SELECT count(*) FROM mcpguard_ra."+table+" WHERE org_id=$1", f.people["alice"].OrgID).Scan(&n) != nil {
+	if f.admin.QueryRow(f.ctx, "SELECT count(*) FROM zhiqi_ra."+table+" WHERE org_id=$1", f.people["alice"].OrgID).Scan(&n) != nil {
 		t.Fatal("fixture count failed")
 	}
 	return n
@@ -231,7 +231,7 @@ func TestCredentialPackagesIntegration(t *testing.T) {
 		if _, e = f.service.Validate(f.ctx, f.people["alice"], out.Grant.ResourceID, two.CredentialID, f.blob(t, two.CredentialID)); e != nil {
 			t.Fatal("unrelated package was revoked")
 		}
-		if _, e = f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.credential_leases SET state='ACTIVE',revision=revision+1 WHERE credential_id=$1", one.CredentialID); e == nil {
+		if _, e = f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.credential_leases SET state='ACTIVE',revision=revision+1 WHERE credential_id=$1", one.CredentialID); e == nil {
 			t.Fatal("lease revived")
 		}
 	})
@@ -304,14 +304,14 @@ func TestCredentialPackagesIntegration(t *testing.T) {
 			switch mode {
 			case "grant_revoked":
 				var epoch int64
-				_ = f.admin.QueryRow(f.ctx, "SELECT mcpguard_ra.advance_access_epoch($1)", p.OrgID).Scan(&epoch)
-				_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.access_grant_heads SET state='REVOKED',revision=revision+1,auth_epoch=$3 WHERE org_id=$1 AND grant_id=$2", p.OrgID, out.Grant.GrantID, epoch)
+				_ = f.admin.QueryRow(f.ctx, "SELECT zhiqi_ra.advance_access_epoch($1)", p.OrgID).Scan(&epoch)
+				_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.access_grant_heads SET state='REVOKED',revision=revision+1,auth_epoch=$3 WHERE org_id=$1 AND grant_id=$2", p.OrgID, out.Grant.GrantID, epoch)
 			case "resource_disabled":
-				_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.resource_heads SET enabled=false,revision=revision+1 WHERE org_id=$1 AND resource_id=$2", p.OrgID, out.Grant.ResourceID)
+				_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.resource_heads SET enabled=false,revision=revision+1 WHERE org_id=$1 AND resource_id=$2", p.OrgID, out.Grant.ResourceID)
 			case "access_removed":
-				_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.resource_access SET can_request=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", p.OrgID, p.ID, out.Grant.ResourceID)
+				_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.resource_access SET can_request=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", p.OrgID, p.ID, out.Grant.ResourceID)
 			case "binding_disabled":
-				_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.identity_bindings SET enabled=false WHERE org_id=$1 AND binding_id=$2", p.OrgID, *recoveryStatus(t, f.provisionFixture, out).Grant.BindingID)
+				_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.identity_bindings SET enabled=false WHERE org_id=$1 AND binding_id=$2", p.OrgID, *recoveryStatus(t, f.provisionFixture, out).Grant.BindingID)
 			case "issuer_epoch_changed":
 				f.config.Issuer.Version = "2"
 				f.config.Issuer.IssuerEpoch = uuid.NewString()
@@ -321,11 +321,11 @@ func TestCredentialPackagesIntegration(t *testing.T) {
 				f.config.Policies[0].Enabled = false
 				f.apply(t)
 			case "subject_disabled":
-				_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard.principals SET enabled=false WHERE org_id=$1 AND id=$2", p.OrgID, p.ID)
+				_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi.principals SET enabled=false WHERE org_id=$1 AND id=$2", p.OrgID, p.ID)
 			case "subject_expired":
-				_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard.principals SET expires_at=clock_timestamp()-interval '1 second' WHERE org_id=$1 AND id=$2", p.OrgID, p.ID)
+				_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi.principals SET expires_at=clock_timestamp()-interval '1 second' WHERE org_id=$1 AND id=$2", p.OrgID, p.ID)
 			case "token_replaced":
-				_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard.principals SET token_hash=decode(repeat('ab',32),'hex') WHERE org_id=$1 AND id=$2", p.OrgID, p.ID)
+				_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi.principals SET token_hash=decode(repeat('ab',32),'hex') WHERE org_id=$1 AND id=$2", p.OrgID, p.ID)
 			}
 			if e != nil {
 				t.Fatal(e)
@@ -338,7 +338,7 @@ func TestCredentialPackagesIntegration(t *testing.T) {
 	t.Run("server_runtime_has_no_native_account_or_secret_privileges", func(t *testing.T) {
 		f := newCredentialFixture(t)
 		var safe bool
-		e := f.service.Access.Catalog.Store.Pool.QueryRow(f.ctx, `SELECT NOT has_table_privilege(current_user,'mcpguard_ra.provisioning_jobs','INSERT') AND NOT has_table_privilege(current_user,'mcpguard_ra.native_secrets','SELECT') AND NOT has_table_privilege(current_user,'mcpguard_ra.credential_issuers','UPDATE') AND NOT has_table_privilege(current_user,'mcpguard_ra.credential_nonce_reservations','DELETE')`).Scan(&safe)
+		e := f.service.Access.Catalog.Store.Pool.QueryRow(f.ctx, `SELECT NOT has_table_privilege(current_user,'zhiqi_ra.provisioning_jobs','INSERT') AND NOT has_table_privilege(current_user,'zhiqi_ra.native_secrets','SELECT') AND NOT has_table_privilege(current_user,'zhiqi_ra.credential_issuers','UPDATE') AND NOT has_table_privilege(current_user,'zhiqi_ra.credential_nonce_reservations','DELETE')`).Scan(&safe)
 		if e != nil || !safe {
 			t.Fatal("credential runtime gained native/configuration rights")
 		}
@@ -397,7 +397,7 @@ func TestCredentialFailureAndRaceIntegration(t *testing.T) {
 		out := f.approved(t, "alice", 0)
 		f.run(t, out, "VERIFIED")
 		f.service.Keys = &faultPackageKeys{PackageKeyProvider: f.keys, beforeResolve: func() {
-			if _, e := f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.resource_access SET can_request=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", out.Request.OrgID, out.Grant.SubjectID, out.Grant.ResourceID); e != nil {
+			if _, e := f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.resource_access SET can_request=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", out.Request.OrgID, out.Grant.SubjectID, out.Grant.ResourceID); e != nil {
 				t.Fatal(e)
 			}
 		}}
@@ -443,7 +443,7 @@ func TestCredentialFailureAndRaceIntegration(t *testing.T) {
 		out := f.approved(t, "alice", 0)
 		f.run(t, out, "VERIFIED")
 		suffix := strings.ReplaceAll(out.Request.OrgID, "-", "")
-		sql := `CREATE FUNCTION mcpguard_ra.fail_package_` + suffix + `() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.org_id='` + out.Request.OrgID + `' AND NEW.event_type='PACKAGE_ISSUED' THEN RAISE EXCEPTION 'injected issue audit failure';END IF;RETURN NEW;END $$;CREATE TRIGGER fail_package_` + suffix + ` BEFORE INSERT ON mcpguard_ra.credential_audit FOR EACH ROW EXECUTE FUNCTION mcpguard_ra.fail_package_` + suffix + `();`
+		sql := `CREATE FUNCTION zhiqi_ra.fail_package_` + suffix + `() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.org_id='` + out.Request.OrgID + `' AND NEW.event_type='PACKAGE_ISSUED' THEN RAISE EXCEPTION 'injected issue audit failure';END IF;RETURN NEW;END $$;CREATE TRIGGER fail_package_` + suffix + ` BEFORE INSERT ON zhiqi_ra.credential_audit FOR EACH ROW EXECUTE FUNCTION zhiqi_ra.fail_package_` + suffix + `();`
 		if _, e := f.admin.Exec(f.ctx, sql); e != nil {
 			t.Fatal("audit fault setup failed")
 		}

@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
 )
 
 // NativeReceipt never contains an endpoint, password or new CREATE authority.
@@ -42,9 +42,9 @@ func (p *PGProvisioningProvider) nativeOutcome(ctx context.Context, plan v02.Pro
 	if e != nil {
 		return out, e
 	}
-	statement := "SELECT mcpguard_provision.reconcile_account($1,$2,$3,$4)"
+	statement := "SELECT zhiqi_provision.reconcile_account($1,$2,$3,$4)"
 	if cleanup {
-		statement = "SELECT mcpguard_provision.cleanup_account($1,$2,$3,$4)"
+		statement = "SELECT zhiqi_provision.cleanup_account($1,$2,$3,$4)"
 	}
 	var raw []byte
 	query := func(statement string) (NativeReceipt, error) {
@@ -64,7 +64,7 @@ func (p *PGProvisioningProvider) nativeOutcome(ctx context.Context, plan v02.Pro
 		return out, e
 	}
 	if cleanup && (out.Status == "CLEANED" || out.Status == "ABSENT_SEALED") {
-		out, e = query("SELECT mcpguard_provision.verify_account_cleanup($1,$2,$3,$4)")
+		out, e = query("SELECT zhiqi_provision.verify_account_cleanup($1,$2,$3,$4)")
 		if e != nil {
 			return out, e
 		}

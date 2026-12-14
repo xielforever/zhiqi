@@ -15,8 +15,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 type provisionFixture struct {
@@ -30,7 +30,7 @@ type provisionFixture struct {
 
 func newProvisionFixture(t *testing.T) *provisionFixture {
 	t.Helper()
-	path := os.Getenv("MCPGUARD_RA_CONFIG")
+	path := os.Getenv("ZHIQI_RA_CONFIG")
 	if path == "" {
 		t.Skip("explicit RA-05 fixture required")
 	}
@@ -48,11 +48,11 @@ func newProvisionFixture(t *testing.T) *provisionFixture {
 		t.Skip("explicit RA-05 fixture required")
 	}
 	f := newAccessFixture(t, 3600)
-	private, e := LoadProviderPrivate(os.Getenv("MCPGUARD_RA_PROVISION_CONFIG"))
+	private, e := LoadProviderPrivate(os.Getenv("ZHIQI_RA_PROVISION_CONFIG"))
 	if e != nil {
 		t.Fatal("provider config unavailable")
 	}
-	ws, e := metadata.Open(f.ctx, os.Getenv("MCPGUARD_TEST_PROVISIONER_DSN"), f.s.Catalog.Store.Vault)
+	ws, e := metadata.Open(f.ctx, os.Getenv("ZHIQI_TEST_PROVISIONER_DSN"), f.s.Catalog.Store.Vault)
 	if e != nil {
 		t.Fatal("worker metadata unavailable")
 	}
@@ -89,7 +89,7 @@ func newProvisionFixture(t *testing.T) *provisionFixture {
 		}
 		target := v02.ProvisioningTarget{OrgID: r.OrgID, ResourceID: r.ResourceID, ResourceVersion: r.Version, ProfileID: p.ProfileID, ProfileVersion: p.Version, TargetID: uuid.NewString(), EndpointConfigRef: r.EndpointConfigRef, TargetFingerprint: r.TargetFingerprint, Template: template, Version: "1", Enabled: true}
 		out.config.Targets = append(out.config.Targets, target)
-		if InstallPGProvider(f.ctx, scene.PG[resourceIndex].DSN, "mcpguard_account_manager", []v02.ProvisioningTarget{target}) != nil {
+		if InstallPGProvider(f.ctx, scene.PG[resourceIndex].DSN, "zhiqi_account_manager", []v02.ProvisioningTarget{target}) != nil {
 			t.Fatal("native provider installation failed")
 		}
 		if resourceIndex >= len(out.admins) {
@@ -245,10 +245,10 @@ func TestNativeProvisioningIntegration(t *testing.T) {
 				var count int
 				var oldNull bool
 				var cipher []byte
-				if f.admin.QueryRow(f.ctx, "SELECT count(*),bool_and(account_id IS NULL) FILTER(WHERE version=1) FROM mcpguard_ra.access_grant_versions WHERE org_id=$1 AND grant_id=$2", active.Request.OrgID, active.Grant.GrantID).Scan(&count, &oldNull) != nil || count != 2 || !oldNull {
+				if f.admin.QueryRow(f.ctx, "SELECT count(*),bool_and(account_id IS NULL) FILTER(WHERE version=1) FROM zhiqi_ra.access_grant_versions WHERE org_id=$1 AND grant_id=$2", active.Request.OrgID, active.Grant.GrantID).Scan(&count, &oldNull) != nil || count != 2 || !oldNull {
 					t.Fatal("approved grant history overwritten")
 				}
-				if f.admin.QueryRow(f.ctx, "SELECT ciphertext FROM mcpguard_ra.native_secrets WHERE org_id=$1 AND account_id=$2", active.Request.OrgID, *active.Grant.AccountID).Scan(&cipher) != nil || strings.Contains(string(cipher), secret.Password) {
+				if f.admin.QueryRow(f.ctx, "SELECT ciphertext FROM zhiqi_ra.native_secrets WHERE org_id=$1 AND account_id=$2", active.Request.OrgID, *active.Grant.AccountID).Scan(&cipher) != nil || strings.Contains(string(cipher), secret.Password) {
 					t.Fatal("plaintext native secret stored")
 				}
 				replay, e := f.worker.Run(f.ctx, active.Request.OrgID, active.Grant.GrantID)
@@ -280,7 +280,7 @@ func TestNativeProvisioningIntegration(t *testing.T) {
 		if _, e := NewProvisioner(f.s.Catalog, f.private, &PGProvisioningProvider{f.private}); !errors.Is(e, ErrDenied) {
 			t.Fatal("gateway constructed privileged worker")
 		}
-		if _, e := f.s.Catalog.Store.Pool.Exec(f.ctx, "INSERT INTO mcpguard_ra.provisioning_jobs DEFAULT VALUES"); e == nil {
+		if _, e := f.s.Catalog.Store.Pool.Exec(f.ctx, "INSERT INTO zhiqi_ra.provisioning_jobs DEFAULT VALUES"); e == nil {
 			t.Fatal("gateway inserted provisioning job")
 		}
 		for _, dsn := range f.private.Managers {
@@ -288,7 +288,7 @@ func TestNativeProvisioningIntegration(t *testing.T) {
 			if e != nil {
 				t.Fatal("manager unavailable")
 			}
-			for _, sql := range []string{"CREATE ROLE must_not_exist", "GRANT SELECT ON resource_demo.items TO PUBLIC", "SELECT * FROM resource_demo.items", "ALTER FUNCTION mcpguard_provision.disable_account(uuid,text) SECURITY INVOKER"} {
+			for _, sql := range []string{"CREATE ROLE must_not_exist", "GRANT SELECT ON resource_demo.items TO PUBLIC", "SELECT * FROM resource_demo.items", "ALTER FUNCTION zhiqi_provision.disable_account(uuid,text) SECURITY INVOKER"} {
 				if _, e = c.Exec(f.ctx, sql); e == nil {
 					t.Fatal("manager obtained arbitrary native privileges")
 				}
@@ -298,7 +298,7 @@ func TestNativeProvisioningIntegration(t *testing.T) {
 		approved := f.approved(t, "alice", 0)
 		active := f.run(t, approved, "VERIFIED")
 		var worker string
-		if f.admin.QueryRow(f.ctx, "SELECT worker_identity FROM mcpguard_ra.provision_audit WHERE org_id=$1 AND event_type='NATIVE_VERIFIED_GRANT_ACTIVE'", active.Request.OrgID).Scan(&worker) != nil || worker != "mcpguard_provisioner" {
+		if f.admin.QueryRow(f.ctx, "SELECT worker_identity FROM zhiqi_ra.provision_audit WHERE org_id=$1 AND event_type='NATIVE_VERIFIED_GRANT_ACTIVE'", active.Request.OrgID).Scan(&worker) != nil || worker != "zhiqi_provisioner" {
 			t.Fatal("audit impersonated requester")
 		}
 	})
@@ -317,7 +317,7 @@ func TestNativeProvisioningIntegration(t *testing.T) {
 			t.Fatal("existing credential altered")
 		}
 		var mode string
-		_ = f.admin.QueryRow(f.ctx, "SELECT management_mode FROM mcpguard_ra.native_accounts WHERE org_id=$1 AND account_id=$2", active.Request.OrgID, *active.Grant.AccountID).Scan(&mode)
+		_ = f.admin.QueryRow(f.ctx, "SELECT management_mode FROM zhiqi_ra.native_accounts WHERE org_id=$1 AND account_id=$2", active.Request.OrgID, *active.Grant.AccountID).Scan(&mode)
 		if mode != "PREEXISTING" {
 			t.Fatal("ownership lost")
 		}
@@ -327,7 +327,7 @@ func TestNativeProvisioningIntegration(t *testing.T) {
 		{"role_membership", "GRANT ra_bob TO ROLE_NAME;"},
 		{"column_write", "GRANT UPDATE(note) ON resource_demo.items TO ROLE_NAME;"},
 		{"schema_create", "GRANT CREATE ON SCHEMA resource_demo TO ROLE_NAME;"},
-		{"management_execute", "GRANT USAGE ON SCHEMA mcpguard_provision TO ROLE_NAME;GRANT EXECUTE ON FUNCTION mcpguard_provision.disable_account(uuid,text) TO ROLE_NAME;"},
+		{"management_execute", "GRANT USAGE ON SCHEMA zhiqi_provision TO ROLE_NAME;GRANT EXECUTE ON FUNCTION zhiqi_provision.disable_account(uuid,text) TO ROLE_NAME;"},
 		{"wrong_password", ""},
 	} {
 		t.Run("reject_existing_"+tc.name, func(t *testing.T) {
@@ -424,7 +424,7 @@ func TestNativeProvisioningIntegration(t *testing.T) {
 			wrapped := &observedProvider{NativeProvisioningProvider: f.worker.Provider, afterVerify: func() {
 				switch mode {
 				case "access_removed":
-					if _, e := f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.resource_access SET can_request=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", out.Request.OrgID, out.Grant.SubjectID, out.Request.ResourceID); e != nil {
+					if _, e := f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.resource_access SET can_request=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", out.Request.OrgID, out.Grant.SubjectID, out.Request.ResourceID); e != nil {
 						t.Fatal(e)
 					}
 				case "target_version_changed":
@@ -434,8 +434,8 @@ func TestNativeProvisioningIntegration(t *testing.T) {
 					f.awaitDeadline(t, out.Grant.ExpiresAt)
 				case "critical_audit_failed":
 					// Per-organization fault: preserve all other workflows and the failure audit.
-					sql := `CREATE FUNCTION mcpguard_ra.test_activation_audit_` + strings.ReplaceAll(out.Request.OrgID, "-", "") + `() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.org_id='` + out.Request.OrgID + `' AND NEW.event_type='NATIVE_VERIFIED_GRANT_ACTIVE' THEN RAISE EXCEPTION 'injected activation audit failure';END IF;RETURN NEW;END $$;`
-					sql += `CREATE TRIGGER test_activation_audit_` + strings.ReplaceAll(out.Request.OrgID, "-", "") + ` BEFORE INSERT ON mcpguard_ra.provision_audit FOR EACH ROW EXECUTE FUNCTION mcpguard_ra.test_activation_audit_` + strings.ReplaceAll(out.Request.OrgID, "-", "") + `();`
+					sql := `CREATE FUNCTION zhiqi_ra.test_activation_audit_` + strings.ReplaceAll(out.Request.OrgID, "-", "") + `() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.org_id='` + out.Request.OrgID + `' AND NEW.event_type='NATIVE_VERIFIED_GRANT_ACTIVE' THEN RAISE EXCEPTION 'injected activation audit failure';END IF;RETURN NEW;END $$;`
+					sql += `CREATE TRIGGER test_activation_audit_` + strings.ReplaceAll(out.Request.OrgID, "-", "") + ` BEFORE INSERT ON zhiqi_ra.provision_audit FOR EACH ROW EXECUTE FUNCTION zhiqi_ra.test_activation_audit_` + strings.ReplaceAll(out.Request.OrgID, "-", "") + `();`
 					if _, e := f.admin.Exec(f.ctx, sql); e != nil {
 						t.Fatal("fault injection failed")
 					}
@@ -451,7 +451,7 @@ func TestNativeProvisioningIntegration(t *testing.T) {
 				t.Fatal("owned account compensation failed")
 			}
 			var n int
-			_ = f.admin.QueryRow(f.ctx, "SELECT count(*) FROM mcpguard_ra.native_accounts WHERE org_id=$1", out.Request.OrgID).Scan(&n)
+			_ = f.admin.QueryRow(f.ctx, "SELECT count(*) FROM zhiqi_ra.native_accounts WHERE org_id=$1", out.Request.OrgID).Scan(&n)
 			if n != 0 {
 				t.Fatal("partial activation committed")
 			}
@@ -464,7 +464,7 @@ func TestNativeProvisioningIntegration(t *testing.T) {
 		f.apply(t)
 		f.apply(t)
 		var n int
-		_ = f.admin.QueryRow(f.ctx, "SELECT count(*) FROM mcpguard_ra.provision_config_history WHERE org_id=$1 AND kind='provision_targets'", out.Request.OrgID).Scan(&n)
+		_ = f.admin.QueryRow(f.ctx, "SELECT count(*) FROM zhiqi_ra.provision_config_history WHERE org_id=$1 AND kind='provision_targets'", out.Request.OrgID).Scan(&n)
 		if n != 3 {
 			t.Fatal("configuration history missing or replay duplicated")
 		}
@@ -489,7 +489,7 @@ func TestNativeProvisioningIntegration(t *testing.T) {
 		if _, _, e = provider.Resolve(f.ctx, snap.Resource.EndpointConfigRef, snap.Binding.SecretRef, "1"); e != nil {
 			t.Fatal(e)
 		}
-		if _, e = f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.resource_access SET can_request=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", active.Request.OrgID, active.Grant.SubjectID, active.Request.ResourceID); e != nil {
+		if _, e = f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.resource_access SET can_request=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", active.Request.OrgID, active.Grant.SubjectID, active.Request.ResourceID); e != nil {
 			t.Fatal(e)
 		}
 		if _, _, e = provider.Resolve(f.ctx, snap.Resource.EndpointConfigRef, snap.Binding.SecretRef, "1"); e == nil {
@@ -528,9 +528,9 @@ func (p *observedProvider) Verify(ctx context.Context, plan v02.ProvisioningPlan
 }
 
 func TestProviderPrivateBoundary(t *testing.T) {
-	raw := `{"endpoints":{"pg":{"host":"127.0.0.1","port":5432,"database":"mcpguard_business","sslMode":"disable"}},"managers":{"pg":"postgres://manager:private@127.0.0.1:5432/mcpguard_business?sslmode=disable"},"existingSecrets":{}}`
+	raw := `{"endpoints":{"pg":{"host":"127.0.0.1","port":5432,"database":"zhiqi_business","sslMode":"disable"}},"managers":{"pg":"postgres://manager:private@127.0.0.1:5432/zhiqi_business?sslmode=disable"},"existingSecrets":{}}`
 	path := filepath.Join(t.TempDir(), "provider.json")
-	for _, value := range []string{raw + " {}", strings.Replace(raw, "127.0.0.1", "192.0.2.1", 1), strings.Replace(raw, "5432/mcpguard_business", "5433/mcpguard_business", 1), strings.Replace(raw, `"managers":`, `"sql":"CREATE ROLE admin", "managers":`, 1), strings.Replace(raw, "sslmode=disable", "sslmode=prefer", 1)} {
+	for _, value := range []string{raw + " {}", strings.Replace(raw, "127.0.0.1", "192.0.2.1", 1), strings.Replace(raw, "5432/zhiqi_business", "5433/zhiqi_business", 1), strings.Replace(raw, `"managers":`, `"sql":"CREATE ROLE admin", "managers":`, 1), strings.Replace(raw, "sslmode=disable", "sslmode=prefer", 1)} {
 		_ = os.WriteFile(path, []byte(value), 0600)
 		if _, e := LoadProviderPrivate(path); e == nil {
 			t.Fatal("unsafe provider config accepted")
@@ -570,16 +570,16 @@ func TestProvisionV2PendingGrantUpgradeIntegration(t *testing.T) {
 		if _, e = conn.Exec(f.ctx, string(migrationBytes(version))); e != nil {
 			t.Fatal(e)
 		}
-		if _, e = conn.Exec(f.ctx, "INSERT INTO mcpguard_ra.schema_versions VALUES($1,$2)", version, migrationChecksum(version)); e != nil {
+		if _, e = conn.Exec(f.ctx, "INSERT INTO zhiqi_ra.schema_versions VALUES($1,$2)", version, migrationChecksum(version)); e != nil {
 			t.Fatal(e)
 		}
 	}
 	org := f.people["alice"].OrgID
-	if _, e = conn.Exec(f.ctx, "INSERT INTO mcpguard.authorization_heads(org_id) VALUES($1)", org); e != nil {
+	if _, e = conn.Exec(f.ctx, "INSERT INTO zhiqi.authorization_heads(org_id) VALUES($1)", org); e != nil {
 		t.Fatal(e)
 	}
 	for name, p := range f.people {
-		if _, e = conn.Exec(f.ctx, `INSERT INTO mcpguard.principals(org_id,id,display_name,token_hash,expires_at,scope_id) VALUES($1,$2,$3,$4,clock_timestamp()+interval '1 day','upgrade_test')`, org, p.ID, name, p.TokenHash); e != nil {
+		if _, e = conn.Exec(f.ctx, `INSERT INTO zhiqi.principals(org_id,id,display_name,token_hash,expires_at,scope_id) VALUES($1,$2,$3,$4,clock_timestamp()+interval '1 day','upgrade_test')`, org, p.ID, name, p.TokenHash); e != nil {
 			t.Fatal(e)
 		}
 	}
@@ -591,10 +591,10 @@ func TestProvisionV2PendingGrantUpgradeIntegration(t *testing.T) {
 	if e = ImportAccess(f.ctx, dsn, raw); e != nil {
 		t.Fatal(e)
 	}
-	if _, e = conn.Exec(f.ctx, `GRANT USAGE ON SCHEMA mcpguard,mcpguard_ra TO mcpguard_app;GRANT SELECT ON ALL TABLES IN SCHEMA mcpguard,mcpguard_ra TO mcpguard_app;GRANT EXECUTE ON FUNCTION mcpguard.lock_auth_epoch(uuid),mcpguard.lock_auth_epoch_exclusive(uuid),mcpguard_ra.advance_access_epoch(uuid) TO mcpguard_app;GRANT INSERT ON mcpguard_ra.access_requests,mcpguard_ra.access_decisions,mcpguard_ra.access_grant_versions,mcpguard_ra.access_grant_heads,mcpguard_ra.access_commands,mcpguard_ra.access_audit TO mcpguard_app;GRANT UPDATE(state,revision) ON mcpguard_ra.access_requests TO mcpguard_app;GRANT UPDATE(state,revision,auth_epoch) ON mcpguard_ra.access_grant_heads TO mcpguard_app;GRANT USAGE ON SEQUENCE mcpguard.audit_events_seq_seq TO mcpguard_app;`); e != nil {
+	if _, e = conn.Exec(f.ctx, `GRANT USAGE ON SCHEMA zhiqi,zhiqi_ra TO zhiqi_app;GRANT SELECT ON ALL TABLES IN SCHEMA zhiqi,zhiqi_ra TO zhiqi_app;GRANT EXECUTE ON FUNCTION zhiqi.lock_auth_epoch(uuid),zhiqi.lock_auth_epoch_exclusive(uuid),zhiqi_ra.advance_access_epoch(uuid) TO zhiqi_app;GRANT INSERT ON zhiqi_ra.access_requests,zhiqi_ra.access_decisions,zhiqi_ra.access_grant_versions,zhiqi_ra.access_grant_heads,zhiqi_ra.access_commands,zhiqi_ra.access_audit TO zhiqi_app;GRANT UPDATE(state,revision) ON zhiqi_ra.access_requests TO zhiqi_app;GRANT UPDATE(state,revision,auth_epoch) ON zhiqi_ra.access_grant_heads TO zhiqi_app;GRANT USAGE ON SEQUENCE zhiqi.audit_events_seq_seq TO zhiqi_app;`); e != nil {
 		t.Fatal(e)
 	}
-	appAddress, e := url.Parse(os.Getenv("MCPGUARD_METADATA_DSN"))
+	appAddress, e := url.Parse(os.Getenv("ZHIQI_METADATA_DSN"))
 	if e != nil {
 		t.Fatal("upgrade runtime configuration invalid")
 	}
@@ -621,7 +621,7 @@ func TestProvisionV2PendingGrantUpgradeIntegration(t *testing.T) {
 		t.Fatal(e)
 	}
 	var before string
-	if e = conn.QueryRow(f.ctx, "SELECT to_jsonb(v)::text FROM mcpguard_ra.access_grant_versions v WHERE org_id=$1 AND grant_id=$2", org, out.Grant.GrantID).Scan(&before); e != nil {
+	if e = conn.QueryRow(f.ctx, "SELECT to_jsonb(v)::text FROM zhiqi_ra.access_grant_versions v WHERE org_id=$1 AND grant_id=$2", org, out.Grant.GrantID).Scan(&before); e != nil {
 		t.Fatal(e)
 	}
 	if e = Migrate(f.ctx, dsn); e != nil {
@@ -630,15 +630,15 @@ func TestProvisionV2PendingGrantUpgradeIntegration(t *testing.T) {
 	if e = Migrate(f.ctx, dsn); e != nil {
 		t.Fatal(e)
 	}
-	if _, e = conn.Exec(f.ctx, "GRANT SELECT ON ALL TABLES IN SCHEMA mcpguard_ra TO mcpguard_app"); e != nil {
+	if _, e = conn.Exec(f.ctx, "GRANT SELECT ON ALL TABLES IN SCHEMA zhiqi_ra TO zhiqi_app"); e != nil {
 		t.Fatal(e)
 	}
 	var after string
 	var identities int
-	if e = conn.QueryRow(f.ctx, "SELECT (to_jsonb(v)-ARRAY['account_id','binding_id','binding_version','observation_id','activation_job_id'])::text FROM mcpguard_ra.access_grant_versions v WHERE org_id=$1 AND grant_id=$2", org, out.Grant.GrantID).Scan(&after); e != nil || before != after {
+	if e = conn.QueryRow(f.ctx, "SELECT (to_jsonb(v)-ARRAY['account_id','binding_id','binding_version','observation_id','activation_job_id'])::text FROM zhiqi_ra.access_grant_versions v WHERE org_id=$1 AND grant_id=$2", org, out.Grant.GrantID).Scan(&after); e != nil || before != after {
 		t.Fatal("old approved version rewritten during upgrade")
 	}
-	if e = conn.QueryRow(f.ctx, "SELECT count(*) FROM mcpguard_ra.access_grant_ids WHERE org_id=$1 AND grant_id=$2 AND request_id=$3", org, out.Grant.GrantID, r.RequestID).Scan(&identities); e != nil || identities != 1 {
+	if e = conn.QueryRow(f.ctx, "SELECT count(*) FROM zhiqi_ra.access_grant_ids WHERE org_id=$1 AND grant_id=$2 AND request_id=$3", org, out.Grant.GrantID, r.RequestID).Scan(&identities); e != nil || identities != 1 {
 		t.Fatal("stable grant identity not backfilled")
 	}
 	c, e = NewCatalog(f.ctx, store)

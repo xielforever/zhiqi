@@ -1,6 +1,6 @@
 # 本机连接凭据自动续期 — 2026-10-23
 
-结论：`LOCAL_CREDENTIAL_AUTORENEW_PASS`。已为现有本机 `mcpguard_local` 连接使用的 Alice 测试身份开启自动续期。当前有效期为 **2026-11-22 13:40:45（新加坡时间）**，以后由后台提前延长，不需要每天手动续期或重新接入。
+结论：`LOCAL_CREDENTIAL_AUTORENEW_PASS`。已为现有本机 `zhiqi_local` 连接使用的 Alice 测试身份开启自动续期。当前有效期为 **2026-11-22 13:40:45（新加坡时间）**，以后由后台提前延长，不需要每天手动续期或重新接入。
 
 入口仍为 `http://127.0.0.1:18080/mcp`，使用 Streamable HTTP。未引入域名、隧道或云端插件。
 
@@ -22,7 +22,7 @@
 
 ## 实际调用验证
 
-测试只改测试身份的到期时间以压缩等待，不修改系统时钟。通过官方 Codex app-server 的 `mcpServer/tool/call` 调用实际配置的 `mcpguard_local`，读取 `pg.get_demo_item({"itemId":"item_demo_1"})`；四次均返回 `Alice scope A` 和 `SUCCEEDED / DISPATCHED / NONE`。
+测试只改测试身份的到期时间以压缩等待，不修改系统时钟。通过官方 Codex app-server 的 `mcpServer/tool/call` 调用实际配置的 `zhiqi_local`，读取 `pg.get_demo_item({"itemId":"item_demo_1"})`；四次均返回 `Alice scope A` 和 `SUCCEEDED / DISPATCHED / NONE`。
 
 | 场景 | 结果 | 证据 |
 | --- | --- | --- |
@@ -47,7 +47,7 @@
 故障注入只短暂改变 Alice 的授权字段，测试清理后逐字段恢复；最终核对 Alice 除有效期外所有授权字段及 token 哈希与修复前一致，其他身份连同到期时间完全一致。
 
 ```powershell
-wsl -d Ubuntu-24.04 --cd /mnt/c/dev/projects/MCPGuard -- env MCPGUARD_TEST_LOCAL_RENEWAL=1 python3 -m unittest discover -s tests -p 'test_local_*.py' -v
+wsl -d Ubuntu-24.04 --cd /mnt/c/dev/projects/执契 -- env ZHIQI_TEST_LOCAL_RENEWAL=1 python3 -m unittest discover -s tests -p 'test_local_*.py' -v
 ```
 
 客户端验证使用临时内存上下文，没有模型回合或持久聊天；同一个客户端跨到期验证使用 [验证器](../../tests/local_mcp_verify.cjs) 的 `--repeat-after-ms 90000`。服务继续使用已配置的当前用户登录任务及按需启动路径。Windows 整机冷启动仍未实测。

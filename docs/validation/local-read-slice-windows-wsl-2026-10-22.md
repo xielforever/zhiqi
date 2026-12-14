@@ -2,7 +2,7 @@
 
 日期：2026-10-22，时区 Asia/Singapore（UTC+08:00）。结果：**PASS**。实际链路为 Windows 客户端 → HTTP 或 WSL stdio 连接器 → 本地网关 → 原生 PostgreSQL → 持久结果与审计。
 
-本地目录原为空，从 `xielforever/MCPGuard` 的 main 拉取提交 `2871a0018d6a4d22bc65dacdef7f24cd9a4032ae`。本轮另修复启动脚本的 PostgreSQL 就绪竞态，未修改网关、原生读取、授权或审计实现。
+本地目录原为空，从 `xielforever/执契` 的 main 拉取提交 `2871a0018d6a4d22bc65dacdef7f24cd9a4032ae`。本轮另修复启动脚本的 PostgreSQL 就绪竞态，未修改网关、原生读取、授权或审计实现。
 
 ## 实际执行结果
 
@@ -26,7 +26,7 @@ Go/Python 联调执行时间为 22:48:45–22:50:49（UTC+08:00）。Windows 客
 - 固定镜像索引为 `sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777`；linux/amd64 manifest 为 `sha256:7a396fd264a2067788b6551122b50f162bf6136312c7fc9d74381cb92c648382`。
 - 镜像下载较慢，改由 HTTPS 下载同一 OCI 内容并分段获取大文件，完整验证索引、manifest、config 和全部 layer 的 SHA256 后导入。未修改 Docker daemon 配置。
 - 网关：`http://127.0.0.1:18080/mcp`；存活检查：`http://127.0.0.1:18080/healthz`。8080 原由 DBHub 使用。
-- 保留运行：`mcpguard-local-gateway`、`mcpguard-local-runner`、`mcpguard-local-verified-postgres`。PG 本轮映射为 `127.0.0.1:32770`，其他服务未重启。
+- 保留运行：`zhiqi-local-gateway`、`zhiqi-local-runner`、`zhiqi-local-verified-postgres`。PG 本轮映射为 `127.0.0.1:32770`，其他服务未重启。
 - 本轮配置仍在 `.dev/env.json`，测试身份有效期为 24 小时；在 Windows 上通过 `.dev` 的受保护 NTFS ACL 限制访问。未将日志里的 POSIX `0600` 提示当作 NTFS 权限证明。
 
 当前使用开发容器运行已构建程序；本轮没有重新验收发布用 distroless 镜像。原沙箱的容器证据继续保留在 [原记录](read-slice-2026-10-22.md)。
@@ -37,17 +37,17 @@ Go/Python 联调执行时间为 22:48:45–22:50:49（UTC+08:00）。Windows 客
 
 [启动脚本](../../scripts/dev.py) 现在先用容器内 `pg_isready -h 127.0.0.1 -p 5432` 等待正式 TCP 服务，再执行原有 SQL 就绪检查。数据库、权限和测试断言不变。修复后使用另一个全新容器完成初始化及全部测试。
 
-首次失败容器 `mcpguard-dev-postgres` 已停止，容器和匿名卷未删除。失败日志见 [保留记录](local-read-slice-bootstrap-before-fix-2026-10-22.txt)；对应原配置备份在私有 `.dev/bootstrap-before-fix-env.json`。未覆写原沙箱验收记录。
+首次失败容器 `zhiqi-dev-postgres` 已停止，容器和匿名卷未删除。失败日志见 [保留记录](local-read-slice-bootstrap-before-fix-2026-10-22.txt)；对应原配置备份在私有 `.dev/bootstrap-before-fix-env.json`。未覆写原沙箱验收记录。
 
 ## 在当前机器复现
 
 以下在 PowerShell 执行，使用本轮已创建的 runner、缓存和私有配置。
 
 ```powershell
-cd C:\dev\projects\MCPGuard
-wsl -d Ubuntu-24.04 -- docker start mcpguard-local-runner
-wsl -d Ubuntu-24.04 -- docker exec mcpguard-local-runner python3 scripts/dev.py up
-wsl -d Ubuntu-24.04 -- docker exec mcpguard-local-runner python3 scripts/dev.py test
+cd C:\dev\projects\执契
+wsl -d Ubuntu-24.04 -- docker start zhiqi-local-runner
+wsl -d Ubuntu-24.04 -- docker exec zhiqi-local-runner python3 scripts/dev.py up
+wsl -d Ubuntu-24.04 -- docker exec zhiqi-local-runner python3 scripts/dev.py test
 ```
 
 `up` 保留数据和密钥，刷新测试身份；上述命令不依赖 Windows 安装 Go。通过当前容器选择本轮实际配置，不使用默认 8080。
@@ -55,14 +55,14 @@ wsl -d Ubuntu-24.04 -- docker exec mcpguard-local-runner python3 scripts/dev.py 
 启动或停止保留的网关：
 
 ```powershell
-wsl -d Ubuntu-24.04 -- docker start mcpguard-local-gateway
-wsl -d Ubuntu-24.04 -- docker stop mcpguard-local-gateway
+wsl -d Ubuntu-24.04 -- docker start zhiqi-local-gateway
+wsl -d Ubuntu-24.04 -- docker stop zhiqi-local-gateway
 ```
 
 stdio 客户端启动命令（stdin/stdout 为 MCP 协议）：
 
 ```powershell
-wsl -d Ubuntu-24.04 -- docker exec -i mcpguard-local-runner python3 scripts/dev.py connect --employee alice
+wsl -d Ubuntu-24.04 -- docker exec -i zhiqi-local-runner python3 scripts/dev.py connect --employee alice
 ```
 
 本轮还启动了隐藏 WSL 保活进程，PID 记录于 `.dev/wsl-keepalive.pid`。测试库和首次失败现场均保留，未执行 `dev.py down`。

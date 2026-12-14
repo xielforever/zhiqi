@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/xielforever/MCPGuard/internal/controlled"
-	"github.com/xielforever/MCPGuard/internal/gateway"
-	"github.com/xielforever/MCPGuard/internal/nativepg"
+	"github.com/xielforever/zhiqi/internal/controlled"
+	"github.com/xielforever/zhiqi/internal/gateway"
+	"github.com/xielforever/zhiqi/internal/nativepg"
 )
 
 type transport struct{ token string }
@@ -24,7 +24,7 @@ func (t transport) RoundTrip(r *http.Request) (*http.Response, error) {
 }
 func TestControlledMCPIntegration(t *testing.T) {
 	f := setup(t)
-	reader, e := nativepg.Open(f.ctx, os.Getenv("MCPGUARD_BUSINESS_DSN"))
+	reader, e := nativepg.Open(f.ctx, os.Getenv("ZHIQI_BUSINESS_DSN"))
 	if e != nil {
 		t.Fatal(e)
 	}

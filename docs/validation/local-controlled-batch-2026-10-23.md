@@ -20,7 +20,7 @@
 
 ## 当前聊天原生证据
 
-本轮通过模型可见的 `mcp__mcpguard_local__pg_get_demo_item` 直接读取 `item_demo_1`：`SUCCEEDED`，文本 `Alice scope A`、版本字符串 `1`，Action ID `23500301-9361-4dc3-9cd0-093a45f8e9c2`。随后直接调用原生 `audit_list` 取得关联事件 210 `EXECUTION_INTENT`、211 `SUCCEEDED`，下一游标为字符串 `211`。
+本轮通过模型可见的 `mcp__zhiqi_local__pg_get_demo_item` 直接读取 `item_demo_1`：`SUCCEEDED`，文本 `Alice scope A`、版本字符串 `1`，Action ID `23500301-9361-4dc3-9cd0-093a45f8e9c2`。随后直接调用原生 `audit_list` 取得关联事件 210 `EXECUTION_INTENT`、211 `SUCCEEDED`，下一游标为字符串 `211`。
 
 本轮原生目录仍仅显示 PG 和审计两个工具；新增健康、业务、操作控制和历史工具没有模型可调用的入口，因此明确保持待验收。已请求只刷新本机连接目录，不要求重启 Codex；不会把开发 SDK/HTTP/界面测试写成当前聊天原生通过。
 

@@ -43,18 +43,18 @@ MCP 不注册批准工具，Bearer API 没有审批别名。即使申请人有�
 新网关同时设置：
 
 ```text
-MCPGUARD_RESOURCE_CATALOG=enabled
-MCPGUARD_RESOURCE_ACCESS=enabled
+ZHIQI_RESOURCE_CATALOG=enabled
+ZHIQI_RESOURCE_ACCESS=enabled
 ```
 
 缺省不开启申请流程。第二个开关依赖资源目录；启用前需显式执行目录迁移及运行权限配置：
 
 ```text
-mcpguard-catalog migrate
-mcpguard-catalog grant-runtime <runtime-role>
-mcpguard-catalog grant-access-runtime <runtime-role>
-mcpguard-catalog import <catalog.json>
-mcpguard-catalog import-access <access.json>
+zhiqi-catalog migrate
+zhiqi-catalog grant-runtime <runtime-role>
+zhiqi-catalog grant-access-runtime <runtime-role>
+zhiqi-catalog import <catalog.json>
+zhiqi-catalog import-access <access.json>
 ```
 
 管理命令的迁移 DSN 仅从私有环境读取。access.json 使用生成契约 `AccessConfiguration`，配置不可变策略版本、单调递增的策略 head 以及组织/资源/主体限定的审批资格；普通运行身份无策略管理权。相同内容重复导入不改变 epoch，同版本异内容拒绝。缺少有效套餐策略时不能申请。
@@ -75,7 +75,7 @@ wsl.exe --exec python3 scripts/access_fixture.py smoke
 wsl.exe --exec python3 scripts/access_fixture.py contracts
 ```
 
-每次 prepare 新建独立场景，不重置原服务或历史场景。新构建位于 `.dev/ra04-build`，指针为 `.dev/ra04-latest`。私有配置、日志位于 Linux 用户目录 `.local/state/mcpguard-ra04/`，权限 0700；不再依赖重启时可能被清理的 /tmp。测试会改变专用场景的权限和状态，重复完整验证应从新 prepare 开始。
+每次 prepare 新建独立场景，不重置原服务或历史场景。新构建位于 `.dev/ra04-build`，指针为 `.dev/ra04-latest`。私有配置、日志位于 Linux 用户目录 `.local/state/zhiqi-ra04/`，权限 0700；不再依赖重启时可能被清理的 /tmp。测试会改变专用场景的权限和状态，重复完整验证应从新 prepare 开始。
 
 test 执行全仓库 Go race 检查，包含两套 PG 原生读取和既有受控工具回归；wire 独立验证旧 HTTP/stdio；smoke 以实际二进制完成 MCP 申请、独立浏览器决定、stdio 查询/取消和进程重启恢复。测试结果与桌面原生客户端、人工体验或部署验收分别记录。
 

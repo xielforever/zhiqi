@@ -14,11 +14,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/xielforever/MCPGuard/internal/connectors"
-	"github.com/xielforever/MCPGuard/internal/controlled"
-	"github.com/xielforever/MCPGuard/internal/jenkins"
-	"github.com/xielforever/MCPGuard/internal/metadata"
-	connector "github.com/xielforever/MCPGuard/pkg/connectors"
+	"github.com/xielforever/zhiqi/internal/connectors"
+	"github.com/xielforever/zhiqi/internal/controlled"
+	"github.com/xielforever/zhiqi/internal/jenkins"
+	"github.com/xielforever/zhiqi/internal/metadata"
+	connector "github.com/xielforever/zhiqi/pkg/connectors"
 )
 
 type connectorRuntime struct {
@@ -51,7 +51,7 @@ func (g *Gateway) AttachConnectorsWithRegistry(ctx context.Context, cidrs string
 	}
 	policy, err := connector.NewEgressPolicy(cidrs)
 	if err != nil {
-		return errors.New("invalid MCPGUARD_CONNECTOR_ALLOWED_CIDRS")
+		return errors.New("invalid ZHIQI_CONNECTOR_ALLOWED_CIDRS")
 	}
 	registry := connectors.NewRegistry(g.Store)
 	if err := registry.Check(ctx); err != nil {

@@ -10,11 +10,11 @@ import threading
 
 SCRIPTS = Path(__file__).resolve().parent
 EXECUTABLE = 'DeepSeek Harness.exe'
-WIRE_PREFIX = 'MCPGUARD_DSH '
+WIRE_PREFIX = 'ZHIQI_DSH '
 
 
 def install_path():
-    configured = os.environ.get('MCPGUARD_DSH_INSTALL')
+    configured = os.environ.get('ZHIQI_DSH_INSTALL')
     if configured:
         return Path(configured)
     if os.name == 'nt':
@@ -43,7 +43,7 @@ def runtime_env(install=None, home=None):
         'ELECTRON_RUN_AS_NODE': '1',
         'DSH_TELEMETRY': 'off',
         'DSH_HOME': windows(home),
-        'MCPGUARD_DSH_ASAR': windows(install / 'resources' / 'app.asar'),
+        'ZHIQI_DSH_ASAR': windows(install / 'resources' / 'app.asar'),
     }
     env = {**os.environ, **private_env}
     if os.name != 'nt':
@@ -59,7 +59,7 @@ class DSHClient:
         install = Path(install) if install is not None else install_path()
         executable = install / EXECUTABLE
         if not executable.is_file():
-            raise FileNotFoundError('DeepSeek Harness is missing from the install path; set MCPGUARD_DSH_INSTALL')
+            raise FileNotFoundError('DeepSeek Harness is missing from the install path; set ZHIQI_DSH_INSTALL')
         self.pending = queue.Queue()
         self.process = subprocess.Popen(
             [str(executable), '--expose-internals', windows(SCRIPTS / 'dsh-tool-host.mjs')],

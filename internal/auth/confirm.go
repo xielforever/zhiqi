@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/xielforever/MCPGuard/internal/config"
+	"github.com/xielforever/zhiqi/internal/config"
 )
 
 const (

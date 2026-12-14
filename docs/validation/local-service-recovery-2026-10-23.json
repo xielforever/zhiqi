@@ -106,13 +106,13 @@
     "desiredRunning": true,
     "containers": [
       {
-        "name": "mcpguard-local-verified-postgres",
+        "name": "zhiqi-local-verified-postgres",
         "state": "running",
         "startedAt": "2026-10-23T04:41:41.620222051Z",
         "restartPolicy": "unless-stopped"
       },
       {
-        "name": "mcpguard-local-gateway",
+        "name": "zhiqi-local-gateway",
         "state": "running",
         "startedAt": "2026-10-23T04:41:41.87531475Z",
         "restartPolicy": "unless-stopped"
@@ -121,8 +121,8 @@
   },
   "startup": {
     "user": "ORANGE\\xielei",
-    "name": "MCPGuard Local Service",
-    "script": "C:\\dev\\projects\\MCPGuard\\scripts\\local-service.ps1",
+    "name": "zhiqi Local Service",
+    "script": "C:\\dev\\projects\\zhiqi\\scripts\\local-service.ps1",
     "kind": "scheduled-task"
   },
   "tests": {

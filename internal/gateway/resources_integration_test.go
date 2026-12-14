@@ -15,15 +15,15 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
-	"github.com/xielforever/MCPGuard/internal/nativepg"
-	"github.com/xielforever/MCPGuard/internal/resources"
-	"github.com/xielforever/MCPGuard/internal/runtimeconfig"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/nativepg"
+	"github.com/xielforever/zhiqi/internal/resources"
+	"github.com/xielforever/zhiqi/internal/runtimeconfig"
 )
 
 func TestResourceReadIntegration(t *testing.T) {
-	path := os.Getenv("MCPGUARD_RA_CONFIG")
+	path := os.Getenv("ZHIQI_RA_CONFIG")
 	if path == "" {
 		t.Skip("explicit fresh RA fixture required")
 	}
@@ -54,7 +54,7 @@ func TestResourceReadIntegration(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	secrets, e := resources.LoadFileSecrets(os.Getenv("MCPGUARD_RA_PRIVATE_CONFIG"))
+	secrets, e := resources.LoadFileSecrets(os.Getenv("ZHIQI_RA_PRIVATE_CONFIG"))
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -65,7 +65,7 @@ func TestResourceReadIntegration(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer legacy.Close()
-	admin, e := pgx.Connect(ctx, os.Getenv("MCPGUARD_TEST_METADATA_ADMIN_DSN"))
+	admin, e := pgx.Connect(ctx, os.Getenv("ZHIQI_TEST_METADATA_ADMIN_DSN"))
 	if e != nil {
 		t.Fatal("metadata admin unavailable")
 	}
@@ -98,7 +98,7 @@ func TestResourceReadIntegration(t *testing.T) {
 	principals := map[string]metadata.Principal{}
 	tokens := map[string]string{}
 	for _, name := range []string{"ALICE", "BOB", "VISITOR"} {
-		token := os.Getenv("MCPGUARD_TEST_" + name + "_TOKEN")
+		token := os.Getenv("ZHIQI_TEST_" + name + "_TOKEN")
 		tokens[name] = token
 		p, err := store.VerifyToken(ctx, token)
 		if err != nil {
@@ -191,7 +191,7 @@ func TestResourceReadIntegration(t *testing.T) {
 				}
 				var cipher []byte
 				var native string
-				if admin.QueryRow(ctx, "SELECT result_ciphertext,native_identity FROM mcpguard_ra.fixture_reads WHERE org_id=$1 AND id=$2 AND principal_id=$3", principals[name].OrgID, result.ExecutionID, principals[name].ID).Scan(&cipher, &native) != nil {
+				if admin.QueryRow(ctx, "SELECT result_ciphertext,native_identity FROM zhiqi_ra.fixture_reads WHERE org_id=$1 AND id=$2 AND principal_id=$3", principals[name].OrgID, result.ExecutionID, principals[name].ID).Scan(&cipher, &native) != nil {
 					t.Fatal("read journal unavailable")
 				}
 				if native != result.NativeIdentity || bytes.Contains(cipher, []byte(want)) {
@@ -202,7 +202,7 @@ func TestResourceReadIntegration(t *testing.T) {
 					t.Fatal("stored read result binding invalid")
 				}
 				var count int
-				if admin.QueryRow(ctx, "SELECT count(*) FROM mcpguard_ra.fixture_audit WHERE org_id=$1 AND execution_id=$2", principals[name].OrgID, result.ExecutionID).Scan(&count) != nil || count != 2 {
+				if admin.QueryRow(ctx, "SELECT count(*) FROM zhiqi_ra.fixture_audit WHERE org_id=$1 AND execution_id=$2", principals[name].OrgID, result.ExecutionID).Scan(&count) != nil || count != 2 {
 					t.Fatal("read intent/result audit incomplete")
 				}
 			}
@@ -240,11 +240,11 @@ func TestResourceReadIntegration(t *testing.T) {
 		if e != nil || !r.IsError {
 			t.Fatal("cursor tampering accepted")
 		}
-		if _, e = admin.Exec(ctx, "UPDATE mcpguard_ra.resource_access SET can_request=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", principals["ALICE"].OrgID, principals["ALICE"].ID, requestOnly); e != nil {
+		if _, e = admin.Exec(ctx, "UPDATE zhiqi_ra.resource_access SET can_request=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", principals["ALICE"].OrgID, principals["ALICE"].ID, requestOnly); e != nil {
 			t.Fatal(e)
 		}
 		t.Cleanup(func() {
-			_, _ = admin.Exec(ctx, "UPDATE mcpguard_ra.resource_access SET can_request=true WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", principals["ALICE"].OrgID, principals["ALICE"].ID, requestOnly)
+			_, _ = admin.Exec(ctx, "UPDATE zhiqi_ra.resource_access SET can_request=true WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", principals["ALICE"].OrgID, principals["ALICE"].ID, requestOnly)
 		})
 		r, e = clients["ALICE"].CallTool(ctx, &mcp.CallToolParams{Name: "resource.list", Arguments: map[string]any{"after": first.NextAfter}})
 		if e != nil || !r.IsError {
@@ -310,19 +310,19 @@ func TestResourceReadIntegration(t *testing.T) {
 		}
 	})
 	t.Run("disabled_resource_and_no_binding_fallback", func(t *testing.T) {
-		_, e := admin.Exec(ctx, "UPDATE mcpguard_ra.resource_heads SET enabled=false,revision=revision+1 WHERE org_id=$1 AND resource_id=$2", principals["ALICE"].OrgID, ids[0])
+		_, e := admin.Exec(ctx, "UPDATE zhiqi_ra.resource_heads SET enabled=false,revision=revision+1 WHERE org_id=$1 AND resource_id=$2", principals["ALICE"].OrgID, ids[0])
 		if e != nil {
 			t.Fatal(e)
 		}
 		if _, ok := read("ALICE", ids[0], "item_demo_1"); ok {
 			t.Fatal("disabled resource used an existing pool")
 		}
-		_, e = admin.Exec(ctx, "UPDATE mcpguard_ra.resource_heads SET enabled=true,revision=revision+1 WHERE org_id=$1 AND resource_id=$2", principals["ALICE"].OrgID, ids[0])
+		_, e = admin.Exec(ctx, "UPDATE zhiqi_ra.resource_heads SET enabled=true,revision=revision+1 WHERE org_id=$1 AND resource_id=$2", principals["ALICE"].OrgID, ids[0])
 		if e != nil {
 			t.Fatal(e)
 		}
 		var raw []byte
-		if admin.QueryRow(ctx, "SELECT definition FROM mcpguard_ra.identity_bindings WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3 ORDER BY binding_version DESC LIMIT 1", principals["ALICE"].OrgID, principals["ALICE"].ID, ids[0]).Scan(&raw) != nil {
+		if admin.QueryRow(ctx, "SELECT definition FROM zhiqi_ra.identity_bindings WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3 ORDER BY binding_version DESC LIMIT 1", principals["ALICE"].OrgID, principals["ALICE"].ID, ids[0]).Scan(&raw) != nil {
 			t.Fatal("binding missing")
 		}
 		var binding v02.CredentialBinding
@@ -330,7 +330,7 @@ func TestResourceReadIntegration(t *testing.T) {
 		binding.BindingVersion = "2"
 		binding.Enabled = false
 		raw, _ = json.Marshal(binding)
-		_, e = admin.Exec(ctx, `INSERT INTO mcpguard_ra.identity_bindings SELECT org_id,principal_id,resource_id,binding_id,2,resource_version,profile_id,profile_version,false,$4 FROM mcpguard_ra.identity_bindings WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3 AND binding_version=1`, principals["ALICE"].OrgID, principals["ALICE"].ID, ids[0], raw)
+		_, e = admin.Exec(ctx, `INSERT INTO zhiqi_ra.identity_bindings SELECT org_id,principal_id,resource_id,binding_id,2,resource_version,profile_id,profile_version,false,$4 FROM zhiqi_ra.identity_bindings WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3 AND binding_version=1`, principals["ALICE"].OrgID, principals["ALICE"].ID, ids[0], raw)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -380,15 +380,15 @@ func TestResourceReadIntegration(t *testing.T) {
 		}
 	})
 	t.Run("runtime_role_cannot_mutate_catalog_history", func(t *testing.T) {
-		_, err := store.Pool.Exec(ctx, "UPDATE mcpguard_ra.resource_heads SET enabled=false")
+		_, err := store.Pool.Exec(ctx, "UPDATE zhiqi_ra.resource_heads SET enabled=false")
 		if err == nil {
 			t.Fatal("runtime role can manage catalog")
 		}
 		var leftovers int
-		if admin.QueryRow(ctx, "SELECT count(*) FROM mcpguard_ra.fixture_reads WHERE state='RUNNING'").Scan(&leftovers) != nil || leftovers != 0 {
+		if admin.QueryRow(ctx, "SELECT count(*) FROM zhiqi_ra.fixture_reads WHERE state='RUNNING'").Scan(&leftovers) != nil || leftovers != 0 {
 			t.Fatal("read completion journal unfinished")
 		}
-		_, err = admin.Exec(ctx, "DELETE FROM mcpguard_ra.fixture_reads")
+		_, err = admin.Exec(ctx, "DELETE FROM zhiqi_ra.fixture_reads")
 		if err == nil {
 			t.Fatal("read execution history deletable")
 		}

@@ -3,10 +3,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const {chromium} = require(process.env.MCPGUARD_PLAYWRIGHT);
+const {chromium} = require(process.env.ZHIQI_PLAYWRIGHT);
 const root = path.resolve(__dirname, '..');
-const cfg = JSON.parse(fs.readFileSync(process.env.MCPGUARD_CONSOLE_D_CONFIG || path.join(root, '.dev/console-d-ui-2026-10-29/private-browser.json'), 'utf8'));
-const origin = 'http://' + cfg.MCPGUARD_LISTEN;
+const cfg = JSON.parse(fs.readFileSync(process.env.ZHIQI_CONSOLE_D_CONFIG || path.join(root, '.dev/console-d-ui-2026-10-29/private-browser.json'), 'utf8'));
+const origin = 'http://' + cfg.ZHIQI_LISTEN;
 const out = path.join(root, '.dev/console-d-ui-2026-10-29/runs', new Date().toISOString().replaceAll(/[:.]/g, '-'));
 fs.mkdirSync(out, {recursive: true});
 const checks = [], screenshots = [], errors = [], sessions = {}, createdIDs = [];
@@ -60,7 +60,7 @@ async function save(page, trigger, label = '确认保存') {
 const form = (page, name) => page.locator('form[data-form="' + name + '"]');
 
 (async () => {
-  browser = await chromium.launch({headless: true, executablePath: process.env.MCPGUARD_BROWSER, args: ['--no-proxy-server']});
+  browser = await chromium.launch({headless: true, executablePath: process.env.ZHIQI_BROWSER, args: ['--no-proxy-server']});
   const context = await browser.newContext({viewport: {width: 1600, height: 1100}, reducedMotion: 'reduce'});
   const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message));
   for (const user of ['alice', 'bob']) await rpc(user, 'initialize', {protocolVersion: '2025-11-25', capabilities: {}, clientInfo: {name: 'console-d-isolated-browser', version: '1'}});
@@ -315,7 +315,7 @@ const form = (page, name) => page.locator('form[data-form="' + name + '"]');
 
   // Pure rendering fallback for future/unknown enum values does not grant eligibility.
   await login(page, 'visitor'); await nav(page, '通知与设置');
-  const unknown = await page.evaluate(() => { const element = MCPGuardUI.stateBadge('action', 'FUTURE_UNKNOWN'); return {text: element.textContent, state: element.dataset.state, tone: element.className}; });
+  const unknown = await page.evaluate(() => { const element = ZhiqiUI.stateBadge('action', 'FUTURE_UNKNOWN'); return {text: element.textContent, state: element.dataset.state, tone: element.className}; });
   check(unknown.text === '状态未确认' && unknown.state === 'FUTURE_UNKNOWN' && unknown.tone.includes('warning'), 'unknown state uses an explicit safe warning fallback');
   for (const fault of ['OUTCOME_UNKNOWN', 'EXPIRED_CLOCK']) {
     await page.route('**/console/api/actions/' + qualifiedID, async route => {

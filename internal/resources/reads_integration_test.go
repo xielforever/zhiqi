@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 	"os"
 )
 
@@ -16,7 +16,7 @@ import (
 func newReadFixture(t *testing.T) (*contextFixture, *ReadService) {
 	t.Helper()
 	f := newContextFixture(t)
-	store, e := metadata.Open(f.ctx, os.Getenv("MCPGUARD_TEST_CONTEXT_DSN"), f.s.Catalog.Store.Vault)
+	store, e := metadata.Open(f.ctx, os.Getenv("ZHIQI_TEST_CONTEXT_DSN"), f.s.Catalog.Store.Vault)
 	if e != nil {
 		t.Fatal("context runtime unavailable")
 	}
@@ -79,14 +79,14 @@ func TestPlannedReadItem(t *testing.T) {
 
 	p := f.people["alice"]
 	var plans, audit int
-	if e := f.s.Catalog.Store.Pool.QueryRow(f.ctx, `SELECT count(*) FROM mcpguard_ra.read_plans WHERE org_id=$1 AND principal_id=$2 AND state='SUCCEEDED'`, p.OrgID, p.ID).Scan(&plans); e != nil || plans != 1 {
+	if e := f.s.Catalog.Store.Pool.QueryRow(f.ctx, `SELECT count(*) FROM zhiqi_ra.read_plans WHERE org_id=$1 AND principal_id=$2 AND state='SUCCEEDED'`, p.OrgID, p.ID).Scan(&plans); e != nil || plans != 1 {
 		t.Fatal("successful plan was not recorded: ", e)
 	}
-	if e := f.s.Catalog.Store.Pool.QueryRow(f.ctx, `SELECT count(*) FROM mcpguard_ra.read_audit WHERE org_id=$1 AND plan_id=$2`, p.OrgID, out.PlanID).Scan(&audit); e != nil || audit != 2 {
+	if e := f.s.Catalog.Store.Pool.QueryRow(f.ctx, `SELECT count(*) FROM zhiqi_ra.read_audit WHERE org_id=$1 AND plan_id=$2`, p.OrgID, out.PlanID).Scan(&audit); e != nil || audit != 2 {
 		t.Fatal("read audit is not correlated with the plan: ", e)
 	}
 	var stored, credential string
-	if e := f.s.Catalog.Store.Pool.QueryRow(f.ctx, `SELECT item_id,credential_id::text FROM mcpguard_ra.read_plans WHERE org_id=$1 AND plan_id=$2`, p.OrgID, out.PlanID).Scan(&stored, &credential); e != nil || stored != "item_demo_1" || credential != ticket.CredentialID {
+	if e := f.s.Catalog.Store.Pool.QueryRow(f.ctx, `SELECT item_id,credential_id::text FROM zhiqi_ra.read_plans WHERE org_id=$1 AND plan_id=$2`, p.OrgID, out.PlanID).Scan(&stored, &credential); e != nil || stored != "item_demo_1" || credential != ticket.CredentialID {
 		t.Fatal("plan does not bind the requested item and credential")
 	}
 }
@@ -101,7 +101,7 @@ func TestPlannedReadRejectsOtherIdentity(t *testing.T) {
 		t.Fatal("another identity could use the credential: ", e)
 	}
 	var plans int
-	if e := f.s.Catalog.Store.Pool.QueryRow(f.ctx, `SELECT count(*) FROM mcpguard_ra.read_plans WHERE org_id=$1 AND principal_id=$2`, f.people["bob"].OrgID, f.people["bob"].ID).Scan(&plans); e != nil || plans != 0 {
+	if e := f.s.Catalog.Store.Pool.QueryRow(f.ctx, `SELECT count(*) FROM zhiqi_ra.read_plans WHERE org_id=$1 AND principal_id=$2`, f.people["bob"].OrgID, f.people["bob"].ID).Scan(&plans); e != nil || plans != 0 {
 		t.Fatal("a rejected read still created a plan")
 	}
 }

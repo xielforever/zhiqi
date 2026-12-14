@@ -1,7 +1,7 @@
 """Opt-in guard checks against the enrolled local development database.
 
 Temporarily changes only Alice's authorization fields, restoring them in cleanup.
-Run with MCPGUARD_TEST_LOCAL_RENEWAL=1 after enabling the local renewal policy.
+Run with ZHIQI_TEST_LOCAL_RENEWAL=1 after enabling the local renewal policy.
 """
 from contextlib import ExitStack
 import json
@@ -18,18 +18,18 @@ import local_service as service
 
 def sql_json(sql):
     result = dev.docker("exec", "-i", service.DB, "psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1",
-                        "-U", "postgres", "-d", "mcpguard_meta", input=sql,
+                        "-U", "postgres", "-d", "zhiqi_meta", input=sql,
                         capture_output=True, text=True, timeout=15)
     return json.loads(result.stdout)
 
 
 def snapshot():
     return sql_json("SELECT json_build_object('principals',(SELECT json_agg(row_to_json(p) ORDER BY id) FROM "
-                    "(SELECT org_id,id,enabled,can_read,scope_id,expires_at,encode(token_hash,'hex') AS digest FROM mcpguard.principals) p),"
-                    "'epoch',(SELECT auth_epoch FROM mcpguard.authorization_heads WHERE org_id='" + dev.ORG + "'));" )
+                    "(SELECT org_id,id,enabled,can_read,scope_id,expires_at,encode(token_hash,'hex') AS digest FROM zhiqi.principals) p),"
+                    "'epoch',(SELECT auth_epoch FROM zhiqi.authorization_heads WHERE org_id='" + dev.ORG + "'));" )
 
 
-@unittest.skipUnless(os.environ.get("MCPGUARD_TEST_LOCAL_RENEWAL") == "1", "requires opt-in local fixture mutation")
+@unittest.skipUnless(os.environ.get("ZHIQI_TEST_LOCAL_RENEWAL") == "1", "requires opt-in local fixture mutation")
 class LocalCredentialDatabaseGuards(unittest.TestCase):
     def setUp(self):
         self.stack = ExitStack()
@@ -54,14 +54,14 @@ class LocalCredentialDatabaseGuards(unittest.TestCase):
         scope = row["scope_id"].replace("'", "''")
         expiry = row["expires_at"].replace("'", "''")
         if snapshot()["principals"] != self.before["principals"]:
-            sql_json("UPDATE mcpguard.principals SET enabled=" + str(row["enabled"]).lower() +
+            sql_json("UPDATE zhiqi.principals SET enabled=" + str(row["enabled"]).lower() +
                      ",can_read=" + str(row["can_read"]).lower() + ",scope_id='" + scope +
                      "',expires_at='" + expiry + "',token_hash=decode('" + row["digest"] + "','hex') "
                      "WHERE org_id='" + dev.ORG + "' AND id='" + dev.IDS["alice"] + "'; SELECT to_json(true);")
         self.assertTrue(snapshot()["principals"] == self.before["principals"], "Fixture identity cleanup failed")
 
     def assert_blocked(self, assignment, reason):
-        sql_json("UPDATE mcpguard.principals SET expires_at=clock_timestamp()-interval '1 hour'," + assignment +
+        sql_json("UPDATE zhiqi.principals SET expires_at=clock_timestamp()-interval '1 hour'," + assignment +
                  " WHERE org_id='" + dev.ORG + "' AND id='" + dev.IDS["alice"] + "'; SELECT to_json(true);")
         changed = snapshot()
         result = credentials.maintain(self.cfg, force=True, source="guard-test")

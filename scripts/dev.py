@@ -16,7 +16,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / ".dev"
 IMAGE = "postgres:16.14-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777"
-LABEL = "mcpguard.fixture=read-slice"
+LABEL = "zhiqi.fixture=read-slice"
 ORG = "10000000-0000-4000-8000-000000000001"
 IDS = {"alice": "20000000-0000-4000-8000-000000000001", "bob": "20000000-0000-4000-8000-000000000002", "visitor": "20000000-0000-4000-8000-000000000003"}
 
@@ -56,7 +56,7 @@ def inspect(name):
 
 
 def check_owned(info):
-    if info.get("Config", {}).get("Labels", {}).get("mcpguard.fixture") != "read-slice":
+    if info.get("Config", {}).get("Labels", {}).get("zhiqi.fixture") != "read-slice":
         raise SystemExit("Container name belongs to another workload; refusing to modify it")
 
 
@@ -74,7 +74,7 @@ def build():
     compiler = os.environ.get("GO", "go")
     run([compiler, "version"], env=go_env())
     (ROOT / "bin").mkdir(exist_ok=True)
-    for name in ("mcpguard", "mcpguard-connect"):
+    for name in ("zhiqi", "zhiqi-connect"):
         run([compiler, "build", "-p", "2", "-o", "bin/" + name, "./cmd/" + name], env=go_env())
 
 
@@ -82,9 +82,9 @@ def runtime_env(cfg):
     env = os.environ.copy()
     # The running gateway does not inherit fixture admin DSNs or employee tokens.
     for k in list(env):
-        if k.startswith("MCPGUARD_"):
+        if k.startswith("ZHIQI_"):
             env.pop(k)
-    env.update({k: str(v) for k, v in cfg.items() if k in {"MCPGUARD_LISTEN", "MCPGUARD_METADATA_DSN", "MCPGUARD_BUSINESS_DSN", "MCPGUARD_ENCRYPTION_KEY", "MCPGUARD_PLAN_KEY", "MCPGUARD_AUTH_MODE","MCPGUARD_NATIVE_CONFIG","MCPGUARD_CONSOLE_CONFIG","MCPGUARD_NOTIFICATION_CONFIG","MCPGUARD_CONNECTOR_ALLOWED_CIDRS"}})
+    env.update({k: str(v) for k, v in cfg.items() if k in {"ZHIQI_LISTEN", "ZHIQI_METADATA_DSN", "ZHIQI_BUSINESS_DSN", "ZHIQI_ENCRYPTION_KEY", "ZHIQI_PLAN_KEY", "ZHIQI_AUTH_MODE","ZHIQI_NATIVE_CONFIG","ZHIQI_CONSOLE_CONFIG","ZHIQI_NOTIFICATION_CONFIG","ZHIQI_CONNECTOR_ALLOWED_CIDRS"}})
     return env
 
 
@@ -92,11 +92,11 @@ def up():
     STATE.mkdir(mode=0o700, exist_ok=True)
     os.chmod(STATE, 0o700)
     cfg = load() if (STATE / "env.json").exists() else {
-        "container": "mcpguard-dev-postgres",
+        "container": "zhiqi-dev-postgres",
         "admin_password": secrets.token_hex(24), "app_password": secrets.token_hex(24), "reader_password": secrets.token_hex(24),
-        "MCPGUARD_ENCRYPTION_KEY": base64.b64encode(secrets.token_bytes(32)).decode(),
-        "MCPGUARD_PLAN_KEY": base64.b64encode(secrets.token_bytes(32)).decode(),
-        "MCPGUARD_AUTH_MODE": "dev-tokens", "MCPGUARD_LISTEN": "127.0.0.1:8080",
+        "ZHIQI_ENCRYPTION_KEY": base64.b64encode(secrets.token_bytes(32)).decode(),
+        "ZHIQI_PLAN_KEY": base64.b64encode(secrets.token_bytes(32)).decode(),
+        "ZHIQI_AUTH_MODE": "dev-tokens", "ZHIQI_LISTEN": "127.0.0.1:8080",
         **{name + "_token": secrets.token_urlsafe(32) for name in IDS},
     }
     write_private(STATE / "env.json", json.dumps(cfg, indent=2) + "\n")
@@ -124,31 +124,31 @@ def up():
         raise SystemExit("Fixture PostgreSQL did not become ready")
     # All interpolated passwords/tokens are generated hex/base64url, never user SQL.
     sql = ""
-    for role, key in (("mcpguard_app", "app_password"), ("mcpguard_reader", "reader_password")):
+    for role, key in (("zhiqi_app", "app_password"), ("zhiqi_reader", "reader_password")):
         sql += f"DO $$ BEGIN IF NOT EXISTS(SELECT FROM pg_roles WHERE rolname='{role}') THEN CREATE ROLE {role} LOGIN; END IF; END $$;\n"
         sql += f"ALTER ROLE {role} WITH NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '{cfg[key]}';\n"
-    sql += "SELECT 'CREATE DATABASE mcpguard_meta' WHERE NOT EXISTS(SELECT FROM pg_database WHERE datname='mcpguard_meta') \\gexec\n"
-    sql += "SELECT 'CREATE DATABASE mcpguard_business' WHERE NOT EXISTS(SELECT FROM pg_database WHERE datname='mcpguard_business') \\gexec\n"
-    sql += "REVOKE ALL ON DATABASE mcpguard_meta,mcpguard_business FROM PUBLIC; GRANT CONNECT ON DATABASE mcpguard_meta TO mcpguard_app; GRANT CONNECT ON DATABASE mcpguard_business TO mcpguard_reader;\n"
+    sql += "SELECT 'CREATE DATABASE zhiqi_meta' WHERE NOT EXISTS(SELECT FROM pg_database WHERE datname='zhiqi_meta') \\gexec\n"
+    sql += "SELECT 'CREATE DATABASE zhiqi_business' WHERE NOT EXISTS(SELECT FROM pg_database WHERE datname='zhiqi_business') \\gexec\n"
+    sql += "REVOKE ALL ON DATABASE zhiqi_meta,zhiqi_business FROM PUBLIC; GRANT CONNECT ON DATABASE zhiqi_meta TO zhiqi_app; GRANT CONNECT ON DATABASE zhiqi_business TO zhiqi_reader;\n"
     psql(cfg, "postgres", sql)
     addr = "127.0.0.1:" + port
     cfg.update({
-        "MCPGUARD_METADATA_DSN": f"postgres://mcpguard_app:{cfg['app_password']}@{addr}/mcpguard_meta?sslmode=disable",
-        "MCPGUARD_BUSINESS_DSN": f"postgres://mcpguard_reader:{cfg['reader_password']}@{addr}/mcpguard_business?sslmode=disable",
-        "MCPGUARD_MIGRATION_DSN": f"postgres://postgres:{cfg['admin_password']}@{addr}/mcpguard_meta?sslmode=disable",
-        "MCPGUARD_TEST_BUSINESS_ADMIN_DSN": f"postgres://postgres:{cfg['admin_password']}@{addr}/mcpguard_business?sslmode=disable",
+        "ZHIQI_METADATA_DSN": f"postgres://zhiqi_app:{cfg['app_password']}@{addr}/zhiqi_meta?sslmode=disable",
+        "ZHIQI_BUSINESS_DSN": f"postgres://zhiqi_reader:{cfg['reader_password']}@{addr}/zhiqi_business?sslmode=disable",
+        "ZHIQI_MIGRATION_DSN": f"postgres://postgres:{cfg['admin_password']}@{addr}/zhiqi_meta?sslmode=disable",
+        "ZHIQI_TEST_BUSINESS_ADMIN_DSN": f"postgres://postgres:{cfg['admin_password']}@{addr}/zhiqi_business?sslmode=disable",
     })
     # Optional dedicated metadata database so RA-12 write scenes never share
     # provision targets or principals with earlier scenes.
-    if os.environ.get('MCPGUARD_FIXTURE_METADATA_DB'):
+    if os.environ.get('ZHIQI_FIXTURE_METADATA_DB'):
         from urllib.parse import urlsplit, urlunsplit
-        db = 'mcpguard_meta_ra12_' + str(cfg.get('runId', 'scene'))
+        db = 'zhiqi_meta_ra12_' + str(cfg.get('runId', 'scene'))
         psql(cfg, 'postgres', f'DROP DATABASE IF EXISTS {db};')
         psql(cfg, 'postgres', f'CREATE DATABASE {db};')
         def _swap(dsn):
             parts = urlsplit(dsn)
             return urlunsplit((parts.scheme, parts.netloc, '/' + db, parts.query, parts.fragment))
-        for key in ('MCPGUARD_METADATA_DSN', 'MCPGUARD_MIGRATION_DSN'):
+        for key in ('ZHIQI_METADATA_DSN', 'ZHIQI_MIGRATION_DSN'):
             if cfg.get(key):
                 cfg[key] = _swap(cfg[key])
         cfg['fixtureMetadataDb'] = db
@@ -157,18 +157,18 @@ def up():
     write_private(STATE / "env.json", json.dumps(cfg, indent=2) + "\n")
     build()
     env = runtime_env(cfg)
-    env["MCPGUARD_MIGRATION_DSN"] = cfg["MCPGUARD_MIGRATION_DSN"]
-    run([str(ROOT / "bin/mcpguard"), "migrate"], env=env)
-    run([str(ROOT / "bin/mcpguard"), "migrate"], env=env)  # Idempotent checksum verification.
-    psql(cfg, "mcpguard_business", (ROOT / "scripts/fixtures/business.sql").read_text())
-    sql = f"BEGIN; INSERT INTO mcpguard.authorization_heads(org_id) VALUES('{ORG}') ON CONFLICT DO NOTHING; SELECT org_id FROM mcpguard.authorization_heads WHERE org_id='{ORG}' FOR UPDATE;\n"
+    env["ZHIQI_MIGRATION_DSN"] = cfg["ZHIQI_MIGRATION_DSN"]
+    run([str(ROOT / "bin/zhiqi"), "migrate"], env=env)
+    run([str(ROOT / "bin/zhiqi"), "migrate"], env=env)  # Idempotent checksum verification.
+    psql(cfg, "zhiqi_business", (ROOT / "scripts/fixtures/business.sql").read_text())
+    sql = f"BEGIN; INSERT INTO zhiqi.authorization_heads(org_id) VALUES('{ORG}') ON CONFLICT DO NOTHING; SELECT org_id FROM zhiqi.authorization_heads WHERE org_id='{ORG}' FOR UPDATE;\n"
     for name, ident in IDS.items():
         digest = hashlib.sha256(cfg[name + "_token"].encode()).hexdigest()
         scope = "scope_b" if name == "bob" else "scope_a"
         allowed = "false" if name == "visitor" else "true"
-        sql += f"INSERT INTO mcpguard.principals(org_id,id,display_name,token_hash,expires_at,can_read,scope_id) VALUES('{ORG}','{ident}','{name}',decode('{digest}','hex'),clock_timestamp()+interval '24 hours',{allowed},'{scope}') ON CONFLICT(org_id,id) DO UPDATE SET token_hash=EXCLUDED.token_hash,expires_at=EXCLUDED.expires_at,enabled=true,can_read=EXCLUDED.can_read,scope_id=EXCLUDED.scope_id;\n"
+        sql += f"INSERT INTO zhiqi.principals(org_id,id,display_name,token_hash,expires_at,can_read,scope_id) VALUES('{ORG}','{ident}','{name}',decode('{digest}','hex'),clock_timestamp()+interval '24 hours',{allowed},'{scope}') ON CONFLICT(org_id,id) DO UPDATE SET token_hash=EXCLUDED.token_hash,expires_at=EXCLUDED.expires_at,enabled=true,can_read=EXCLUDED.can_read,scope_id=EXCLUDED.scope_id;\n"
     sql += "COMMIT;\n" + (ROOT / "scripts/fixtures/grants.sql").read_text()
-    psql(cfg, cfg.get("fixtureMetadataDb") or "mcpguard_meta", sql)
+    psql(cfg, cfg.get("fixtureMetadataDb") or "zhiqi_meta", sql)
     print("PostgreSQL 16.14 ready; metadata migrations verified; dev identities prepared. Secrets remain in the selected private fixture state.")
 
 
@@ -183,10 +183,10 @@ def test():
     build()
     env = go_env()
     env.update(runtime_env(cfg))
-    env["MCPGUARD_TEST_METADATA_ADMIN_DSN"] = cfg["MCPGUARD_MIGRATION_DSN"]
-    env["MCPGUARD_TEST_BUSINESS_ADMIN_DSN"] = cfg["MCPGUARD_TEST_BUSINESS_ADMIN_DSN"]
+    env["ZHIQI_TEST_METADATA_ADMIN_DSN"] = cfg["ZHIQI_MIGRATION_DSN"]
+    env["ZHIQI_TEST_BUSINESS_ADMIN_DSN"] = cfg["ZHIQI_TEST_BUSINESS_ADMIN_DSN"]
     for name in IDS:
-        env["MCPGUARD_TEST_" + name.upper() + "_TOKEN"] = cfg[name + "_token"]
+        env["ZHIQI_TEST_" + name.upper() + "_TOKEN"] = cfg[name + "_token"]
     run([os.environ.get("GO", "go"), "test", "-race", "-p", "2", "-count=1", "./..."], env=env)
     run([sys.executable, "tests/e2e.py"], env=env)
 
@@ -203,12 +203,12 @@ def main():
     elif args.command == "test":
         test()
     elif args.command == "run":
-        os.execve(str(ROOT / "bin/mcpguard"), ["mcpguard"], runtime_env(load()))
+        os.execve(str(ROOT / "bin/zhiqi"), ["zhiqi"], runtime_env(load()))
     elif args.command == "connect":
         cfg = load()
         env = os.environ.copy()
-        env["MCPGUARD_TOKEN"] = cfg[args.employee + "_token"]
-        os.execve(str(ROOT / "bin/mcpguard-connect"), ["mcpguard-connect", "-gateway", "http://" + cfg["MCPGUARD_LISTEN"] + "/mcp", "-allow-loopback-http"], env)
+        env["ZHIQI_TOKEN"] = cfg[args.employee + "_token"]
+        os.execve(str(ROOT / "bin/zhiqi-connect"), ["zhiqi-connect", "-gateway", "http://" + cfg["ZHIQI_LISTEN"] + "/mcp", "-allow-loopback-http"], env)
     else:
         cfg = load()
         info = inspect(cfg["container"])

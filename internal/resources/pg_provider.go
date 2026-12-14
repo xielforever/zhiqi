@@ -9,8 +9,8 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/pgmigration"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/pgmigration"
 	"net"
 	"net/url"
 	"os"
@@ -78,7 +78,7 @@ func LoadProviderPrivate(path string) (*ProviderPrivate, error) {
 }
 func safeProviderEndpoint(ep Endpoint) bool {
 	ip := net.ParseIP(ep.Host)
-	return ip != nil && ip.IsLoopback() && ep.Port > 0 && ep.Port <= 65535 && ep.Database == "mcpguard_business" && ep.SSLMode == "disable"
+	return ip != nil && ip.IsLoopback() && ep.Port > 0 && ep.Port <= 65535 && ep.Database == "zhiqi_business" && ep.SSLMode == "disable"
 }
 func nativeConfig(ep Endpoint, secret NativeSecret) (*pgx.ConnConfig, error) {
 	u := url.URL{Scheme: "postgres", User: url.UserPassword(secret.Username, secret.Password), Host: net.JoinHostPort(ep.Host, strconv.Itoa(ep.Port)), Path: "/" + ep.Database, RawQuery: "sslmode=disable"}
@@ -87,7 +87,7 @@ func nativeConfig(ep Endpoint, secret NativeSecret) (*pgx.ConnConfig, error) {
 		return nil, ErrUnavailable
 	}
 	cfg.ConnectTimeout = 2 * time.Second
-	cfg.RuntimeParams = map[string]string{"application_name": "mcpguard-native-verification", "row_security": "on", "search_path": "pg_catalog", "default_transaction_read_only": "on", "statement_timeout": "3000"}
+	cfg.RuntimeParams = map[string]string{"application_name": "zhiqi-native-verification", "row_security": "on", "search_path": "pg_catalog", "default_transaction_read_only": "on", "statement_timeout": "3000"}
 	return cfg, nil
 }
 
@@ -108,13 +108,13 @@ func (p *PGProvisioningProvider) manager(ctx context.Context, ref string) (*pgx.
 		return nil, ErrUnavailable
 	}
 	cfg.ConnectTimeout = 2 * time.Second
-	cfg.RuntimeParams = map[string]string{"application_name": "mcpguard-restricted-provisioner", "search_path": "pg_catalog", "statement_timeout": "3000"}
+	cfg.RuntimeParams = map[string]string{"application_name": "zhiqi-restricted-provisioner", "search_path": "pg_catalog", "statement_timeout": "3000"}
 	c, e := pgx.ConnectConfig(ctx, cfg)
 	if e != nil {
 		return nil, ErrUnavailable
 	}
 	var safe bool
-	e = c.QueryRow(ctx, `SELECT NOT(rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls) AND NOT EXISTS(SELECT FROM pg_auth_members a WHERE a.member=r.oid) AND NOT has_schema_privilege(current_user,'mcpguard_provision','CREATE') FROM pg_roles r WHERE rolname=current_user`).Scan(&safe)
+	e = c.QueryRow(ctx, `SELECT NOT(rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls) AND NOT EXISTS(SELECT FROM pg_auth_members a WHERE a.member=r.oid) AND NOT has_schema_privilege(current_user,'zhiqi_provision','CREATE') FROM pg_roles r WHERE rolname=current_user`).Scan(&safe)
 	if e != nil || !safe {
 		c.Close(ctx)
 		return nil, ErrDenied
@@ -133,7 +133,7 @@ func (p *PGProvisioningProvider) Create(ctx context.Context, target v02.Provisio
 	defer c.Close(context.Background())
 	raw, _ := json.Marshal(target)
 	var matches bool
-	if e = c.QueryRow(ctx, "SELECT mcpguard_provision.target_matches($1,$2::jsonb)", target.TargetID, raw).Scan(&matches); e != nil {
+	if e = c.QueryRow(ctx, "SELECT zhiqi_provision.target_matches($1,$2::jsonb)", target.TargetID, raw).Scan(&matches); e != nil {
 		return ErrUnavailable
 	}
 	if !matches {
@@ -143,9 +143,9 @@ func (p *PGProvisioningProvider) Create(ctx context.Context, target v02.Provisio
 	if e != nil {
 		return e
 	}
-	create := "mcpguard_provision.create_account"
+	create := "zhiqi_provision.create_account"
 	if target.Template == "PG_OWNER_UPDATE_V1" {
-		create = "mcpguard_provision.create_write_account"
+		create = "zhiqi_provision.create_write_account"
 	}
 	var oid uint32
 	if e = c.QueryRow(ctx, "SELECT "+create+"($1,$2,$3,$4,$5)", target.TargetID, plan.AccountID, hash, secret.Password, expiry).Scan(&oid); e != nil {
@@ -239,7 +239,7 @@ func (p *PGProvisioningProvider) Disable(ctx context.Context, plan v02.Provision
 	}
 	defer c.Close(context.Background())
 	var done bool
-	if c.QueryRow(ctx, "SELECT mcpguard_provision.disable_account($1,$2)", plan.AccountID, hash).Scan(&done) != nil || !done {
+	if c.QueryRow(ctx, "SELECT zhiqi_provision.disable_account($1,$2)", plan.AccountID, hash).Scan(&done) != nil || !done {
 		return ErrUnavailable
 	}
 	return nil
@@ -253,7 +253,7 @@ func (p *PGProvisioningProvider) roleCheck(ctx context.Context, plan v02.Provisi
 	}
 	defer c.Close(context.Background())
 	var template string
-	if e = c.QueryRow(ctx, "SELECT definition->>'template' FROM mcpguard_provision.targets WHERE target_id=$1", plan.TargetID).Scan(&template); e != nil {
+	if e = c.QueryRow(ctx, "SELECT definition->>'template' FROM zhiqi_provision.targets WHERE target_id=$1", plan.TargetID).Scan(&template); e != nil {
 		return "", "", ErrDenied
 	}
 	switch template {
@@ -267,7 +267,7 @@ func (p *PGProvisioningProvider) roleCheck(ctx context.Context, plan v02.Provisi
 }
 
 var providerSchema = pgmigration.Set{
-	Schema:  "mcpguard_provision",
+	Schema:  "zhiqi_provision",
 	Scripts: []string{providerDDL, providerRecoveryDDL, providerWriteDDL, providerFenceDDL, providerCleanupDDL},
 }
 
@@ -327,23 +327,23 @@ func InstallPGProvider(ctx context.Context, dsn, manager string, targets []v02.P
 	}
 	for _, target := range targets {
 		raw, _ := json.Marshal(target)
-		if _, e = tx.Exec(ctx, "INSERT INTO mcpguard_provision.targets VALUES($1,$2) ON CONFLICT DO NOTHING", target.TargetID, raw); e != nil {
+		if _, e = tx.Exec(ctx, "INSERT INTO zhiqi_provision.targets VALUES($1,$2) ON CONFLICT DO NOTHING", target.TargetID, raw); e != nil {
 			return e
 		}
 		var same bool
-		if tx.QueryRow(ctx, "SELECT definition=$2::jsonb FROM mcpguard_provision.targets WHERE target_id=$1", target.TargetID, raw).Scan(&same) != nil || !same {
+		if tx.QueryRow(ctx, "SELECT definition=$2::jsonb FROM zhiqi_provision.targets WHERE target_id=$1", target.TargetID, raw).Scan(&same) != nil || !same {
 			return ErrConflict
 		}
 	}
 	role := pgx.Identifier{manager}.Sanitize()
-	_, e = tx.Exec(ctx, "GRANT USAGE ON SCHEMA mcpguard_provision TO "+role+";GRANT SELECT ON mcpguard_provision.targets TO "+role+";GRANT EXECUTE ON FUNCTION mcpguard_provision.create_account(uuid,uuid,text,text,timestamptz),mcpguard_provision.disable_account(uuid,text),mcpguard_provision.target_matches(uuid,jsonb),mcpguard_provision.create_write_account(uuid,uuid,text,text,timestamptz) TO "+role)
+	_, e = tx.Exec(ctx, "GRANT USAGE ON SCHEMA zhiqi_provision TO "+role+";GRANT SELECT ON zhiqi_provision.targets TO "+role+";GRANT EXECUTE ON FUNCTION zhiqi_provision.create_account(uuid,uuid,text,text,timestamptz),zhiqi_provision.disable_account(uuid,text),zhiqi_provision.target_matches(uuid,jsonb),zhiqi_provision.create_write_account(uuid,uuid,text,text,timestamptz) TO "+role)
 	if e != nil {
 		return e
 	}
-	if _, e = tx.Exec(ctx, "GRANT EXECUTE ON FUNCTION mcpguard_provision.reconcile_account(uuid,uuid,text,timestamptz),mcpguard_provision.cleanup_account(uuid,uuid,text,timestamptz),mcpguard_provision.verify_account_cleanup(uuid,uuid,text,timestamptz) TO "+role); e != nil {
+	if _, e = tx.Exec(ctx, "GRANT EXECUTE ON FUNCTION zhiqi_provision.reconcile_account(uuid,uuid,text,timestamptz),zhiqi_provision.cleanup_account(uuid,uuid,text,timestamptz),zhiqi_provision.verify_account_cleanup(uuid,uuid,text,timestamptz) TO "+role); e != nil {
 		return e
 	}
-	if _, e = tx.Exec(ctx, "GRANT EXECUTE ON FUNCTION mcpguard_provision.advance_fence(uuid),mcpguard_provision.fence_generation(uuid) TO "+role); e != nil {
+	if _, e = tx.Exec(ctx, "GRANT EXECUTE ON FUNCTION zhiqi_provision.advance_fence(uuid),zhiqi_provision.fence_generation(uuid) TO "+role); e != nil {
 		return e
 	}
 	return tx.Commit(ctx)

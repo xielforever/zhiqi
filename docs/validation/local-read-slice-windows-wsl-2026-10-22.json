@@ -8,91 +8,91 @@
   "goTestOutcomes": [
     {
       "Action": "pass",
-      "Package": "github.com/xielforever/MCPGuard/internal/metadata",
+      "Package": "github.com/xielforever/zhiqi/internal/metadata",
       "Test": "TestProtectedPayloadBinding",
       "Elapsed": 0
     },
     {
       "Action": "pass",
-      "Package": "github.com/xielforever/MCPGuard/internal/gateway",
+      "Package": "github.com/xielforever/zhiqi/internal/gateway",
       "Test": "TestStrictArgumentsAndContract",
       "Elapsed": 0.04
     },
     {
       "Action": "pass",
-      "Package": "github.com/xielforever/MCPGuard/internal/gateway",
+      "Package": "github.com/xielforever/zhiqi/internal/gateway",
       "Test": "TestReadSliceIntegration/two_employee_scopes_and_exact_versions",
       "Elapsed": 0.28
     },
     {
       "Action": "pass",
-      "Package": "github.com/xielforever/MCPGuard/internal/gateway",
+      "Package": "github.com/xielforever/zhiqi/internal/gateway",
       "Test": "TestReadSliceIntegration/hidden_tools_direct_denial_and_tampering",
       "Elapsed": 0.21
     },
     {
       "Action": "pass",
-      "Package": "github.com/xielforever/MCPGuard/internal/gateway",
+      "Package": "github.com/xielforever/zhiqi/internal/gateway",
       "Test": "TestReadSliceIntegration/permissions_rechecked_in_existing_session",
       "Elapsed": 0.16
     },
     {
       "Action": "pass",
-      "Package": "github.com/xielforever/MCPGuard/internal/gateway",
+      "Package": "github.com/xielforever/zhiqi/internal/gateway",
       "Test": "TestReadSliceIntegration/native_role_is_select_only_even_without_readonly_setting",
       "Elapsed": 0.09
     },
     {
       "Action": "pass",
-      "Package": "github.com/xielforever/MCPGuard/internal/gateway",
+      "Package": "github.com/xielforever/zhiqi/internal/gateway",
       "Test": "TestReadSliceIntegration/atomic_qualification_immutable_plan_and_consistent_states",
       "Elapsed": 0.09
     },
     {
       "Action": "pass",
-      "Package": "github.com/xielforever/MCPGuard/internal/gateway",
+      "Package": "github.com/xielforever/zhiqi/internal/gateway",
       "Test": "TestReadSliceIntegration/audit_failure_rolls_back_qualification_before_native_access",
       "Elapsed": 0.08
     },
     {
       "Action": "pass",
-      "Package": "github.com/xielforever/MCPGuard/internal/runtimeconfig",
+      "Package": "github.com/xielforever/zhiqi/internal/runtimeconfig",
       "Test": "TestLocalOnlyAndFailClosed",
       "Elapsed": 0
     },
     {
       "Action": "pass",
-      "Package": "github.com/xielforever/MCPGuard/internal/gateway",
+      "Package": "github.com/xielforever/zhiqi/internal/gateway",
       "Test": "TestReadSliceIntegration/explicit_mcp_cancel_reaches_real_blocked_query",
       "Elapsed": 0.32
     },
     {
       "Action": "pass",
-      "Package": "github.com/xielforever/MCPGuard/internal/wireids",
+      "Package": "github.com/xielforever/zhiqi/internal/wireids",
       "Test": "TestTypedExactRoundTripAndCancellation",
       "Elapsed": 0
     },
     {
       "Action": "pass",
-      "Package": "github.com/xielforever/MCPGuard/internal/gateway",
+      "Package": "github.com/xielforever/zhiqi/internal/gateway",
       "Test": "TestReadSliceIntegration/bounded_native_timeout",
       "Elapsed": 3.15
     },
     {
       "Action": "pass",
-      "Package": "github.com/xielforever/MCPGuard/internal/gateway",
+      "Package": "github.com/xielforever/zhiqi/internal/gateway",
       "Test": "TestReadSliceIntegration/audit_owner_filter_pagination_and_safe_fields",
       "Elapsed": 0.02
     },
     {
       "Action": "pass",
-      "Package": "github.com/xielforever/MCPGuard/internal/gateway",
+      "Package": "github.com/xielforever/zhiqi/internal/gateway",
       "Test": "TestReadSliceIntegration/crash_left_claim_becomes_unknown_without_native_replay",
       "Elapsed": 0.04
     },
     {
       "Action": "pass",
-      "Package": "github.com/xielforever/MCPGuard/internal/gateway",
+      "Package": "github.com/xielforever/zhiqi/internal/gateway",
       "Test": "TestReadSliceIntegration",
       "Elapsed": 4.59
     }
@@ -100,77 +100,77 @@
   "goPackageOutcomes": [
     {
       "Action": "skip",
-      "Package": "github.com/xielforever/MCPGuard/cmd/mcpguard",
+      "Package": "github.com/xielforever/zhiqi/cmd/zhiqi",
       "Elapsed": 0
     },
     {
       "Action": "skip",
-      "Package": "github.com/xielforever/MCPGuard/cmd/mcpguard-connect",
+      "Package": "github.com/xielforever/zhiqi/cmd/zhiqi-connect",
       "Elapsed": 0
     },
     {
       "Action": "skip",
-      "Package": "github.com/xielforever/MCPGuard/internal/api",
+      "Package": "github.com/xielforever/zhiqi/internal/api",
       "Elapsed": 0
     },
     {
       "Action": "skip",
-      "Package": "github.com/xielforever/MCPGuard/internal/auth",
+      "Package": "github.com/xielforever/zhiqi/internal/auth",
       "Elapsed": 0
     },
     {
       "Action": "skip",
-      "Package": "github.com/xielforever/MCPGuard/internal/config",
+      "Package": "github.com/xielforever/zhiqi/internal/config",
       "Elapsed": 0
     },
     {
       "Action": "skip",
-      "Package": "github.com/xielforever/MCPGuard/internal/connect",
+      "Package": "github.com/xielforever/zhiqi/internal/connect",
       "Elapsed": 0
     },
     {
       "Action": "pass",
-      "Package": "github.com/xielforever/MCPGuard/internal/metadata",
+      "Package": "github.com/xielforever/zhiqi/internal/metadata",
       "Elapsed": 1.026
     },
     {
       "Action": "skip",
-      "Package": "github.com/xielforever/MCPGuard/internal/nativepg",
+      "Package": "github.com/xielforever/zhiqi/internal/nativepg",
       "Elapsed": 0
     },
     {
       "Action": "skip",
-      "Package": "github.com/xielforever/MCPGuard/internal/notify",
+      "Package": "github.com/xielforever/zhiqi/internal/notify",
       "Elapsed": 0
     },
     {
       "Action": "skip",
-      "Package": "github.com/xielforever/MCPGuard/internal/proxy",
+      "Package": "github.com/xielforever/zhiqi/internal/proxy",
       "Elapsed": 0
     },
     {
       "Action": "skip",
-      "Package": "github.com/xielforever/MCPGuard/internal/rules",
+      "Package": "github.com/xielforever/zhiqi/internal/rules",
       "Elapsed": 0
     },
     {
       "Action": "pass",
-      "Package": "github.com/xielforever/MCPGuard/internal/runtimeconfig",
+      "Package": "github.com/xielforever/zhiqi/internal/runtimeconfig",
       "Elapsed": 1.052
     },
     {
       "Action": "skip",
-      "Package": "github.com/xielforever/MCPGuard/internal/store",
+      "Package": "github.com/xielforever/zhiqi/internal/store",
       "Elapsed": 0
     },
     {
       "Action": "pass",
-      "Package": "github.com/xielforever/MCPGuard/internal/wireids",
+      "Package": "github.com/xielforever/zhiqi/internal/wireids",
       "Elapsed": 1.036
     },
     {
       "Action": "pass",
-      "Package": "github.com/xielforever/MCPGuard/internal/gateway",
+      "Package": "github.com/xielforever/zhiqi/internal/gateway",
       "Elapsed": 5.67
     }
   ],
@@ -251,8 +251,8 @@
   ],
   "baselineSourceMatchesArchived": true,
   "binarySHA256": {
-    "bin/mcpguard": "1b81e3d2dcf812f44779abb04418008933fe3a5b4a9bfe7a8e9616a57b848b0e",
-    "bin/mcpguard-connect": "e1eb396df2335cb13262d7f7b564e4c90d452ef34be9ba5ec72a2b81dccadff0"
+    "bin/zhiqi": "1b81e3d2dcf812f44779abb04418008933fe3a5b4a9bfe7a8e9616a57b848b0e",
+    "bin/zhiqi-connect": "e1eb396df2335cb13262d7f7b564e4c90d452ef34be9ba5ec72a2b81dccadff0"
   },
   "goTestsPassed": 15,
   "goTestsSkipped": 0,

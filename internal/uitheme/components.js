@@ -82,7 +82,7 @@
   }
 
   function stateBadge(domain, code) {
-    const labels = globalThis.MCPGuardUIStateLabels;
+    const labels = globalThis.ZhiqiUIStateLabels;
     const data = labels && Object.hasOwn(labels, domain) && Object.hasOwn(labels[domain], code) ? labels[domain][code] : null;
     const element = badge(data ? data.label : '状态未确认', data ? data.tone : 'warning');
     element.title = String(code || '未取得状态');
@@ -305,5 +305,5 @@
     dialogOpen: () => Boolean(activeDialog),
     errorText: error => error?.publicMessage || '操作未完成，请核对当前状态后再处理。',
     setErrorHandler: handler => { errorHandler = handler; }};
-  globalThis.MCPGuardUI = Object.freeze(ui);
+  globalThis.ZhiqiUI = Object.freeze(ui);
 })();

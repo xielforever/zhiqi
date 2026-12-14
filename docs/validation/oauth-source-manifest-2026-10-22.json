@@ -3,7 +3,7 @@
   "worktreeChanges": "OAuth increment uncommitted at validation",
   "sourceHashConvention": "SHA256 of UTF-8 file bytes with CRLF normalized to LF",
   "sourceSHA256": {
-    "cmd/mcpguard/main.go": "1c2a15749007c3e5a4a965f18c5196c62b75f08478c9981529390dc68562ead1",
+    "cmd/zhiqi/main.go": "1c2a15749007c3e5a4a965f18c5196c62b75f08478c9981529390dc68562ead1",
     "internal/gateway/gateway.go": "7cad002b5683b11ab99bb661e2d9d058c90c6762976e9334f4f5ba7ed28aab42",
     "internal/metadata/store.go": "c59bfc80f533eaca7f84b6c4fae2af71dbf79190a71586525e8a31057bfb97ef",
     "internal/runtimeconfig/config.go": "a4e2a16ee836a6058b983a9f6420e4c2c59e247a72e96a66d23f8614adae9dad",

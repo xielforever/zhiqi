@@ -15,7 +15,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/xielforever/MCPGuard/internal/jenkins"
+	"github.com/xielforever/zhiqi/internal/jenkins"
 )
 
 const providerDeadline = 5 * time.Second

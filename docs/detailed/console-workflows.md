@@ -1,6 +1,6 @@
 # 控制台页面与操作流程设计
 
-2026-10-29 实施补充：当前网关内嵌控制台的六页已按 D 主题接入统一 token 和共用组件，保留原登录、权限、审批和配置 API。实现、隔离验证与后续能力边界见[六页迁移记录](../../design-system/mcpguard/implementation-console-d.md)。下文继续保留原始设计时点，不把页面迁移等同于 RA-16 全流程或生产验收。
+2026-10-29 实施补充：当前网关内嵌控制台的六页已按 D 主题接入统一 token 和共用组件，保留原登录、权限、审批和配置 API。实现、隔离验证与后续能力边界见[六页迁移记录](../../design-system/zhiqi/implementation-console-d.md)。下文继续保留原始设计时点，不把页面迁移等同于 RA-16 全流程或生产验收。
 
 版本：v0.1 设计补充。日期：2026-10-22。本文定义页面、交互和文案，尚未实现页面或取得产品验收结果。受权状态形状见[ActionView Schema](../specs/action-view.schema.json)，控制工具结果见[ActionControlResult](../specs/action-control-result.schema.json)。
 
@@ -176,8 +176,8 @@ ChatGPT共享目录不能被展示成逐用户实时工具隐藏。工具元信�
 
 ## 2026-10-29 选定 D 视觉方向与 UI/UX v1.0
 
-用户选定 D「星舰 · 审批舰桥」。统一的[全局规范](../../design-system/mcpguard/MASTER.md)、[审批页面](../../design-system/mcpguard/pages/approvals.md)、[资源与凭据页面](../../design-system/mcpguard/pages/resources-and-credentials.md)和[跨页面交互](../../design-system/mcpguard/workflows.md)补齐视觉、组件与响应式要求；本文件原审批、安全和未知结果语义继续保留。
+用户选定 D「星舰 · 审批舰桥」。统一的[全局规范](../../design-system/zhiqi/MASTER.md)、[审批页面](../../design-system/zhiqi/pages/approvals.md)、[资源与凭据页面](../../design-system/zhiqi/pages/resources-and-credentials.md)和[跨页面交互](../../design-system/zhiqi/workflows.md)补齐视觉、组件与响应式要求；本文件原审批、安全和未知结果语义继续保留。
 
-当前规范分别呈现决定、授权、开通、交付、激活、执行、在途停止及原生清理。新旧决定命令的理由能力差异、私有桥接和后续能力缺口列入[UI/UX 验收与迁移](../../design-system/mcpguard/acceptance.md)，不能由界面伪造已保存理由、已下载或全部撤销。
+当前规范分别呈现决定、授权、开通、交付、激活、执行、在途停止及原生清理。新旧决定命令的理由能力差异、私有桥接和后续能力缺口列入[UI/UX 验收与迁移](../../design-system/zhiqi/acceptance.md)，不能由界面伪造已保存理由、已下载或全部撤销。
 
 本次不改实际控制台或业务接口；完整页面迁移仍须真实数据、权限和后端效果验收。历史原文、候选图及旧检查记录不回写。

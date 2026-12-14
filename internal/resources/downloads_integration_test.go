@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/google/uuid"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 	"io"
 	"os"
 	"strings"
@@ -24,7 +24,7 @@ type downloadFixture struct {
 
 func newDownloadFixture(t *testing.T) *downloadFixture {
 	t.Helper()
-	path := os.Getenv("MCPGUARD_RA_CONFIG")
+	path := os.Getenv("ZHIQI_RA_CONFIG")
 	if path == "" {
 		t.Skip("explicit RA-08 fixture required")
 	}
@@ -39,7 +39,7 @@ func newDownloadFixture(t *testing.T) *downloadFixture {
 		t.Skip("explicit RA-08 fixture required")
 	}
 	f := newCredentialFixture(t)
-	store, e := metadata.Open(f.ctx, os.Getenv("MCPGUARD_TEST_DELIVERY_DSN"), f.s.Catalog.Store.Vault)
+	store, e := metadata.Open(f.ctx, os.Getenv("ZHIQI_TEST_DELIVERY_DSN"), f.s.Catalog.Store.Vault)
 	if e != nil {
 		t.Fatal("download runtime unavailable")
 	}
@@ -96,7 +96,7 @@ func (f *downloadFixture) faultAudit(t *testing.T, event string) {
 	t.Helper()
 	org := f.people["alice"].OrgID
 	suffix := strings.ReplaceAll(org, "-", "")
-	sql := `CREATE FUNCTION mcpguard_ra.download_fault_` + suffix + `() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.org_id='` + org + `' AND NEW.event_type='` + event + `' THEN RAISE EXCEPTION 'injected private delivery fault';END IF;RETURN NEW;END $$;CREATE TRIGGER download_fault_` + suffix + ` BEFORE INSERT ON mcpguard_ra.download_audit FOR EACH ROW EXECUTE FUNCTION mcpguard_ra.download_fault_` + suffix + `();`
+	sql := `CREATE FUNCTION zhiqi_ra.download_fault_` + suffix + `() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.org_id='` + org + `' AND NEW.event_type='` + event + `' THEN RAISE EXCEPTION 'injected private delivery fault';END IF;RETURN NEW;END $$;CREATE TRIGGER download_fault_` + suffix + ` BEFORE INSERT ON zhiqi_ra.download_audit FOR EACH ROW EXECUTE FUNCTION zhiqi_ra.download_fault_` + suffix + `();`
 	if _, e := f.admin.Exec(f.ctx, sql); e != nil {
 		t.Fatal(e)
 	}
@@ -114,7 +114,7 @@ func TestPrivateDownloadsIntegration(t *testing.T) {
 			t.Fatal(e)
 		}
 		var stored string
-		if f.admin.QueryRow(f.ctx, "SELECT request_key FROM mcpguard_ra.download_commands WHERE org_id=$1", one.Request.OrgID).Scan(&stored) != nil || stored == in.RequestKey {
+		if f.admin.QueryRow(f.ctx, "SELECT request_key FROM zhiqi_ra.download_commands WHERE org_id=$1", one.Request.OrgID).Scan(&stored) != nil || stored == in.RequestKey {
 			t.Fatal("raw caller request key persisted")
 		}
 		in.GrantID = two.Grant.GrantID
@@ -175,7 +175,7 @@ func TestPrivateDownloadsIntegration(t *testing.T) {
 			t.Fatal("prepare replay created ticket")
 		}
 		var nativeBefore int
-		if f.native[0].QueryRow(f.ctx, "SELECT count(*) FROM mcpguard_provision.accounts").Scan(&nativeBefore) != nil {
+		if f.native[0].QueryRow(f.ctx, "SELECT count(*) FROM zhiqi_provision.accounts").Scan(&nativeBefore) != nil {
 			t.Fatal("native inventory unavailable")
 		}
 		if e = f.deliver("alice", one.DownloadID, discardDownload); e != nil {
@@ -191,7 +191,7 @@ func TestPrivateDownloadsIntegration(t *testing.T) {
 			t.Fatal("new ticket changed package or extended lease")
 		}
 		var nativeAfter int
-		if f.native[0].QueryRow(f.ctx, "SELECT count(*) FROM mcpguard_provision.accounts").Scan(&nativeAfter) != nil || nativeAfter != nativeBefore || f.count(t, "native_accounts") != 1 || f.count(t, "provisioning_jobs") != 1 || f.count(t, "credential_packages") != 1 || f.count(t, "credential_leases") != 1 {
+		if f.native[0].QueryRow(f.ctx, "SELECT count(*) FROM zhiqi_provision.accounts").Scan(&nativeAfter) != nil || nativeAfter != nativeBefore || f.count(t, "native_accounts") != 1 || f.count(t, "provisioning_jobs") != 1 || f.count(t, "credential_packages") != 1 || f.count(t, "credential_leases") != 1 {
 			t.Fatal("new ticket created account/grant/package")
 		}
 	})
@@ -336,18 +336,18 @@ func TestPrivateDownloadsIntegration(t *testing.T) {
 			case "lease_revoked":
 				_, e = f.service.Revoke(f.ctx, p, v02.RevokeCredentialInput{CredentialID: ticket.CredentialID, ExpectedRevision: "1", RequestKey: uuid.NewString(), Reason: "server revoked before delivery"})
 			case "resource_disabled":
-				_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.resource_heads SET enabled=false,revision=revision+1 WHERE org_id=$1 AND resource_id=$2", p.OrgID, out.Grant.ResourceID)
+				_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.resource_heads SET enabled=false,revision=revision+1 WHERE org_id=$1 AND resource_id=$2", p.OrgID, out.Grant.ResourceID)
 			case "subject_disabled":
-				_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard.principals SET enabled=false WHERE org_id=$1 AND id=$2", p.OrgID, p.ID)
+				_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi.principals SET enabled=false WHERE org_id=$1 AND id=$2", p.OrgID, p.ID)
 			case "subject_expired":
-				_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard.principals SET expires_at=clock_timestamp()-interval '1 second' WHERE org_id=$1 AND id=$2", p.OrgID, p.ID)
+				_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi.principals SET expires_at=clock_timestamp()-interval '1 second' WHERE org_id=$1 AND id=$2", p.OrgID, p.ID)
 			case "token_replaced":
 				replacement := make([]byte, 32)
 				if _, e = rand.Read(replacement); e == nil {
-					_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard.principals SET token_hash=$3 WHERE org_id=$1 AND id=$2", p.OrgID, p.ID, replacement)
+					_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi.principals SET token_hash=$3 WHERE org_id=$1 AND id=$2", p.OrgID, p.ID, replacement)
 				}
 			case "delivery_authorization_revoked":
-				_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.delivery_authorizations SET state='REVOKED',revision=revision+1 WHERE org_id=$1 AND subject_id=$2", p.OrgID, p.ID)
+				_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.delivery_authorizations SET state='REVOKED',revision=revision+1 WHERE org_id=$1 AND subject_id=$2", p.OrgID, p.ID)
 			}
 			if e != nil {
 				t.Fatal(e)
@@ -362,7 +362,7 @@ func TestPrivateDownloadsIntegration(t *testing.T) {
 	t.Run("runtime_has_no_native_management_or_enrollment_rights", func(t *testing.T) {
 		f := newDownloadFixture(t)
 		var safe bool
-		e := f.download.Credentials.Access.Catalog.Store.Pool.QueryRow(f.ctx, `SELECT NOT has_table_privilege(current_user,'mcpguard_ra.native_secrets','SELECT') AND NOT has_table_privilege(current_user,'mcpguard_ra.provisioning_jobs','INSERT') AND NOT has_table_privilege(current_user,'mcpguard_ra.delivery_authorizations','INSERT') AND NOT has_table_privilege(current_user,'mcpguard_ra.download_tickets','DELETE')`).Scan(&safe)
+		e := f.download.Credentials.Access.Catalog.Store.Pool.QueryRow(f.ctx, `SELECT NOT has_table_privilege(current_user,'zhiqi_ra.native_secrets','SELECT') AND NOT has_table_privilege(current_user,'zhiqi_ra.provisioning_jobs','INSERT') AND NOT has_table_privilege(current_user,'zhiqi_ra.delivery_authorizations','INSERT') AND NOT has_table_privilege(current_user,'zhiqi_ra.download_tickets','DELETE')`).Scan(&safe)
 		if e != nil || !safe {
 			t.Fatal("delivery runtime overprivileged")
 		}
@@ -407,7 +407,7 @@ func TestPrivateDownloadFailureIntegration(t *testing.T) {
 			t.Fatal("interrupted claim replayed")
 		}
 		var audit string
-		if f.admin.QueryRow(f.ctx, "SELECT jsonb_agg(to_jsonb(a))::text FROM mcpguard_ra.download_audit a WHERE org_id=$1", f.people["alice"].OrgID).Scan(&audit) != nil || strings.Contains(audit, f.tokens["alice"]) || strings.Contains(audit, "/secret/path") {
+		if f.admin.QueryRow(f.ctx, "SELECT jsonb_agg(to_jsonb(a))::text FROM zhiqi_ra.download_audit a WHERE org_id=$1", f.people["alice"].OrgID).Scan(&audit) != nil || strings.Contains(audit, f.tokens["alice"]) || strings.Contains(audit, "/secret/path") {
 			t.Fatal("private error leaked to audit")
 		}
 	})
@@ -443,7 +443,7 @@ func TestPrivateDownloadFailureIntegration(t *testing.T) {
 		out := f.approved(t, "alice", 0)
 		f.run(t, out, "VERIFIED")
 		f.download.Credentials.Keys = &faultPackageKeys{PackageKeyProvider: f.keys, beforeResolve: func() {
-			_, e := f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.resource_access SET can_request=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", out.Request.OrgID, out.Grant.SubjectID, out.Grant.ResourceID)
+			_, e := f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.resource_access SET can_request=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", out.Request.OrgID, out.Grant.SubjectID, out.Grant.ResourceID)
 			if e != nil {
 				t.Fatal(e)
 			}

@@ -1,4 +1,4 @@
-# 本机 MCPGuard 启动与恢复验证 — 2026-10-23
+# 本机 执契 启动与恢复验证 — 2026-10-23
 
 结论：`LOCAL_MCP_NATIVE_READ_AND_RESTART_RECOVERY_PASS`。本机 Codex 使用 Streamable HTTP 直连 `http://127.0.0.1:18080/mcp`；五次官方客户端工具调用均成功，且逐条与数据库中的执行记录及审计事件对应。当前服务保持运行。未配置域名、DNS 或隧道，未使用云端插件。
 
@@ -12,15 +12,15 @@
 
 - 数据库固定为 `127.0.0.1:18432 -> 5432`，网关保持 `127.0.0.1:18080`。Windows 实际监听均为回环地址。
 - 两个容器设置 `unless-stopped`；WSL 监督进程检查就绪状态并恢复意外停止的容器。数据库采用 TCP `pg_isready` 后再启动网关。
-- 当前用户计划任务 `MCPGuard Local Service` 运行隐藏的普通权限 PowerShell 监督进程，持有前台 WSL 会话，并在本项目 WSL 监督进程退出后重试。Windows/Linux 锁防止重复监督及停止恢复竞争。
-- Codex 的既有 `mcpguard_local` 配置仍使用上述本机 URL；认证头辅助命令先确认服务就绪，再读取私有测试凭据，因此服务停止后建立新连接也能按需启动。
+- 当前用户计划任务 `执契 Local Service` 运行隐藏的普通权限 PowerShell 监督进程，持有前台 WSL 会话，并在本项目 WSL 监督进程退出后重试。Windows/Linux 锁防止重复监督及停止恢复竞争。
+- Codex 的既有 `zhiqi_local` 配置仍使用上述本机 URL；认证头辅助命令先确认服务就绪，再读取私有测试凭据，因此服务停止后建立新连接也能按需启动。
 - 网关使用只读文件系统和二进制挂载，移除整个仓库的可写挂载。运行环境只传入监听、认证模式、运行时数据库连接与加密/计划密钥，不传管理员连接或员工明文 token。
 
 代码入口：[Windows 控制器](../../scripts/local-service.ps1)、[WSL 控制器](../../scripts/local_service.py)、[认证头辅助命令](../../scripts/mcp-local-headers.cjs)。
 
 ## 实际调用与恢复结果
 
-验证使用官方 Codex app-server 的 `mcpServer/tool/call`，调用实际配置的 `mcpguard_local` 服务和 `pg.get_demo_item({"itemId":"item_demo_1"})`。每次均返回 `found=true`、`note="Alice scope A"`、`version="1"`，状态为 `SUCCEEDED / DISPATCHED / NONE`。
+验证使用官方 Codex app-server 的 `mcpServer/tool/call`，调用实际配置的 `zhiqi_local` 服务和 `pg.get_demo_item({"itemId":"item_demo_1"})`。每次均返回 `found=true`、`note="Alice scope A"`、`version="1"`，状态为 `SUCCEEDED / DISPATCHED / NONE`。
 
 | 场景 | 实测结果 | 审计序号 | 客户端结果 |
 | --- | --- | --- | --- |
@@ -63,7 +63,7 @@ node tests/local_mcp_verify.cjs --output .dev/local-service/read-result.json
 九项针对性保护测试通过，覆盖容器归属、回环范围、固定端口、DSN 凭据与选项保留、运行环境秘密隔离、拒绝不合法配置及显式停止语义；两个 Node 脚本语法检查与补丁空白检查通过。
 
 ```powershell
-wsl -d Ubuntu-24.04 --cd /mnt/c/dev/projects/MCPGuard -- python3 -m unittest discover -s tests -p test_local_service.py -v
+wsl -d Ubuntu-24.04 --cd /mnt/c/dev/projects/执契 -- python3 -m unittest discover -s tests -p test_local_service.py -v
 ```
 
 接口及配置依据：[OpenAI MCP 配置](https://learn.chatgpt.com/docs/extend/mcp)、[官方 app-server 接口](https://learn.chatgpt.com/docs/app-server)、[Docker 重启策略](https://docs.docker.com/engine/containers/start-containers-automatically/)。

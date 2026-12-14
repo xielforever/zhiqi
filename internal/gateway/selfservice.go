@@ -6,9 +6,9 @@ import (
 	"os"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/xielforever/MCPGuard/internal/controlled"
-	"github.com/xielforever/MCPGuard/internal/metadata"
-	"github.com/xielforever/MCPGuard/internal/resources"
+	"github.com/xielforever/zhiqi/internal/controlled"
+	"github.com/xielforever/zhiqi/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/resources"
 )
 
 // AttachSelfService publishes the v0.2 self-service console API (resources,
@@ -21,8 +21,8 @@ func (g *Gateway) AttachSelfService(console *controlled.Console) {
 		return
 	}
 	service := &resources.SelfServiceConsole{Catalog: g.Resources, Access: g.Access, Writes: g.Writes}
-	if dsn := os.Getenv("MCPGUARD_CONSOLE_REVOCATION_DSN"); dsn != "" {
-		if privatePath := os.Getenv("MCPGUARD_PROVIDER_CONFIG"); privatePath != "" {
+	if dsn := os.Getenv("ZHIQI_CONSOLE_REVOCATION_DSN"); dsn != "" {
+		if privatePath := os.Getenv("ZHIQI_PROVIDER_CONFIG"); privatePath != "" {
 			if private, err := resources.LoadProviderPrivate(privatePath); err == nil {
 				if pool, err := pgxpool.New(context.Background(), dsn); err == nil {
 					revoker := resources.NewRevocationService(pool, g.Resources.Store.Vault)

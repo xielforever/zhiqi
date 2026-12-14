@@ -2,7 +2,7 @@ package deliveryclient
 
 import (
 	"encoding/json"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
 	"io"
 	"net/http"
 	"strings"
@@ -36,9 +36,9 @@ func (h PrivateHeaders) Apply(r *http.Request) error {
 		return ErrSession
 	}
 	r.Header.Set("Authorization", "Bearer "+h.caller)
-	r.Header.Set("X-MCPGuard-Credential-Context", h.context)
+	r.Header.Set("X-zhiqi-Credential-Context", h.context)
 	// The delivery proof belongs exclusively to private lifecycle requests.
-	r.Header.Del("X-MCPGuard-Delivery-Token")
+	r.Header.Del("X-zhiqi-Delivery-Token")
 	return nil
 }
 
@@ -48,7 +48,7 @@ func (h PrivateHeaders) WritePrivateHost(w io.Writer) error {
 	if h.caller == "" || h.context == "" {
 		return ErrSession
 	}
-	return json.NewEncoder(w).Encode(map[string]string{"Authorization": "Bearer " + h.caller, "X-MCPGuard-Credential-Context": h.context})
+	return json.NewEncoder(w).Encode(map[string]string{"Authorization": "Bearer " + h.caller, "X-zhiqi-Credential-Context": h.context})
 }
 
 // PublicResult rejects known secrets and private envelope fields before a
@@ -96,7 +96,7 @@ func (h PrivateHeaders) PublicResult(value any, strict bool) bool {
 			for key, item := range x {
 				if strict {
 					switch strings.ToLower(key) {
-					case "contexttoken", "deliverytoken", "credentialpackage", "ciphertext", "authenticationtag", "nonce", "password", "refreshtoken", "nativedsn", "nativepassword", "privatekey", "authorization", "x-mcpguard-credential-context", "x-mcpguard-delivery-token":
+					case "contexttoken", "deliverytoken", "credentialpackage", "ciphertext", "authenticationtag", "nonce", "password", "refreshtoken", "nativedsn", "nativepassword", "privatekey", "authorization", "x-zhiqi-credential-context", "x-zhiqi-delivery-token":
 						return false
 					}
 				}

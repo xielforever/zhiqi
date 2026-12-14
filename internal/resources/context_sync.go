@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 	"strconv"
 	"strings"
 	"time"
@@ -102,7 +102,7 @@ func (s *ContextService) Queue(ctx context.Context, p metadata.Principal, proof 
 	if e != nil {
 		return out, e
 	}
-	rows, e := tx.Query(ctx, `SELECT d.download_id::text,d.queue_seq FROM mcpguard_ra.download_tickets d WHERE d.org_id=$1 AND d.subject_id=$2 AND d.client_id=$3 AND d.queue_seq>$4 AND NOT EXISTS(SELECT FROM mcpguard_ra.download_task_receipts r WHERE (r.org_id,r.download_id)=(d.org_id,d.download_id)) ORDER BY d.queue_seq LIMIT $5`, p.OrgID, p.ID, row.view.ClientInstanceID, after, limit+1)
+	rows, e := tx.Query(ctx, `SELECT d.download_id::text,d.queue_seq FROM zhiqi_ra.download_tickets d WHERE d.org_id=$1 AND d.subject_id=$2 AND d.client_id=$3 AND d.queue_seq>$4 AND NOT EXISTS(SELECT FROM zhiqi_ra.download_task_receipts r WHERE (r.org_id,r.download_id)=(d.org_id,d.download_id)) ORDER BY d.queue_seq LIMIT $5`, p.OrgID, p.ID, row.view.ClientInstanceID, after, limit+1)
 	if e != nil {
 		return out, ErrUnavailable
 	}
@@ -145,7 +145,7 @@ func (s *ContextService) Queue(ctx context.Context, p metadata.Principal, proof 
 }
 func (s *ContextService) receipt(ctx context.Context, tx pgx.Tx, p metadata.Principal, row contextRecord, did, outcome, replacement string) error {
 	var prior string
-	e := tx.QueryRow(ctx, "SELECT outcome FROM mcpguard_ra.download_task_receipts WHERE org_id=$1 AND download_id=$2", p.OrgID, did).Scan(&prior)
+	e := tx.QueryRow(ctx, "SELECT outcome FROM zhiqi_ra.download_task_receipts WHERE org_id=$1 AND download_id=$2", p.OrgID, did).Scan(&prior)
 	if e == nil {
 		if prior == outcome {
 			return nil
@@ -159,7 +159,7 @@ func (s *ContextService) receipt(ctx context.Context, tx pgx.Tx, p metadata.Prin
 	if replacement != "" {
 		next = replacement
 	}
-	if _, e = tx.Exec(ctx, "INSERT INTO mcpguard_ra.download_task_receipts(org_id,download_id,client_id,context_id,outcome,replacement_id) VALUES($1,$2,$3,$4,$5,$6)", p.OrgID, did, row.view.ClientInstanceID, row.view.ContextID, outcome, next); e != nil {
+	if _, e = tx.Exec(ctx, "INSERT INTO zhiqi_ra.download_task_receipts(org_id,download_id,client_id,context_id,outcome,replacement_id) VALUES($1,$2,$3,$4,$5,$6)", p.OrgID, did, row.view.ClientInstanceID, row.view.ContextID, outcome, next); e != nil {
 		return ErrUnavailable
 	}
 	return s.audit(ctx, tx, p, row.view.ClientInstanceID, row.view.ContextID, "", "", did, "TASK_"+outcome)
@@ -183,7 +183,7 @@ func (s *ContextService) Replace(ctx context.Context, p metadata.Principal, proo
 	}
 	var replacement *string
 	var outcome string
-	e = tx.QueryRow(ctx, "SELECT outcome,replacement_id::text FROM mcpguard_ra.download_task_receipts WHERE org_id=$1 AND download_id=$2", p.OrgID, id).Scan(&outcome, &replacement)
+	e = tx.QueryRow(ctx, "SELECT outcome,replacement_id::text FROM zhiqi_ra.download_task_receipts WHERE org_id=$1 AND download_id=$2", p.OrgID, id).Scan(&outcome, &replacement)
 	if e == nil && outcome == "REPLACED" && replacement != nil {
 		ticket, e := s.Downloads.ticket(ctx, tx, p, *replacement)
 		if e != nil {
@@ -339,9 +339,9 @@ func (s *ContextService) RenewCredential(ctx context.Context, p metadata.Princip
 		return out, ErrDenied
 	}
 	var saved string
-	e = final.QueryRow(ctx, "SELECT credential_id::text FROM mcpguard_ra.credential_renewals WHERE org_id=$1 AND previous_id=$2", p.OrgID, in.CredentialID).Scan(&saved)
+	e = final.QueryRow(ctx, "SELECT credential_id::text FROM zhiqi_ra.credential_renewals WHERE org_id=$1 AND previous_id=$2", p.OrgID, in.CredentialID).Scan(&saved)
 	if errors.Is(e, pgx.ErrNoRows) {
-		if _, e = final.Exec(ctx, "INSERT INTO mcpguard_ra.credential_renewals(org_id,subject_id,previous_id,credential_id) VALUES($1,$2,$3,$4)", p.OrgID, p.ID, in.CredentialID, status.CredentialID); e != nil {
+		if _, e = final.Exec(ctx, "INSERT INTO zhiqi_ra.credential_renewals(org_id,subject_id,previous_id,credential_id) VALUES($1,$2,$3,$4)", p.OrgID, p.ID, in.CredentialID, status.CredentialID); e != nil {
 			return out, ErrUnavailable
 		}
 		if e = s.audit(ctx, final, p, row.view.ClientInstanceID, proof.id, old.ref.ResourceID, status.CredentialID, "", "CREDENTIAL_RENEWED"); e != nil {

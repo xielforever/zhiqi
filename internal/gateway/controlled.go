@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/xielforever/MCPGuard/internal/controlled"
+	"github.com/xielforever/zhiqi/internal/controlled"
 )
 
 //go:embed controlled-result.schema.json

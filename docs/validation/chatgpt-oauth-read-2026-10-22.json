@@ -2,7 +2,7 @@
   "status": "PARTIAL: real ChatGPT invocation and PG execution verified; ChatGPT answer display not accepted",
   "client": {
     "product": "ChatGPT web",
-    "pluginName": "MCPGuard Local Read",
+    "pluginName": "zhiqi Local Read",
     "pluginURL": "https://chatgpt.com/plugins/plugin_asdk_app_6ada2c1ed9e48191af1e36dd6e0c45e8",
     "conversationURL": "https://chatgpt.com/c/6ada2e60-429c-83e8-84d9-2fe41a987e7a",
     "workspaceOrPlan": "not independently inspected; no enterprise SSO or workspace publication claimed",

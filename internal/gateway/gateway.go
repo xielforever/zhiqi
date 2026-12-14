@@ -17,11 +17,11 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/xielforever/MCPGuard/internal/controlled"
-	"github.com/xielforever/MCPGuard/internal/metadata"
-	"github.com/xielforever/MCPGuard/internal/nativepg"
-	"github.com/xielforever/MCPGuard/internal/resources"
-	"github.com/xielforever/MCPGuard/internal/wireids"
+	"github.com/xielforever/zhiqi/internal/controlled"
+	"github.com/xielforever/zhiqi/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/nativepg"
+	"github.com/xielforever/zhiqi/internal/resources"
+	"github.com/xielforever/zhiqi/internal/wireids"
 )
 
 const Profile = "2025-11-25"
@@ -56,7 +56,7 @@ type Gateway struct {
 
 func New(root context.Context, s *metadata.Store, r *nativepg.Reader) *Gateway {
 	g := &Gateway{Store: s, Reader: r, Root: root, slots: make(chan struct{}, 16)}
-	g.MCP = mcp.NewServer(&mcp.Implementation{Name: "MCPGuard", Title: "执契", Version: "0.1.0-read-slice"}, &mcp.ServerOptions{SupportedProtocolVersions: []string{Profile}, Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{}}})
+	g.MCP = mcp.NewServer(&mcp.Implementation{Name: "zhiqi", Title: "执契", Version: "0.1.0-read-slice"}, &mcp.ServerOptions{SupportedProtocolVersions: []string{Profile}, Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{}}})
 	if r != nil {
 		f := false
 		g.MCP.AddTool(&mcp.Tool{Name: "pg.get_demo_item", Description: "Read one demo item in your authorized scope. Scope is injected by the gateway.", InputSchema: map[string]any{"type": "object", "properties": map[string]any{"itemId": map[string]any{"type": "string", "pattern": itemPattern.String(), "maxLength": 42}}, "required": []string{"itemId"}, "additionalProperties": false}, OutputSchema: resultSchema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, DestructiveHint: &f, OpenWorldHint: &f}}, g.call)
@@ -115,7 +115,7 @@ func New(root context.Context, s *metadata.Store, r *nativepg.Reader) *Gateway {
 				}
 				if cur.CanRead && g.Reader != nil {
 					var enabled bool
-					if err := g.Store.Pool.QueryRow(c, `SELECT coalesce((SELECT enabled FROM mcpguard.control_resources WHERE org_id=$1 AND name='demo.pg'),true)`, cur.OrgID).Scan(&enabled); err != nil {
+					if err := g.Store.Pool.QueryRow(c, `SELECT coalesce((SELECT enabled FROM zhiqi.control_resources WHERE org_id=$1 AND name='demo.pg'),true)`, cur.OrgID).Scan(&enabled); err != nil {
 						return nil, safeProtocolError("Resource authorization is unavailable")
 					}
 					allowed["pg.get_demo_item"] = enabled

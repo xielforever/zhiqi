@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 const highRiskCodeBytes = 16
@@ -109,7 +109,7 @@ func (record highRiskCodeRecord) associatedData(binding highRiskCodeBinding, now
 		return "", errHighRiskCodeExpired
 	}
 	aad, _ := json.Marshal([7]string{
-		"mcpguard/high-risk-code/v1", binding.OrgID, binding.SubjectID, binding.ActionID,
+		"zhiqi/high-risk-code/v1", binding.OrgID, binding.SubjectID, binding.ActionID,
 		binding.PlanHash, record.ID, record.ExpiresAt.UTC().Format(time.RFC3339Nano),
 	})
 	return string(aad), nil

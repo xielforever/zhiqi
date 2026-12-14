@@ -4,7 +4,7 @@
 
 SQL是空隔离库的模型提案，不是现有程序的migration，不由应用或文档检查器自动执行。
 使用PostgreSQL16+基础能力；UUID、HMAC摘要和加密原文由应用提供，不安装扩展、建立全局角色或连接原生服务。
-文件创建独立mcpguard_model schema，已存在同名schema时失败，避免把重复执行误当成升级。
+文件创建独立zhiqi_model schema，已存在同名schema时失败，避免把重复执行误当成升级。
 
 ## 1 领域与表的映射
 

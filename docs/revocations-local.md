@@ -5,9 +5,9 @@
 运营方用独立的特权迁移连接执行撤销，不经 MCP 工具、不暴露给业务运行时角色：
 
 ```bash
-MCPGUARD_METADATA_DSN=postgres://... \
-MCPGUARD_ENCRYPTION_KEY=... MCPGUARD_PLAN_KEY=... \
-mcpguard-catalog revoke <KIND> <targetId> <orgId> <actorId> [reason]
+ZHIQI_METADATA_DSN=postgres://... \
+ZHIQI_ENCRYPTION_KEY=... ZHIQI_PLAN_KEY=... \
+zhiqi-catalog revoke <KIND> <targetId> <orgId> <actorId> [reason]
 ```
 
 `KIND` 为 `CREDENTIAL | GRANT | PRINCIPAL | RESOURCE`。命令输出一段 JSON 报告本次实际影响范围：
@@ -39,8 +39,8 @@ mcpguard-catalog revoke <KIND> <targetId> <orgId> <actorId> [reason]
 撤销只登记原生账号清理（PENDING），不宣称后端已清理。运营方用同一特权连接重试：
 
 ```bash
-mcpguard-catalog revocation-cleanup status <orgId>
-mcpguard-catalog revocation-cleanup retry <orgId> <provider-private.json> [limit]
+zhiqi-catalog revocation-cleanup status <orgId>
+zhiqi-catalog revocation-cleanup retry <orgId> <provider-private.json> [limit]
 ```
 
 `retry` 通过作废前的 provision plan（若存在）调用提供方 Cleanup；缺失/不可读计划或提供方失败都会记 FAILED/attempts+1，保持可重试；只有 `CLEANED/ABSENT_SEALED/DISABLED` 回执才置 CLEANED。重复撤销不会把已 CLEANED 重置回 PENDING。

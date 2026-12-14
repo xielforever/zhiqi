@@ -22,16 +22,16 @@ const nacosAttempts = 3
 var nacosRetryDelay = 200 * time.Millisecond
 
 func loadMetadataDSN(ctx context.Context) (string, error) {
-	dsn := os.Getenv("MCPGUARD_METADATA_DSN")
+	dsn := os.Getenv("ZHIQI_METADATA_DSN")
 	switch os.Getenv("ZHIQI_METADATA_SOURCE") {
 	case "", "env":
 		if dsn == "" {
-			return "", errors.New("MCPGUARD_METADATA_DSN is required")
+			return "", errors.New("ZHIQI_METADATA_DSN is required")
 		}
 		return dsn, nil
 	case "nacos":
 		if dsn != "" {
-			return "", errors.New("unset MCPGUARD_METADATA_DSN when ZHIQI_METADATA_SOURCE=nacos")
+			return "", errors.New("unset ZHIQI_METADATA_DSN when ZHIQI_METADATA_SOURCE=nacos")
 		}
 		return loadNacosMetadataDSN(ctx)
 	default:

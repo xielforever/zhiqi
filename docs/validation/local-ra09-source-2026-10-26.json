@@ -27,39 +27,39 @@
       "sha256": "a595b730e1cd51272ae109b548969feb1bed3a5de6cb767e39f7224eb3cfe5ee"
     },
     {
-      "path": "cmd/mcpguard-catalog/main.go",
+      "path": "cmd/zhiqi-catalog/main.go",
       "sha256": "3eb32fdad5bf9d6901081ae5b55d4886895ac58c6fcdc24bb96216ec553096d5"
     },
     {
-      "path": "cmd/mcpguard-connect/main.go",
+      "path": "cmd/zhiqi-connect/main.go",
       "sha256": "f74580eb28397895f759fdf3ddf730181f1cd253ab2fa0b89988b342f6220a74"
     },
     {
-      "path": "cmd/mcpguard-credentials/main.go",
+      "path": "cmd/zhiqi-credentials/main.go",
       "sha256": "1afc472efc6a97e4ead7be65b30d6a8a9fc527195f474222488a8f8b84563224"
     },
     {
-      "path": "cmd/mcpguard-demo-http/main.go",
+      "path": "cmd/zhiqi-demo-http/main.go",
       "sha256": "f4436f0c33ec1cab9a2366133efd1a27cf57621054b2ae2dc103f126c76893b9"
     },
     {
-      "path": "cmd/mcpguard-download/main.go",
+      "path": "cmd/zhiqi-download/main.go",
       "sha256": "7cc303731dd538823050f408270189273135a31ecb5271b589a9176752690304"
     },
     {
-      "path": "cmd/mcpguard-provision/main.go",
+      "path": "cmd/zhiqi-provision/main.go",
       "sha256": "02bb9c48aab6ab2722c7e6bf23a92110a6af67f79d91bcfcd701454189e82497"
     },
     {
-      "path": "cmd/mcpguard-session/main.go",
+      "path": "cmd/zhiqi-session/main.go",
       "sha256": "25c8093ffcba58729ebdcd986dd5fa1698f74a7845e8df78cc4167aa28b651bb"
     },
     {
-      "path": "cmd/mcpguard/main.go",
+      "path": "cmd/zhiqi/main.go",
       "sha256": "0f7023af46754ae729fc3dd97fca48161135549b826bcc31501abaea60b2357f"
     },
     {
-      "path": "configs/mcpguard.yaml",
+      "path": "configs/zhiqi.yaml",
       "sha256": "e3b3720a508f1c8a7daf700085fb0e250aeede0bd658c0bb931b0238098c8356"
     },
     {

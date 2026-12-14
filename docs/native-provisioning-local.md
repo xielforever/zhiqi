@@ -4,7 +4,7 @@
 
 ## 入口与身份
 
-开通使用独立的 `mcpguard-provision` 进程。网关继续处理目录、申请、人工审批和状态查询，不加载原生账号管理凭据，也不发布开通或批准 MCP 工具。当前正式新资源业务读工具仍待 RA-11；本轮原生读取通过内部集成测试探针验证。
+开通使用独立的 `zhiqi-provision` 进程。网关继续处理目录、申请、人工审批和状态查询，不加载原生账号管理凭据，也不发布开通或批准 MCP 工具。当前正式新资源业务读工具仍待 RA-11；本轮原生读取通过内部集成测试探针验证。
 
 | 身份 | 能力 |
 |---|---|
@@ -20,7 +20,7 @@
 
 唯一机器契约源仍是 `internal/contracts/v02/source.json`，当前修订 0.2.2。新增 ProvisioningTarget、ExistingAccountRegistration、ProvisioningConfiguration、ProvisioningPlan、NativeObservation；NativeAccount 必须关联资源版本和实际核验证据，账号型 CredentialBinding 关联 accountId。原 0.2.1 按字节归档于[历史快照](specs/v0.2/history/0.2.1/README.md)。
 
-ProvisioningTarget 精确绑定 org/resource/version/profile/version、endpointConfigRef、目标指纹、targetId、模板及配置版本。当前只支持 PostgreSQL、`PG_OWNER_RLS_V1` 权限套餐及 `PG_OWNER_SELECT_V1` 开通模板，固定 `mcpguard_business.resource_demo.items`。安装不会建立业务表、放宽 RLS 或接管同名角色。
+ProvisioningTarget 精确绑定 org/resource/version/profile/version、endpointConfigRef、目标指纹、targetId、模板及配置版本。当前只支持 PostgreSQL、`PG_OWNER_RLS_V1` 权限套餐及 `PG_OWNER_SELECT_V1` 开通模板，固定 `zhiqi_business.resource_demo.items`。安装不会建立业务表、放宽 RLS 或接管同名角色。
 
 同一配置重放不产生新记录；改变内容必须增加版本，所有生效版本追加到不可改写的配置历史。原生端 targetId 的定义不可原地替换；配置升级需先以新的 targetId 安装相应目标，再导入增加版本的元数据配置。申请冻结开通配置及既有账号登记版本，配置改变后旧批准不能被用于新计划。
 
@@ -53,22 +53,22 @@ ProvisioningTarget 精确绑定 org/resource/version/profile/version、endpointC
 
 RA-05 提供一次开通的持久资格和失败时保守处理，不能据此宣布 RA-06 完成。跨进程租约、崩溃恢复、已创建但回执未知的核对、清理重试与最终完成状态仍属下一项。NOLOGIN 不证明已停止所有在途会话或撤销了原生残留权限；完整吊销/池淘汰/在途停止仍属 RA-13/14。
 
-当前受限提供方只允许 loopback、明确的 `mcpguard_business` 数据库和隔离测试中的明文传输配置；不宣称生产 TLS、外部秘密管理/KMS、企业 IdP 或真实客户端验收完成。独立开通进程具备账号管理能力，部署时应以独立服务身份和私有配置注入管理凭据。
+当前受限提供方只允许 loopback、明确的 `zhiqi_business` 数据库和隔离测试中的明文传输配置；不宣称生产 TLS、外部秘密管理/KMS、企业 IdP 或真实客户端验收完成。独立开通进程具备账号管理能力，部署时应以独立服务身份和私有配置注入管理凭据。
 
 ## 显式管理与本地复现
 
 管理命令均需管理员明确运行，应用启动不执行迁移或安装。以下路径为配置位置示意，须使用自己的已审核文件和独立环境。
 
 ```text
-mcpguard-catalog migrate
-mcpguard-catalog import-provisioning /private/provisioning.json
-mcpguard-catalog grant-provision-runtime <metadata_worker_role>
-mcpguard-provision install-provider /private/one-pg-targets.json
-mcpguard-provision run <orgId> <grantId>
-mcpguard-provision run-once
+zhiqi-catalog migrate
+zhiqi-catalog import-provisioning /private/provisioning.json
+zhiqi-catalog grant-provision-runtime <metadata_worker_role>
+zhiqi-provision install-provider /private/one-pg-targets.json
+zhiqi-provision run <orgId> <grantId>
+zhiqi-provision run-once
 ```
 
-`mcpguard-catalog` 使用 MCPGUARD_MIGRATION_DSN；原生安装使用 MCPGUARD_PROVIDER_ADMIN_DSN 和 MCPGUARD_PROVIDER_MANAGER_ROLE。普通开通进程只读取自己的 MCPGUARD_METADATA_DSN、MCPGUARD_ENCRYPTION_KEY、MCPGUARD_PLAN_KEY 和 MCPGUARD_PROVIDER_CONFIG，不需要普通 MCP Token 或全局 BusinessDSN。
+`zhiqi-catalog` 使用 ZHIQI_MIGRATION_DSN；原生安装使用 ZHIQI_PROVIDER_ADMIN_DSN 和 ZHIQI_PROVIDER_MANAGER_ROLE。普通开通进程只读取自己的 ZHIQI_METADATA_DSN、ZHIQI_ENCRYPTION_KEY、ZHIQI_PLAN_KEY 和 ZHIQI_PROVIDER_CONFIG，不需要普通 MCP Token 或全局 BusinessDSN。
 
 私有 provider 文件包含 endpoints、managers（按 endpointConfigRef）、existingSecrets（按 ref@version）；要求普通文件、0600 权限、无重复/未知 JSON 字段，地址/端口/数据库必须与目录指纹一致。不得在日志、MCP 输出或公开证据中保存它。
 
@@ -83,7 +83,7 @@ python3 scripts/provision_fixture.py smoke
 python3 scripts/provision_fixture.py contracts
 ```
 
-prepare 每次创建新场景，不覆盖旧场景，私有状态保留在 `~/.local/state/mcpguard-ra05/`，指针和构建位于忽略提交的 `.dev/ra05-*`。test 先于 smoke 执行，避免实际激活改变夹具的初始绑定。此脚本不会加载或重启现有本地执契服务。
+prepare 每次创建新场景，不覆盖旧场景，私有状态保留在 `~/.local/state/zhiqi-ra05/`，指针和构建位于忽略提交的 `.dev/ra05-*`。test 先于 smoke 执行，避免实际激活改变夹具的初始绑定。此脚本不会加载或重启现有本地执契服务。
 
 
 ## 后续 RA-06 状态（2026-10-26）

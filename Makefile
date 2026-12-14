@@ -3,11 +3,11 @@
 GO ?= go
 
 build:
-	$(GO) build -o bin/mcpguard ./cmd/mcpguard
-	$(GO) build -o bin/mcpguard-connect ./cmd/mcpguard-connect
+	$(GO) build -o bin/zhiqi ./cmd/zhiqi
+	$(GO) build -o bin/zhiqi-connect ./cmd/zhiqi-connect
 
 run:
-	$(GO) run ./cmd/mcpguard
+	$(GO) run ./cmd/zhiqi
 
 test:
 	$(GO) test ./...

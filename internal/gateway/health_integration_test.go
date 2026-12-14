@@ -47,10 +47,10 @@ func testHealthIntegration(t *testing.T, ctx context.Context, g *Gateway, admin,
 		}
 	}
 	func() {
-		if _, err := badmin.Exec(ctx, `REVOKE SELECT ON demo.items FROM mcpguard_reader`); err != nil {
+		if _, err := badmin.Exec(ctx, `REVOKE SELECT ON demo.items FROM zhiqi_reader`); err != nil {
 			t.Fatal(err)
 		}
-		defer badmin.Exec(ctx, `GRANT SELECT ON demo.items TO mcpguard_reader`)
+		defer badmin.Exec(ctx, `GRANT SELECT ON demo.items TO zhiqi_reader`)
 		r := call(clients["ALICE"])
 		if !r.Live || r.Ready || !r.Dependencies["metadata"].Ready || r.Dependencies["businessPostgres"].Status != "UNAVAILABLE" {
 			t.Fatal("business dependency failure was hidden", r)
@@ -58,10 +58,10 @@ func testHealthIntegration(t *testing.T, ctx context.Context, g *Gateway, admin,
 		assertLive()
 	}()
 	func() {
-		if _, err := admin.Exec(ctx, `REVOKE INSERT ON mcpguard.audit_events FROM mcpguard_app`); err != nil {
+		if _, err := admin.Exec(ctx, `REVOKE INSERT ON zhiqi.audit_events FROM zhiqi_app`); err != nil {
 			t.Fatal(err)
 		}
-		defer admin.Exec(ctx, `GRANT INSERT ON mcpguard.audit_events TO mcpguard_app`)
+		defer admin.Exec(ctx, `GRANT INSERT ON zhiqi.audit_events TO zhiqi_app`)
 		r := call(clients["ALICE"])
 		if !r.Live || r.Ready || r.Dependencies["metadata"].Status != "UNAVAILABLE" || !r.Dependencies["businessPostgres"].Ready {
 			t.Fatal("metadata dependency failure was hidden", r)
@@ -98,10 +98,10 @@ func testHealthIntegration(t *testing.T, ctx context.Context, g *Gateway, admin,
 		t.Fatal(err)
 	}
 	defer revoked.Close()
-	if _, err := admin.Exec(ctx, `UPDATE mcpguard.principals SET enabled=false WHERE id=$1`, visitorID); err != nil {
+	if _, err := admin.Exec(ctx, `UPDATE zhiqi.principals SET enabled=false WHERE id=$1`, visitorID); err != nil {
 		t.Fatal(err)
 	}
-	defer admin.Exec(ctx, `UPDATE mcpguard.principals SET enabled=true WHERE id=$1`, visitorID)
+	defer admin.Exec(ctx, `UPDATE zhiqi.principals SET enabled=true WHERE id=$1`, visitorID)
 	result, err := revoked.CallTool(ctx, &mcp.CallToolParams{Name: "gateway.health", Arguments: map[string]any{}})
 	if err == nil && (!result.IsError || result.StructuredContent != nil) {
 		t.Fatal("disabled identity retained health access")

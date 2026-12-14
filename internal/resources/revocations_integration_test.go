@@ -13,8 +13,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 type fakeCleanupProvider struct {
@@ -44,9 +44,9 @@ func TestRevocationHistoricalCleanupPreservesLiveGrant(t *testing.T) {
 	}
 	// A receipt-less v12 cleanup could have been queued for that file alone.
 	var accountID string
-	if e := f.admin.QueryRow(f.ctx, `INSERT INTO mcpguard_ra.revocation_cleanup(org_id,account_id,resource_id,state)
- SELECT j.org_id,j.account_id,a.resource_id,'CLEANED' FROM mcpguard_ra.provisioning_jobs j
- JOIN mcpguard_ra.account_claims a USING(org_id,account_id) WHERE j.org_id=$1 AND j.grant_id=$2
+	if e := f.admin.QueryRow(f.ctx, `INSERT INTO zhiqi_ra.revocation_cleanup(org_id,account_id,resource_id,state)
+ SELECT j.org_id,j.account_id,a.resource_id,'CLEANED' FROM zhiqi_ra.provisioning_jobs j
+ JOIN zhiqi_ra.account_claims a USING(org_id,account_id) WHERE j.org_id=$1 AND j.grant_id=$2
  RETURNING account_id::text`, alice.OrgID, grantID).Scan(&accountID); e != nil {
 		t.Fatal(e)
 	}
@@ -73,7 +73,7 @@ type revokeFixture struct {
 // newRevokeFixture needs the dedicated RA-13 scene (separate evidence run).
 func newRevokeFixture(t *testing.T) *revokeFixture {
 	t.Helper()
-	raw, e := os.ReadFile(os.Getenv("MCPGUARD_RA_CONFIG"))
+	raw, e := os.ReadFile(os.Getenv("ZHIQI_RA_CONFIG"))
 	var scene struct {
 		Revoke bool `json:"raRevokePhase"`
 	}
@@ -81,7 +81,7 @@ func newRevokeFixture(t *testing.T) *revokeFixture {
 		t.Skip("explicit RA-13 revocation fixture required")
 	}
 	f := newContextFixture(t)
-	pool, e := pgxpool.New(f.ctx, os.Getenv("MCPGUARD_TEST_METADATA_ADMIN_DSN"))
+	pool, e := pgxpool.New(f.ctx, os.Getenv("ZHIQI_TEST_METADATA_ADMIN_DSN"))
 	if e != nil {
 		t.Fatal("revocation runtime unavailable")
 	}
@@ -158,17 +158,17 @@ func TestRevocationPrincipalDisablesOnlyThatSubject(t *testing.T) {
 		t.Fatalf("principal revocation cascade is incomplete: %+v", res)
 	}
 	var leaseState string
-	if e = f.admin.QueryRow(f.ctx, `SELECT state FROM mcpguard_ra.credential_leases WHERE org_id=$1 AND credential_id=$2`, f.people["alice"].OrgID, ticket.CredentialID).Scan(&leaseState); e != nil {
+	if e = f.admin.QueryRow(f.ctx, `SELECT state FROM zhiqi_ra.credential_leases WHERE org_id=$1 AND credential_id=$2`, f.people["alice"].OrgID, ticket.CredentialID).Scan(&leaseState); e != nil {
 		t.Fatal(e)
 	}
 	if leaseState != "REVOKED" {
 		t.Fatalf("credential lease of a revoked principal is %q, want REVOKED", leaseState)
 	}
 	var aliceEnabled, bobEnabled bool
-	if e = f.admin.QueryRow(f.ctx, `SELECT enabled FROM mcpguard.principals WHERE org_id=$1 AND id=$2`, f.people["alice"].OrgID, f.people["alice"].ID).Scan(&aliceEnabled); e != nil {
+	if e = f.admin.QueryRow(f.ctx, `SELECT enabled FROM zhiqi.principals WHERE org_id=$1 AND id=$2`, f.people["alice"].OrgID, f.people["alice"].ID).Scan(&aliceEnabled); e != nil {
 		t.Fatal(e)
 	}
-	if e = f.admin.QueryRow(f.ctx, `SELECT enabled FROM mcpguard.principals WHERE org_id=$1 AND id=$2`, f.people["bob"].OrgID, f.people["bob"].ID).Scan(&bobEnabled); e != nil {
+	if e = f.admin.QueryRow(f.ctx, `SELECT enabled FROM zhiqi.principals WHERE org_id=$1 AND id=$2`, f.people["bob"].OrgID, f.people["bob"].ID).Scan(&bobEnabled); e != nil {
 		t.Fatal(e)
 	}
 	if aliceEnabled || !bobEnabled {
@@ -191,10 +191,10 @@ func TestRevocationResourceDisablesBindingsAndGrants(t *testing.T) {
 	}
 	var enabled bool
 	var bindings int
-	if e = f.admin.QueryRow(f.ctx, `SELECT enabled FROM mcpguard_ra.resource_heads WHERE org_id=$1 AND resource_id=$2`, f.people["alice"].OrgID, *ticket.ResourceID).Scan(&enabled); e != nil {
+	if e = f.admin.QueryRow(f.ctx, `SELECT enabled FROM zhiqi_ra.resource_heads WHERE org_id=$1 AND resource_id=$2`, f.people["alice"].OrgID, *ticket.ResourceID).Scan(&enabled); e != nil {
 		t.Fatal(e)
 	}
-	if e = f.admin.QueryRow(f.ctx, `SELECT count(*) FROM mcpguard_ra.identity_bindings WHERE org_id=$1 AND resource_id=$2 AND enabled`, f.people["alice"].OrgID, *ticket.ResourceID).Scan(&bindings); e != nil {
+	if e = f.admin.QueryRow(f.ctx, `SELECT count(*) FROM zhiqi_ra.identity_bindings WHERE org_id=$1 AND resource_id=$2 AND enabled`, f.people["alice"].OrgID, *ticket.ResourceID).Scan(&bindings); e != nil {
 		t.Fatal(e)
 	}
 	if enabled || bindings != 0 {
@@ -212,20 +212,20 @@ func TestRevocationAnotherReplicaSeesTheEpoch(t *testing.T) {
 	f := newRevokeFixture(t)
 	ticket, _ := f.activatedCredential(t, 0)
 	var before int64
-	if e := f.admin.QueryRow(f.ctx, `SELECT auth_epoch FROM mcpguard.authorization_heads WHERE org_id=$1`, f.people["alice"].OrgID).Scan(&before); e != nil {
+	if e := f.admin.QueryRow(f.ctx, `SELECT auth_epoch FROM zhiqi.authorization_heads WHERE org_id=$1`, f.people["alice"].OrgID).Scan(&before); e != nil {
 		t.Fatal(e)
 	}
 	if _, e := f.revocations.Revoke(f.ctx, f.people["alice"], "CREDENTIAL", ticket.CredentialID, "replica race"); e != nil {
 		t.Fatal(e)
 	}
 	var after int64
-	if e := f.admin.QueryRow(f.ctx, `SELECT auth_epoch FROM mcpguard.authorization_heads WHERE org_id=$1`, f.people["alice"].OrgID).Scan(&after); e != nil {
+	if e := f.admin.QueryRow(f.ctx, `SELECT auth_epoch FROM zhiqi.authorization_heads WHERE org_id=$1`, f.people["alice"].OrgID).Scan(&after); e != nil {
 		t.Fatal(e)
 	}
 	if after <= before {
 		t.Fatalf("authorization epoch did not advance: %d -> %d", before, after)
 	}
-	store, e := metadata.Open(f.ctx, os.Getenv("MCPGUARD_TEST_CONTEXT_DSN"), f.s.Catalog.Store.Vault)
+	store, e := metadata.Open(f.ctx, os.Getenv("ZHIQI_TEST_CONTEXT_DSN"), f.s.Catalog.Store.Vault)
 	if e != nil {
 		t.Fatal("second replica unavailable")
 	}
@@ -258,7 +258,7 @@ func TestRevocationCleanupStaysPendingUntilProven(t *testing.T) {
 	}
 	alice := f.people["alice"]
 	var pending int
-	if e = f.admin.QueryRow(f.ctx, `SELECT count(*) FROM mcpguard_ra.revocation_cleanup WHERE org_id=$1 AND state='PENDING'`, alice.OrgID).Scan(&pending); e != nil {
+	if e = f.admin.QueryRow(f.ctx, `SELECT count(*) FROM zhiqi_ra.revocation_cleanup WHERE org_id=$1 AND state='PENDING'`, alice.OrgID).Scan(&pending); e != nil {
 		t.Fatal(e)
 	}
 	if pending != res.CleanupPending {
@@ -271,7 +271,7 @@ func TestRevocationCleanupStaysPendingUntilProven(t *testing.T) {
 	}
 	var state string
 	var attempts int
-	if e = f.admin.QueryRow(f.ctx, `SELECT state,attempts FROM mcpguard_ra.revocation_cleanup WHERE org_id=$1 ORDER BY updated_at DESC LIMIT 1`, alice.OrgID).Scan(&state, &attempts); e != nil {
+	if e = f.admin.QueryRow(f.ctx, `SELECT state,attempts FROM zhiqi_ra.revocation_cleanup WHERE org_id=$1 ORDER BY updated_at DESC LIMIT 1`, alice.OrgID).Scan(&state, &attempts); e != nil {
 		t.Fatal(e)
 	}
 	if state != "FAILED" || attempts < 1 {
@@ -282,7 +282,7 @@ func TestRevocationCleanupStaysPendingUntilProven(t *testing.T) {
 	if e != nil || failed != 0 || cleaned < 1 {
 		t.Fatalf("retry result cleaned=%d failed=%d err=%v", cleaned, failed, e)
 	}
-	if e = f.admin.QueryRow(f.ctx, `SELECT state FROM mcpguard_ra.revocation_cleanup WHERE org_id=$1 ORDER BY updated_at DESC LIMIT 1`, alice.OrgID).Scan(&state); e != nil {
+	if e = f.admin.QueryRow(f.ctx, `SELECT state FROM zhiqi_ra.revocation_cleanup WHERE org_id=$1 ORDER BY updated_at DESC LIMIT 1`, alice.OrgID).Scan(&state); e != nil {
 		t.Fatal(e)
 	}
 	if state != "CLEANED" {
@@ -292,7 +292,7 @@ func TestRevocationCleanupStaysPendingUntilProven(t *testing.T) {
 	if _, e = f.revocations.Revoke(f.ctx, alice, "RESOURCE", *ticket.ResourceID, "retired again"); e != nil {
 		t.Fatal(e)
 	}
-	if e = f.admin.QueryRow(f.ctx, `SELECT state FROM mcpguard_ra.revocation_cleanup WHERE org_id=$1 ORDER BY updated_at DESC LIMIT 1`, alice.OrgID).Scan(&state); e != nil {
+	if e = f.admin.QueryRow(f.ctx, `SELECT state FROM zhiqi_ra.revocation_cleanup WHERE org_id=$1 ORDER BY updated_at DESC LIMIT 1`, alice.OrgID).Scan(&state); e != nil {
 		t.Fatal(e)
 	}
 	if state != "CLEANED" {
@@ -310,7 +310,7 @@ func TestRevocationAdvancesRecoveryFence(t *testing.T) {
 		t.Fatal(e)
 	}
 	var generation int64
-	if e := f.admin.QueryRow(f.ctx, `SELECT generation FROM mcpguard_ra.recovery_fence WHERE org_id=$1`, alice.OrgID).Scan(&generation); e != nil {
+	if e := f.admin.QueryRow(f.ctx, `SELECT generation FROM zhiqi_ra.recovery_fence WHERE org_id=$1`, alice.OrgID).Scan(&generation); e != nil {
 		t.Fatal("metadata recovery point missing: ", e)
 	}
 	if generation < 1 {
@@ -334,7 +334,7 @@ func TestRevocationRecoveryFenceBlocksOldPackage(t *testing.T) {
 	alice := f.people["alice"]
 	// Only a different native database advances. A local counter matching the
 	// metadata must not hide that the organization-wide recovery point is stale.
-	if _, e := f.native[0].Exec(f.ctx, `SELECT mcpguard_provision.advance_fence($1)`, alice.OrgID); e != nil {
+	if _, e := f.native[0].Exec(f.ctx, `SELECT zhiqi_provision.advance_fence($1)`, alice.OrgID); e != nil {
 		t.Fatal(e)
 	}
 	status, e := f.service.Status(f.ctx, alice, v02.CredentialIDInput{CredentialID: ticket.CredentialID})
@@ -342,7 +342,7 @@ func TestRevocationRecoveryFenceBlocksOldPackage(t *testing.T) {
 		t.Fatalf("a stale metadata fence exposed a usable package: state=%q err=%v", status.State, e)
 	}
 	var recorded string
-	if e = f.admin.QueryRow(f.ctx, `SELECT state FROM mcpguard_ra.credential_leases WHERE org_id=$1 AND credential_id=$2`, alice.OrgID, ticket.CredentialID).Scan(&recorded); e != nil || recorded != "ACTIVE" {
+	if e = f.admin.QueryRow(f.ctx, `SELECT state FROM zhiqi_ra.credential_leases WHERE org_id=$1 AND credential_id=$2`, alice.OrgID, ticket.CredentialID).Scan(&recorded); e != nil || recorded != "ACTIVE" {
 		t.Fatalf("the recovery fence changed the recorded lease before reconciliation: state=%q err=%v", recorded, e)
 	}
 	res, e := f.revocations.Revoke(f.ctx, alice, "GRANT", missingGrant, "record known prior revocation")
@@ -369,7 +369,7 @@ func TestRevocationConsolePageAndRevoke(t *testing.T) {
 	f := newRevokeFixture(t)
 	ticket, _ := f.activatedCredential(t, 0)
 	alice := f.people["alice"]
-	if _, e := f.admin.Exec(f.ctx, `INSERT INTO mcpguard_ra.access_reviewers(org_id,resource_id,principal_id,can_approve) VALUES($1,$2,$3,true) ON CONFLICT (org_id,resource_id,principal_id) DO UPDATE SET can_approve=true`, alice.OrgID, *ticket.ResourceID, alice.ID); e != nil {
+	if _, e := f.admin.Exec(f.ctx, `INSERT INTO zhiqi_ra.access_reviewers(org_id,resource_id,principal_id,can_approve) VALUES($1,$2,$3,true) ON CONFLICT (org_id,resource_id,principal_id) DO UPDATE SET can_approve=true`, alice.OrgID, *ticket.ResourceID, alice.ID); e != nil {
 		t.Fatal(e)
 	}
 	console := &SelfServiceConsole{Catalog: f.s.Catalog, Access: f.s, Revoker: f.revocations}

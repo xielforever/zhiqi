@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 const K8sRolloutRestartTool = "k8s.rollout_restart"
@@ -85,8 +85,8 @@ func (s *Service) k8sRolloutAccess(ctx context.Context, tx pgx.Tx, p metadata.Pr
 		return cur, ErrDenied
 	}
 	var granted bool
-	err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM mcpguard.control_resources r
- WHERE r.org_id=$1 AND r.name=$2 AND r.enabled AND mcpguard.has_tool_grant($1,$3,$4))`,
+	err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM zhiqi.control_resources r
+ WHERE r.org_id=$1 AND r.name=$2 AND r.enabled AND zhiqi.has_tool_grant($1,$3,$4))`,
 		cur.OrgID, k8sResource, cur.ID, K8sRolloutRestartTool).Scan(&granted)
 	if err != nil {
 		return cur, err
@@ -121,7 +121,7 @@ func (s *Service) OwnsKubernetesRolloutAction(ctx context.Context, p metadata.Pr
 		return false, nil
 	}
 	var exists bool
-	err := s.Store.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM mcpguard.managed_actions
+	err := s.Store.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM zhiqi.managed_actions
  WHERE org_id=$1 AND id=$2 AND principal_id=$3 AND resource_name=$4 AND tool_name=$5)`,
 		p.OrgID, id, p.ID, k8sResource, K8sRolloutRestartTool).Scan(&exists)
 	return exists, err

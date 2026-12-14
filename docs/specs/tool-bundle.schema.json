@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mcpguard.example.invalid/specs/tool-bundle.schema.json",
-  "title": "MCPGuard controlled tool bundle proposal",
+  "$id": "https://zhiqi.example.invalid/specs/tool-bundle.schema.json",
+  "title": "zhiqi controlled tool bundle proposal",
   "description": "A finite v0.1 configuration profile for registered native operations. Validation proves shape and fixture consistency, not authorization, native read-only semantics or production approval.",
   "type": "object",
   "required": [
