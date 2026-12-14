@@ -1,12 +1,12 @@
--- MCPGuard metadata model proposal, 2026-10-22.
+-- zhiqi metadata model proposal, 2026-10-22.
 -- PostgreSQL 16+; empty isolated database/schema only. Not a production migration.
 -- This file is not executed by the application or documentation validator.
 -- UUIDs, normalized hashes and encrypted payloads are supplied by the application.
 -- No extension, global role, password, native-service connection or network call is created.
 BEGIN;
-CREATE SCHEMA mcpguard_model;
-REVOKE ALL ON SCHEMA mcpguard_model FROM PUBLIC;
-SET LOCAL search_path = mcpguard_model, pg_catalog;
+CREATE SCHEMA zhiqi_model;
+REVOKE ALL ON SCHEMA zhiqi_model FROM PUBLIC;
+SET LOCAL search_path = zhiqi_model, pg_catalog;
 
 CREATE TABLE authorization_heads (
     org_id uuid PRIMARY KEY,
@@ -262,7 +262,7 @@ CREATE INDEX idempotency_expiry_idx ON idempotency_records(org_id, expires_at) W
 CREATE INDEX idempotency_response_idx ON idempotency_records(org_id, response_ref) WHERE response_ref IS NOT NULL;
 
 CREATE FUNCTION reject_row_change() RETURNS trigger
-LANGUAGE plpgsql SET search_path = pg_catalog, mcpguard_model AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, zhiqi_model AS $$
 BEGIN
     RAISE EXCEPTION 'immutable % row: % is forbidden', TG_TABLE_NAME, TG_OP USING ERRCODE = '23514';
 END;
@@ -283,7 +283,7 @@ CREATE TRIGGER catalog_head_keep_identity BEFORE DELETE ON catalog_heads
     FOR EACH ROW EXECUTE FUNCTION reject_row_change();
 
 CREATE FUNCTION guard_action_change() RETURNS trigger
-LANGUAGE plpgsql SET search_path = pg_catalog, mcpguard_model AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, zhiqi_model AS $$
 BEGIN
     IF TG_OP = 'INSERT' THEN
         IF NEW.state NOT IN ('PENDING_APPROVAL','READY','DENIED')
@@ -330,7 +330,7 @@ CREATE TRIGGER action_guard BEFORE INSERT OR UPDATE ON actions
     FOR EACH ROW EXECUTE FUNCTION guard_action_change();
 
 CREATE FUNCTION guard_payload_purge() RETURNS trigger
-LANGUAGE plpgsql SET search_path = pg_catalog, mcpguard_model AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, zhiqi_model AS $$
 BEGIN
     IF ROW(NEW.org_id,NEW.id,NEW.purpose,NEW.key_ref,NEW.key_version,NEW.encoding_version,NEW.created_at,NEW.expires_at)
        IS DISTINCT FROM
@@ -345,10 +345,10 @@ CREATE TRIGGER payload_update_guard BEFORE UPDATE ON protected_payloads
     FOR EACH ROW EXECUTE FUNCTION guard_payload_purge();
 
 CREATE FUNCTION guard_decision_actor() RETURNS trigger
-LANGUAGE plpgsql SET search_path = pg_catalog, mcpguard_model AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, zhiqi_model AS $$
 DECLARE requester uuid;
 BEGIN
-    SELECT a.principal_id INTO requester FROM mcpguard_model.actions a
+    SELECT a.principal_id INTO requester FROM zhiqi_model.actions a
         WHERE a.org_id = NEW.org_id AND a.id = NEW.action_id;
     IF requester = NEW.approver_id THEN
         RAISE EXCEPTION 'self approval/rejection is not an enterprise other-person decision' USING ERRCODE = '23514';
@@ -360,7 +360,7 @@ CREATE TRIGGER decision_actor_guard BEFORE INSERT ON decisions
     FOR EACH ROW EXECUTE FUNCTION guard_decision_actor();
 
 CREATE FUNCTION guard_execution_change() RETURNS trigger
-LANGUAGE plpgsql SET search_path = pg_catalog, mcpguard_model AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, zhiqi_model AS $$
 BEGIN
     IF TG_OP = 'INSERT' THEN
         IF NEW.dispatch_state <> 'INTENT_RECORDED' OR NEW.request_status <> 'RUNNING'
@@ -413,7 +413,7 @@ CREATE TRIGGER execution_guard BEFORE INSERT OR UPDATE ON executions
     FOR EACH ROW EXECUTE FUNCTION guard_execution_change();
 
 CREATE FUNCTION guard_catalog_head_change() RETURNS trigger
-LANGUAGE plpgsql SET search_path = pg_catalog, mcpguard_model AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, zhiqi_model AS $$
 BEGIN
     IF ROW(NEW.org_id,NEW.kind,NEW.object_id) IS DISTINCT FROM ROW(OLD.org_id,OLD.kind,OLD.object_id)
        OR NEW.row_version <> OLD.row_version + 1 THEN
@@ -426,7 +426,7 @@ CREATE TRIGGER catalog_head_guard BEFORE UPDATE ON catalog_heads
     FOR EACH ROW EXECUTE FUNCTION guard_catalog_head_change();
 
 CREATE FUNCTION guard_idempotency_change() RETURNS trigger
-LANGUAGE plpgsql SET search_path = pg_catalog, mcpguard_model AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, zhiqi_model AS $$
 BEGIN
     IF TG_OP = 'DELETE' THEN
         IF OLD.state = 'RUNNING' OR OLD.expires_at > clock_timestamp() THEN
@@ -449,7 +449,7 @@ CREATE TRIGGER idempotency_guard BEFORE UPDATE OR DELETE ON idempotency_records
     FOR EACH ROW EXECUTE FUNCTION guard_idempotency_change();
 
 CREATE FUNCTION guard_outbox_change() RETURNS trigger
-LANGUAGE plpgsql SET search_path = pg_catalog, mcpguard_model AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, zhiqi_model AS $$
 BEGIN
     IF ROW(NEW.org_id,NEW.id,NEW.action_id,NEW.recipient_id,NEW.dedupe_key,NEW.event_type,NEW.safe_payload,NEW.created_at)
        IS DISTINCT FROM
@@ -465,7 +465,7 @@ CREATE TRIGGER outbox_update_guard BEFORE UPDATE ON outbox
 
 -- Deferred because the claim transaction updates Action before inserting Execution.
 CREATE FUNCTION check_action_execution_pair() RETURNS trigger
-LANGUAGE plpgsql SET search_path = pg_catalog, mcpguard_model AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, zhiqi_model AS $$
 DECLARE
     scope_org uuid;
     scope_action uuid;
@@ -479,9 +479,9 @@ BEGIN
         scope_org := NEW.org_id;
         scope_action := NEW.action_id;
     END IF;
-    SELECT a.state INTO action_state FROM mcpguard_model.actions a
+    SELECT a.state INTO action_state FROM zhiqi_model.actions a
         WHERE a.org_id = scope_org AND a.id = scope_action;
-    SELECT e.request_status INTO execution_status FROM mcpguard_model.executions e
+    SELECT e.request_status INTO execution_status FROM zhiqi_model.executions e
         WHERE e.org_id = scope_org AND e.action_id = scope_action;
     IF action_state IN ('PENDING_APPROVAL','READY','DENIED','EXPIRED') AND execution_status IS NOT NULL THEN
         RAISE EXCEPTION 'unclaimed/denied action cannot have execution' USING ERRCODE = '23514';
@@ -506,6 +506,6 @@ CREATE CONSTRAINT TRIGGER execution_action_consistency
 -- No global roles or blanket runtime GRANTs. Provision per-purpose roles separately.
 -- Runtime must not own this schema or have ALTER/TRUNCATE/trigger-disable privileges.
 -- Application append-only controls are not tamper proof against database administrators.
-REVOKE ALL ON ALL TABLES IN SCHEMA mcpguard_model FROM PUBLIC;
-REVOKE ALL ON ALL FUNCTIONS IN SCHEMA mcpguard_model FROM PUBLIC;
+REVOKE ALL ON ALL TABLES IN SCHEMA zhiqi_model FROM PUBLIC;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA zhiqi_model FROM PUBLIC;
 COMMIT;

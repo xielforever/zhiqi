@@ -4,7 +4,7 @@
 
 ## 1 已确定的安全边界
 
-用户已选择由 MCPGuard 服务端建立数据库连接，终端只收到业务结果。终端不得取得原生密码、解密密钥、原生认证 handle 或可任意操作的已认证连接。文件只在 MCPGuard 内部验证和消费，不提供面向终端的 decrypt、密码导出或无限制数据库隧道。
+用户已选择由 执契 服务端建立数据库连接，终端只收到业务结果。终端不得取得原生密码、解密密钥、原生认证 handle 或可任意操作的已认证连接。文件只在 执契 内部验证和消费，不提供面向终端的 decrypt、密码导出或无限制数据库隧道。
 
 “只下发密文”与“在线撤权”同时成立。客户端持有旧文件、复制文件或恢复本地备份，都不能使被撤销的服务端使用资格重新有效。网关、权威状态或必要密钥服务不可用时停止新执行，不回退到本地解密或直连。
 
@@ -12,7 +12,7 @@
 
 ## 2 文件内容和密码学处理
 
-首版文件扩展名为 .mcpguard，逻辑格式为 versioned authenticated envelope。使用成熟实现的 AEAD，算法由版本化允许列表固定，首版工程候选为 AES-256-GCM；不接受客户端选择算法或外部 key URL，不自行设计密码算法。
+首版文件扩展名为 .zhiqi，逻辑格式为 versioned authenticated envelope。使用成熟实现的 AEAD，算法由版本化允许列表固定，首版工程候选为 AES-256-GCM；不接受客户端选择算法或外部 key URL，不自行设计密码算法。
 
 | 层 | 内容 | 处理 |
 |---|---|---|
@@ -47,8 +47,8 @@ AAD 编码规范、nonce 长度、允许算法、精确字段类型与上限须�
 ### 4.1 多资源激活上下文
 
 1. 组件认证后建立 CredentialContext，私有通道取得高熵随机上下文令牌；服务器登记 clientInstanceId，只保存令牌 verifierHash、归属和期限。clientInstanceId 是索引，客户端自报设备名不取得可信设备身份。
-2. 下载的每份 .mcpguard 文件通过 POST /credential-contexts/{id}/activations 递交。服务端验证完整性、当前归属、授权及版本，创建 context 与 credentialId/resourceId 的激活映射。
-3. 后续 MCP HTTP 请求自动携带员工认证以及 X-MCPGuard-Credential-Context。该头不是 MCP session ID，也不能单独代替员工认证；仅用于证明当前已认证客户端的激活上下文。
+2. 下载的每份 .zhiqi 文件通过 POST /credential-contexts/{id}/activations 递交。服务端验证完整性、当前归属、授权及版本，创建 context 与 credentialId/resourceId 的激活映射。
+3. 后续 MCP HTTP 请求自动携带员工认证以及 X-执契-Credential-Context。该头不是 MCP session ID，也不能单独代替员工认证；仅用于证明当前已认证客户端的激活上下文。
 4. 模型调用业务工具只提供 resourceId、credentialId 和业务参数。服务器根据当前 context 查对应激活，随后重验包、授权、资源、策略及版本。
 5. 同一 context 可激活多套资源。新增资源更新服务端映射，不要求每次调用重新运行本地 helper；删除本地文件可清理缓存，真正停用仍通过服务端吊销。
 
@@ -61,7 +61,7 @@ context 令牌不返回模型，不能写普通日志或随浏览器跨来源转
 | 客户端组合 | 目标接入 | 必须单独证明的能力 | 设计时状态 |
 |---|---|---|---|
 | 本机 coding 客户端原生 Streamable HTTP | 一个 /mcp 配置加本地凭据 helper；helper 使用私有 API 下载、激活并供给认证头 | 私有领取不进入模型，头缓存更新可控，多资源选择与逐次撤权有效 | NOT_RUN |
-| 支持 stdio 的 coding 客户端 | 一个 mcpguard-connect 配置，连接器转入同一 HTTP 网关 | stdout 纯 MCP 帧，组件安全缓存与多用户隔离；不访问原生数据库 | NOT_RUN |
+| 支持 stdio 的 coding 客户端 | 一个 zhiqi-connect 配置，连接器转入同一 HTTP 网关 | stdout 纯 MCP 帧，组件安全缓存与多用户隔离；不访问原生数据库 | NOT_RUN |
 | 纯远程 HTTP、无本地私有钩子的客户端 | 可先使用目录、申请和状态；可经受认证网页手动下载文件 | 完整执行须另验安全激活/客户端上下文能力；网页下载不算自动配置通过 | CAPABILITY_PENDING |
 
 Codex 的 HTTP helper 可以返回认证头，但头会在连接中缓存，不能假设每次工具调用重新读取文件。因此服务端 ContextActivation 和每次在线授权校验承担动态资源及吊销，不把安全性放在 helper 调用频率上。[OpenAI 官方 MCP 文档](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)

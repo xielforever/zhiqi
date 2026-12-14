@@ -1,6 +1,6 @@
 # 星舰控制台本人审计首次读取验收
 
-2026-11-20（Asia/Singapore），在 Windows Chromium 中验证常驻控制台 `http://127.0.0.1:18080/web/`。本记录覆盖 [W2-RA18 #21](https://github.com/xielforever/MCPGuard/issues/21) 的本机浏览器审计显示。
+2026-11-20（Asia/Singapore），在 Windows Chromium 中验证常驻控制台 `http://127.0.0.1:18080/web/`。本记录覆盖 [W2-RA18 #21](https://github.com/xielforever/zhiqi/issues/21) 的本机浏览器审计显示。
 
 ## 复现与复验
 

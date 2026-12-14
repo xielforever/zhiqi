@@ -1,11 +1,11 @@
 {
   "capturedAt": "2026-10-23T04:46:29.6227272Z",
-  "taskName": "MCPGuard Local Service",
+  "taskName": "zhiqi Local Service",
   "state": "Running",
   "runLevel": "Limited",
   "userId": "xielei",
   "actionExecutable": "C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
-  "actionArguments": "-NoProfile -NonInteractive -WindowStyle Hidden -File \"C:\\dev\\projects\\MCPGuard\\scripts\\local-service.ps1\" -Action Supervise -Distro \"Ubuntu-24.04\"",
+  "actionArguments": "-NoProfile -NonInteractive -WindowStyle Hidden -File \"C:\\dev\\projects\\zhiqi\\scripts\\local-service.ps1\" -Action Supervise -Distro \"Ubuntu-24.04\"",
   "logonTriggerConfigured": true,
   "lastTaskResult": 267009,
   "supervisor": {

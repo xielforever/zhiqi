@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/google/uuid"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 	"os"
 	"strings"
 	"sync"
@@ -26,7 +26,7 @@ type contextFixture struct {
 
 func newContextFixture(t *testing.T) *contextFixture {
 	t.Helper()
-	path := os.Getenv("MCPGUARD_RA_CONFIG")
+	path := os.Getenv("ZHIQI_RA_CONFIG")
 	if path == "" {
 		t.Skip("explicit RA-09 fixture required")
 	}
@@ -41,7 +41,7 @@ func newContextFixture(t *testing.T) *contextFixture {
 		t.Skip("explicit RA-09 fixture required")
 	}
 	f := newDownloadFixture(t)
-	store, e := metadata.Open(f.ctx, os.Getenv("MCPGUARD_TEST_CONTEXT_DSN"), f.s.Catalog.Store.Vault)
+	store, e := metadata.Open(f.ctx, os.Getenv("ZHIQI_TEST_CONTEXT_DSN"), f.s.Catalog.Store.Vault)
 	if e != nil {
 		t.Fatal("context runtime unavailable")
 	}
@@ -207,7 +207,7 @@ func TestCredentialContextsIntegration(t *testing.T) {
 		f := newContextFixture(t)
 		before := f.views["alice"]
 		var issued time.Time
-		if err := f.admin.QueryRow(f.ctx, "SELECT issued_at FROM mcpguard_ra.credential_contexts WHERE org_id=$1 AND context_id=$2", before.OrgID, before.ContextID).Scan(&issued); err != nil {
+		if err := f.admin.QueryRow(f.ctx, "SELECT issued_at FROM zhiqi_ra.credential_contexts WHERE org_id=$1 AND context_id=$2", before.OrgID, before.ContextID).Scan(&issued); err != nil {
 			t.Fatal("read context issuance time: ", err)
 		}
 		f.awaitDeadline(t, issued.Add(time.Microsecond).Format(time.RFC3339Nano))
@@ -370,15 +370,15 @@ func TestCredentialContextsIntegration(t *testing.T) {
 			case "employee_replaced":
 				data := make([]byte, 32)
 				_, _ = rand.Read(data)
-				_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard.principals SET token_hash=$3 WHERE org_id=$1 AND id=$2", p.OrgID, p.ID, data)
+				_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi.principals SET token_hash=$3 WHERE org_id=$1 AND id=$2", p.OrgID, p.ID, data)
 			case "employee_disabled":
-				_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard.principals SET enabled=false WHERE org_id=$1 AND id=$2", p.OrgID, p.ID)
+				_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi.principals SET enabled=false WHERE org_id=$1 AND id=$2", p.OrgID, p.ID)
 			case "employee_expired":
-				_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard.principals SET expires_at=clock_timestamp()-interval '1 second' WHERE org_id=$1 AND id=$2", p.OrgID, p.ID)
+				_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi.principals SET expires_at=clock_timestamp()-interval '1 second' WHERE org_id=$1 AND id=$2", p.OrgID, p.ID)
 			case "client_revoked":
-				_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.credential_clients SET state='REVOKED',revision=revision+1 WHERE org_id=$1 AND client_id=$2", p.OrgID, f.views["alice"].ClientInstanceID)
+				_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.credential_clients SET state='REVOKED',revision=revision+1 WHERE org_id=$1 AND client_id=$2", p.OrgID, f.views["alice"].ClientInstanceID)
 			case "delivery_revoked":
-				_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.delivery_authorizations SET state='REVOKED',revision=revision+1 WHERE org_id=$1 AND subject_id=$2 AND state='ACTIVE'", p.OrgID, p.ID)
+				_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.delivery_authorizations SET state='REVOKED',revision=revision+1 WHERE org_id=$1 AND subject_id=$2 AND state='ACTIVE'", p.OrgID, p.ID)
 			}
 			if e != nil {
 				t.Fatal(e)

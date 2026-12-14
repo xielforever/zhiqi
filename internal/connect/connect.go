@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/xielforever/MCPGuard/internal/clientadapter"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/clientadapter"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
 )
 
 const Profile = "2025-11-25"
@@ -95,7 +95,7 @@ func run(ctx context.Context, endpoint, token string, allowLoopbackHTTP bool, tr
 		}
 	}
 	if len(token) < 32 || len(token) > 256 {
-		return errors.New("MCPGUARD_TOKEN must contain the employee's test access token")
+		return errors.New("ZHIQI_TOKEN must contain the employee's test access token")
 	}
 	hc := &http.Client{Timeout: 10 * time.Second, Transport: bearerTransport{http.DefaultTransport.(*http.Transport).Clone(), token}, CheckRedirect: func(*http.Request, []*http.Request) error { return errors.New("gateway redirect refused") }}
 	clientCaps := &mcp.ClientCapabilities{}
@@ -108,7 +108,7 @@ func run(ctx context.Context, endpoint, token string, allowLoopbackHTTP bool, tr
 		serverCaps.Experimental = capability
 		hc.Transport = private.Transport(http.DefaultTransport.(*http.Transport).Clone())
 	}
-	client := mcp.NewClient(&mcp.Implementation{Name: "mcpguard-connect", Version: version}, &mcp.ClientOptions{Capabilities: clientCaps})
+	client := mcp.NewClient(&mcp.Implementation{Name: "zhiqi-connect", Version: version}, &mcp.ClientOptions{Capabilities: clientCaps})
 	connect := func(ctx context.Context) (*mcp.ClientSession, error) {
 		boot, cancel := context.WithTimeout(ctx, 8*time.Second)
 		defer cancel()
@@ -128,7 +128,7 @@ func run(ctx context.Context, endpoint, token string, allowLoopbackHTTP bool, tr
 	}
 	upstream := upstreamSession{session: remote, connect: connect}
 	defer upstream.close()
-	server := mcp.NewServer(&mcp.Implementation{Name: "mcpguard-connect", Title: "执契连接器", Version: version}, &mcp.ServerOptions{SupportedProtocolVersions: []string{Profile}, Capabilities: serverCaps})
+	server := mcp.NewServer(&mcp.Implementation{Name: "zhiqi-connect", Title: "执契连接器", Version: version}, &mcp.ServerOptions{SupportedProtocolVersions: []string{Profile}, Capabilities: serverCaps})
 	server.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(c context.Context, method string, req mcp.Request) (mcp.Result, error) {
 			if method != "tools/list" && method != "tools/call" {

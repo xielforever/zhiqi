@@ -12,7 +12,7 @@
 python3 scripts/oauth_dev.py up
 ```
 
-创建独立 `mcpguard-oauth-postgres`，复用固定 PG 16.14 镜像和现有迁移；单独生成角色凭据、加密密钥和三个测试主体。默认 OAuth 网关只监听 `127.0.0.1:18081`，不修改旧夹具的监听地址或数据。`.dev/oauth` 保存秘密，必须保持仅当前用户、管理员和系统可读。Linux 原生权限为 0700/0600；Windows/WSL 的 NTFS ACL 需在宿主核实，不能只依赖 chmod。
+创建独立 `zhiqi-oauth-postgres`，复用固定 PG 16.14 镜像和现有迁移；单独生成角色凭据、加密密钥和三个测试主体。默认 OAuth 网关只监听 `127.0.0.1:18081`，不修改旧夹具的监听地址或数据。`.dev/oauth` 保存秘密，必须保持仅当前用户、管理员和系统可读。Linux 原生权限为 0700/0600；Windows/WSL 的 NTFS ACL 需在宿主核实，不能只依赖 chmod。
 
 ## 临时 HTTPS 入口
 

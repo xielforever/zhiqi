@@ -8,10 +8,10 @@ import (
 	"os"
 	"os/exec"
 
-	"github.com/xielforever/MCPGuard/internal/auth"
-	"github.com/xielforever/MCPGuard/internal/config"
-	"github.com/xielforever/MCPGuard/internal/rules"
-	"github.com/xielforever/MCPGuard/internal/store"
+	"github.com/xielforever/zhiqi/internal/auth"
+	"github.com/xielforever/zhiqi/internal/config"
+	"github.com/xielforever/zhiqi/internal/rules"
+	"github.com/xielforever/zhiqi/internal/store"
 )
 
 type StdioProxy struct {

@@ -11,11 +11,11 @@ import (
 	"strings"
 	"testing"
 
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
 )
 
 func exampleReference() v02.CredentialReference {
-	return v02.CredentialReference{FormatVersion: "1", CredentialID: "80000000-0000-4000-8000-000000000001", LeaseID: "81000000-0000-4000-8000-000000000001", OrgID: "10000000-0000-4000-8000-000000000001", SubjectID: "20000000-0000-4000-8000-000000000001", ResourceID: "40000000-0000-4000-8000-000000000001", ResourceVersion: "1", GrantID: "71000000-0000-4000-8000-000000000001", GrantVersion: "2", BindingID: "60000000-0000-4000-8000-000000000001", BindingVersion: "1", ProfileID: "50000000-0000-4000-8000-000000000001", ProfileVersion: "1", Issuer: "mcpguard.test", IssuerEpoch: "82000000-0000-4000-8000-000000000001", Audience: "mcpguard-execution", IssuedAt: "2026-10-26T00:00:00Z", ExpiresAt: "2026-10-26T00:05:00Z"}
+	return v02.CredentialReference{FormatVersion: "1", CredentialID: "80000000-0000-4000-8000-000000000001", LeaseID: "81000000-0000-4000-8000-000000000001", OrgID: "10000000-0000-4000-8000-000000000001", SubjectID: "20000000-0000-4000-8000-000000000001", ResourceID: "40000000-0000-4000-8000-000000000001", ResourceVersion: "1", GrantID: "71000000-0000-4000-8000-000000000001", GrantVersion: "2", BindingID: "60000000-0000-4000-8000-000000000001", BindingVersion: "1", ProfileID: "50000000-0000-4000-8000-000000000001", ProfileVersion: "1", Issuer: "zhiqi.test", IssuerEpoch: "82000000-0000-4000-8000-000000000001", Audience: "zhiqi-execution", IssuedAt: "2026-10-26T00:00:00Z", ExpiresAt: "2026-10-26T00:05:00Z"}
 }
 func TestReferenceEnvelopeCryptography(t *testing.T) {
 	ctx := context.Background()
@@ -34,7 +34,7 @@ func TestReferenceEnvelopeCryptography(t *testing.T) {
 	if e != nil || opened != ref {
 		t.Fatal("authenticated reference roundtrip failed")
 	}
-	expected := `["mcpguard-reference","1","mcpguard.test","test.v1","mcpguard-execution"]`
+	expected := `["zhiqi-reference","1","zhiqi.test","test.v1","zhiqi-execution"]`
 	if string(credentialAAD(env.Issuer, env.KeyID)) != expected {
 		t.Fatal("AAD encoding drifted")
 	}
@@ -111,7 +111,7 @@ func TestPackageKeyProviderBoundaries(t *testing.T) {
 	forbiddenB := bytes.Repeat([]byte{2}, 32)
 	path := filepath.Join(t.TempDir(), "keys.json")
 	write := func(key []byte) {
-		data, _ := json.Marshal(map[string]any{"schemaVersion": "0.2", "keys": []map[string]string{{"orgId": exampleReference().OrgID, "issuer": "mcpguard.test", "keyId": "test.v1", "key": base64.StdEncoding.EncodeToString(key)}}})
+		data, _ := json.Marshal(map[string]any{"schemaVersion": "0.2", "keys": []map[string]string{{"orgId": exampleReference().OrgID, "issuer": "zhiqi.test", "keyId": "test.v1", "key": base64.StdEncoding.EncodeToString(key)}}})
 		if os.WriteFile(path, data, 0600) != nil {
 			t.Fatal("private key setup failed")
 		}

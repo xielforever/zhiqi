@@ -12,7 +12,7 @@ def check(value,label):
     if not value:raise AssertionError(label)
     CHECKS.append(label)
 def key():return str(uuid.uuid4())
-def scalar(sql,container=None,database='mcpguard_meta'):
+def scalar(sql,container=None,database='zhiqi_meta'):
     return wire.dev.docker('exec','-i',container or CFG['container'],'psql','-X','-A','-t','-v','ON_ERROR_STOP=1','-U','postgres','-d',database,input=sql,capture_output=True,text=True).stdout.strip()
 class LossProxy:
     def __init__(self,port,mode):
@@ -43,18 +43,18 @@ class LossProxy:
 
 def main():
     port=wire.dev.free_port();origin=f'http://127.0.0.1:{port}'
-    env=wire.dev.runtime_env(CFG)|{'MCPGUARD_LISTEN':f'127.0.0.1:{port}','MCPGUARD_RESOURCE_CATALOG':'enabled','MCPGUARD_RESOURCE_ACCESS':'enabled','MCPGUARD_RESOURCE_CREDENTIALS':'enabled','MCPGUARD_CREDENTIAL_KEYS':str(STATE/'package-keys.json'),'MCPGUARD_RESOURCE_DOWNLOADS':'enabled','MCPGUARD_DELIVERY_DSN':CFG['deliveryDsn'],'MCPGUARD_DOWNLOAD_TTL_SECONDS':'60','MCPGUARD_DOWNLOAD_MAX_READY':'5'}
-    env.pop('MCPGUARD_NATIVE_CONFIG',None)
-    clean={k:v for k,v in os.environ.items() if not k.startswith('MCPGUARD_')}
-    server_env=clean|{k:CFG[k] for k in ('MCPGUARD_ENCRYPTION_KEY','MCPGUARD_PLAN_KEY')}|{'MCPGUARD_METADATA_DSN':CFG['credentialDsn'],'MCPGUARD_CREDENTIAL_KEYS':str(STATE/'package-keys.json')}
-    worker_env=server_env|{'MCPGUARD_METADATA_DSN':CFG['provisionerDsn'],'MCPGUARD_PROVIDER_CONFIG':str(STATE/'provider-private.json')}
+    env=wire.dev.runtime_env(CFG)|{'ZHIQI_LISTEN':f'127.0.0.1:{port}','ZHIQI_RESOURCE_CATALOG':'enabled','ZHIQI_RESOURCE_ACCESS':'enabled','ZHIQI_RESOURCE_CREDENTIALS':'enabled','ZHIQI_CREDENTIAL_KEYS':str(STATE/'package-keys.json'),'ZHIQI_RESOURCE_DOWNLOADS':'enabled','ZHIQI_DELIVERY_DSN':CFG['deliveryDsn'],'ZHIQI_DOWNLOAD_TTL_SECONDS':'60','ZHIQI_DOWNLOAD_MAX_READY':'5'}
+    env.pop('ZHIQI_NATIVE_CONFIG',None)
+    clean={k:v for k,v in os.environ.items() if not k.startswith('ZHIQI_')}
+    server_env=clean|{k:CFG[k] for k in ('ZHIQI_ENCRYPTION_KEY','ZHIQI_PLAN_KEY')}|{'ZHIQI_METADATA_DSN':CFG['credentialDsn'],'ZHIQI_CREDENTIAL_KEYS':str(STATE/'package-keys.json')}
+    worker_env=server_env|{'ZHIQI_METADATA_DSN':CFG['provisionerDsn'],'ZHIQI_PROVIDER_CONFIG':str(STATE/'provider-private.json')}
     private_keys=json.loads((STATE/'package-keys.json').read_text())
-    secrets=[CFG['credential_password'],CFG['delivery_password'],CFG['provisioner_password'],CFG['MCPGUARD_ENCRYPTION_KEY'],CFG['MCPGUARD_PLAN_KEY'],*[v['key'] for v in private_keys['keys']]]
+    secrets=[CFG['credential_password'],CFG['delivery_password'],CFG['provisioner_password'],CFG['ZHIQI_ENCRYPTION_KEY'],CFG['ZHIQI_PLAN_KEY'],*[v['key'] for v in private_keys['keys']]]
     auth_files={};proofs={};safe_outputs=[];model_outputs=[];packets=[];process=None;bridge=None;receipts=[];network=[]
     def private_dir():
         path=STATE/('private-client-'+key());path.mkdir(mode=0o700);return path
     def start():
-        with open(STATE/'download-process.log','a') as log:p=subprocess.Popen([os.environ['MCPGUARD_TEST_BINARY']],cwd=ROOT,env=env,stdout=log,stderr=log)
+        with open(STATE/'download-process.log','a') as log:p=subprocess.Popen([os.environ['ZHIQI_TEST_BINARY']],cwd=ROOT,env=env,stdout=log,stderr=log)
         def ready():
             if p.poll() is not None:raise AssertionError('download gateway startup failed')
             try:return wire.http(port,'/healthz',method='GET')[0]==200
@@ -63,29 +63,29 @@ def main():
     def stop():
         if process and process.poll() is None:process.send_signal(signal.SIGTERM);process.wait(timeout=10)
     def server_op(name,args,override=None):
-        r=subprocess.run([os.environ['MCPGUARD_TEST_CREDENTIAL_BINARY'],*args],env=server_env|{'MCPGUARD_TOKEN':CFG[name+'_token']}|(override or {}),capture_output=True,text=True,timeout=25);safe_outputs.append(r.stdout+r.stderr);return r
+        r=subprocess.run([os.environ['ZHIQI_TEST_CREDENTIAL_BINARY'],*args],env=server_env|{'ZHIQI_TOKEN':CFG[name+'_token']}|(override or {}),capture_output=True,text=True,timeout=25);safe_outputs.append(r.stdout+r.stderr);return r
     def component(name,command,did,directory=None,gateway=None):
-        args=[os.environ['MCPGUARD_TEST_DOWNLOAD_BINARY'],command,'-gateway',gateway or origin,'-download-id',did,'-auth-file',str(auth_files[name]),'-allow-loopback-http']
+        args=[os.environ['ZHIQI_TEST_DOWNLOAD_BINARY'],command,'-gateway',gateway or origin,'-download-id',did,'-auth-file',str(auth_files[name]),'-allow-loopback-http']
         if directory is not None:args+=['-directory',str(directory)]
-        r=subprocess.run(args,env=clean|{'MCPGUARD_TOKEN':CFG[name+'_token']},capture_output=True,text=True,timeout=25);safe_outputs.append(r.stdout+r.stderr);return r
+        r=subprocess.run(args,env=clean|{'ZHIQI_TOKEN':CFG[name+'_token']},capture_output=True,text=True,timeout=25);safe_outputs.append(r.stdout+r.stderr);return r
     def rpc(client,name,args):
         out=client.call('tools/call',{'name':name,'arguments':args});model_outputs.append(json.dumps(out));return out
     def prepare(client,grant,request_key=None):
         out=rpc(client,'credential.prepare_download',{'grantId':grant,'requestKey':request_key or key()});check(not out.get('isError',False),'MCP prepares safe download metadata');return out['structuredContent']
     def claim(did,name='alice',proof=None,extra=None,body=None):
-        headers={'X-MCPGuard-Delivery-Token':proof if proof is not None else proofs[name]};headers|=extra or {}
+        headers={'X-zhiqi-Delivery-Token':proof if proof is not None else proofs[name]};headers|=extra or {}
         return wire.http(port,'/api/v2/credential-downloads/'+did+'/claim',CFG[name+'_token'],body={} if body is None else body,headers=headers)
     def ticket(did):
         r=component('alice','status',did);check(r.returncode==0,'private component reads safe ticket state');return json.loads(r.stdout)
     def inventory(grant):
         org=str(uuid.UUID(wire.dev.ORG));gid=str(uuid.UUID(grant))
-        meta=json.loads(scalar(f"SELECT jsonb_build_object('accounts',(SELECT count(*) FROM mcpguard_ra.native_accounts WHERE org_id='{org}'),'jobs',(SELECT count(*) FROM mcpguard_ra.provisioning_jobs WHERE org_id='{org}'),'grantVersions',(SELECT count(*) FROM mcpguard_ra.access_grant_versions WHERE org_id='{org}' AND grant_id='{gid}'),'packages',(SELECT count(*) FROM mcpguard_ra.credential_packages p JOIN mcpguard_ra.credential_leases l USING(org_id,credential_id) WHERE p.org_id='{org}' AND l.grant_id='{gid}'),'leases',(SELECT count(*) FROM mcpguard_ra.credential_leases WHERE org_id='{org}' AND grant_id='{gid}'));"))
-        meta['nativeAccounts']=[int(scalar('SELECT count(*) FROM mcpguard_provision.accounts;',p['container'],'mcpguard_business')) for p in CFG['raPgAdmins']];return meta
+        meta=json.loads(scalar(f"SELECT jsonb_build_object('accounts',(SELECT count(*) FROM zhiqi_ra.native_accounts WHERE org_id='{org}'),'jobs',(SELECT count(*) FROM zhiqi_ra.provisioning_jobs WHERE org_id='{org}'),'grantVersions',(SELECT count(*) FROM zhiqi_ra.access_grant_versions WHERE org_id='{org}' AND grant_id='{gid}'),'packages',(SELECT count(*) FROM zhiqi_ra.credential_packages p JOIN zhiqi_ra.credential_leases l USING(org_id,credential_id) WHERE p.org_id='{org}' AND l.grant_id='{gid}'),'leases',(SELECT count(*) FROM zhiqi_ra.credential_leases WHERE org_id='{org}' AND grant_id='{gid}'));"))
+        meta['nativeAccounts']=[int(scalar('SELECT count(*) FROM zhiqi_provision.accounts;',p['container'],'zhiqi_business')) for p in CFG['raPgAdmins']];return meta
     try:
         for name in ('alice','bob'):
             path=STATE/('delivery-auth-'+name+'-'+key()+'.json');r=server_op(name,['enroll-delivery','600',str(path)]);check(r.returncode==0,'server enrolls independent private delivery authorization')
             auth_files[name]=path;private=json.loads(path.read_text());proofs[name]=private['deliveryToken'];secrets.append(proofs[name]);check(path.stat().st_mode&0o077==0 and 'deliveryToken' not in r.stdout,'enrollment output excludes private token')
-        denied_path=STATE/'denied-enrollment.json';r=server_op('alice',['enroll-delivery','600',str(denied_path)],{'MCPGUARD_METADATA_DSN':CFG['deliveryDsn']});check(r.returncode!=0 and not denied_path.exists(),'delivery runtime cannot enroll new private authority')
+        denied_path=STATE/'denied-enrollment.json';r=server_op('alice',['enroll-delivery','600',str(denied_path)],{'ZHIQI_METADATA_DSN':CFG['deliveryDsn']});check(r.returncode!=0 and not denied_path.exists(),'delivery runtime cannot enroll new private authority')
         process=start();alice=wire.HTTPMCP(port,'alice');bob=wire.HTTPMCP(port,'bob');bridge=wire.StdioMCP(port,'alice')
         names={t['name'] for t in alice.call('tools/list')['tools']};check({n for n in names if n.startswith('credential.')}=={'credential.status','credential.prepare_download'},'MCP publishes preparation and status without claim/decrypt tools')
         check(not {'credential.claim','credential.decrypt','credential.download','context.activate','pg.get_item'}&names,'private bytes and future execution stay out of tool catalog')
@@ -101,7 +101,7 @@ def main():
                 wire.dev.write_private(STATE/('download-review-failure-'+key()+'.json'),json.dumps({'status':code,'body':body.decode(errors='replace')}));raise AssertionError('reviewer HTTP status '+str(code)+'; private failure retained')
             approved=json.loads(body);check(approved['grant']['state']=='PROVISIONING','approval remains separate from native provisioning')
             grant=approved['grant']['grantId'];bad=rpc(alice,'credential.prepare_download',{'grantId':grant,'requestKey':key()});check(bad.get('isError',False),'unverified grant cannot prepare download')
-            r=subprocess.run([os.environ['MCPGUARD_TEST_PROVISION_BINARY'],'run',submitted['orgId'],grant],env=worker_env,capture_output=True,text=True,timeout=35);safe_outputs.append(r.stdout+r.stderr);check(r.returncode==0 and json.loads(r.stdout)['state']=='VERIFIED','separate worker verifies real native account')
+            r=subprocess.run([os.environ['ZHIQI_TEST_PROVISION_BINARY'],'run',submitted['orgId'],grant],env=worker_env,capture_output=True,text=True,timeout=35);safe_outputs.append(r.stdout+r.stderr);check(r.returncode==0 and json.loads(r.stdout)['state']=='VERIFIED','separate worker verifies real native account')
             req_key=key();one=prepare(alice,grant,req_key);check(one['state']=='READY' and one['deliveryMode']=='MANUAL_OWNER','preparation declares owner-only manual delivery')
             replay=prepare(bridge,grant,req_key);check(replay==one,'stdio preparation replays same ticket without private bytes')
             bad=rpc(bob,'credential.prepare_download',{'grantId':grant,'requestKey':key()});check(bad.get('isError',False),'another user cannot prepare copied grant')
@@ -113,7 +113,7 @@ def main():
             code,_,_=claim(did,extra={'Cookie':cookie});check(code==403,'browser cookie cannot substitute for private route authentication')
             code,_,_=claim(did,extra={'Origin':origin});check(code==403,'browser origin is rejected on private delivery route')
             code,_,_=claim(did,body={'ownerId':wire.dev.IDS['alice']});check(code==400,'claim rejects caller-controlled owner fields')
-            code,_,_=wire.http(port,'/api/v2/credential-downloads/'+did+'/claim?token=redacted-test',CFG['alice_token'],body={},headers={'X-MCPGuard-Delivery-Token':proofs['alice']});check(code==403,'private authorization never accepted in query parameters')
+            code,_,_=wire.http(port,'/api/v2/credential-downloads/'+did+'/claim?token=redacted-test',CFG['alice_token'],body={},headers={'X-zhiqi-Delivery-Token':proofs['alice']});check(code==403,'private authorization never accepted in query parameters')
             check(ticket(did)['state']=='READY','denied requests do not consume ticket')
             saved=private_dir();r=component('alice','claim',did,saved);check(r.returncode==0,'separate component privately receives and saves complete response');receipt=json.loads(r.stdout);path=saved/receipt['file'];blob=path.read_bytes();packet=json.loads(blob);packets.append(packet)
             check(receipt['state']=='SAVED' and path.stat().st_mode&0o077==0 and len(list(saved.iterdir()))==1,'private atomic file saved without temporary file residue')
@@ -150,7 +150,7 @@ def main():
         model_text='\n'.join(model_outputs);component_text='\n'.join(safe_outputs)
         check(all(v not in model_text for v in private_values),'MCP HTTP/stdio results contain no package bytes or private authentication')
         check(all(v not in component_text for v in private_values),'component and server command outputs contain no package bytes or tokens')
-        audit=scalar("SELECT jsonb_agg(to_jsonb(a))::text FROM mcpguard_ra.download_audit a;")
+        audit=scalar("SELECT jsonb_agg(to_jsonb(a))::text FROM zhiqi_ra.download_audit a;")
         log=(STATE/'download-process.log').read_text();check(all(v not in audit+log for v in private_values),'persistent delivery audit and application logs exclude private contents')
         check('CLAIM_COMMITTED' in audit and 'DELIVERY_WRITE_COMPLETED' in audit and 'client_saved' not in audit.lower(),'audit separates claim commitment and server writer outcome')
     finally:

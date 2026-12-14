@@ -27,8 +27,8 @@
     "transport": "streamable-http",
     "runtimeVersion": "0.2.2-rc.5",
     "registeredMySQLTools": [
-      "mcp__mcpguard_ra18__connector_mysql_list_columns_d4262c08572f",
-      "mcp__mcpguard_ra18__connector_mysql_list_tables_81d25a1b7fb9"
+      "mcp__zhiqi_ra18__connector_mysql_list_columns_d4262c08572f",
+      "mcp__zhiqi_ra18__connector_mysql_list_tables_81d25a1b7fb9"
     ],
     "authorizedTableMetadata": {
       "database": "commerce_catalog",

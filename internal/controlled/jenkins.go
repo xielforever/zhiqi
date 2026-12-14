@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/xielforever/MCPGuard/internal/jenkins"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/jenkins"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 const JenkinsSubmitTool = "jenkins.submit_build"
@@ -37,7 +37,7 @@ func (s *Service) EnableJenkins(ctx context.Context, client *jenkins.Client) err
 		return ErrInput
 	}
 	var migrated bool
-	if err := s.Store.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM mcpguard.schema_versions WHERE version=5)`).Scan(&migrated); err != nil {
+	if err := s.Store.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM zhiqi.schema_versions WHERE version=5)`).Scan(&migrated); err != nil {
 		return err
 	}
 	if !migrated {
@@ -142,8 +142,8 @@ func (s *Service) jenkinsAccess(ctx context.Context, tx pgx.Tx, p metadata.Princ
 		return cur, ErrDenied
 	}
 	var granted bool
-	err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM mcpguard.control_resources r
- WHERE r.org_id=$1 AND r.name='jenkins' AND r.enabled AND mcpguard.has_tool_grant($1,$2,$3))`, cur.OrgID, cur.ID, JenkinsSubmitTool).Scan(&granted)
+	err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM zhiqi.control_resources r
+ WHERE r.org_id=$1 AND r.name='jenkins' AND r.enabled AND zhiqi.has_tool_grant($1,$2,$3))`, cur.OrgID, cur.ID, JenkinsSubmitTool).Scan(&granted)
 	if err != nil {
 		return cur, err
 	}
@@ -256,7 +256,7 @@ func (s *Service) jenkinsPlanTarget(ctx context.Context, tx pgx.Tx, owner metada
 func (s *Service) checkReviewBinding(ctx context.Context, tx pgx.Tx, a action, args map[string]any) error {
 	if a.Tool == K8sRolloutRestartTool {
 		owner := metadata.Principal{OrgID: a.Org, ID: a.Owner}
-		if err := tx.QueryRow(ctx, `SELECT token_hash FROM mcpguard.principals
+		if err := tx.QueryRow(ctx, `SELECT token_hash FROM zhiqi.principals
  WHERE org_id=$1 AND id=$2 AND enabled AND expires_at>clock_timestamp()`, a.Org, a.Owner).Scan(&owner.TokenHash); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ErrConflict
@@ -280,7 +280,7 @@ func (s *Service) checkReviewBinding(ctx context.Context, tx pgx.Tx, a action, a
 		return nil
 	}
 	owner := metadata.Principal{OrgID: a.Org, ID: a.Owner}
-	if err := tx.QueryRow(ctx, `SELECT token_hash FROM mcpguard.principals
+	if err := tx.QueryRow(ctx, `SELECT token_hash FROM zhiqi.principals
  WHERE org_id=$1 AND id=$2 AND enabled AND expires_at>clock_timestamp()`, a.Org, a.Owner).Scan(&owner.TokenHash); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrConflict
@@ -440,7 +440,7 @@ func (s *Service) OwnsJenkinsAction(ctx context.Context, p metadata.Principal, i
 		return false, nil
 	}
 	var exists bool
-	err := s.Store.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM mcpguard.managed_actions
+	err := s.Store.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM zhiqi.managed_actions
  WHERE org_id=$1 AND id=$2 AND principal_id=$3 AND resource_name='jenkins' AND tool_name=$4)`,
 		p.OrgID, id, p.ID, JenkinsSubmitTool).Scan(&exists)
 	return exists, err

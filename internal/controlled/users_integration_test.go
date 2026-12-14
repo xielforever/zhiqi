@@ -15,12 +15,12 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/xielforever/MCPGuard/internal/metadata"
-	"github.com/xielforever/MCPGuard/internal/runtimeconfig"
+	"github.com/xielforever/zhiqi/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/runtimeconfig"
 )
 
 func TestUserManagementLifecycleIntegration(t *testing.T) {
-	dsn := os.Getenv("MCPGUARD_TEST_METADATA_ADMIN_DSN")
+	dsn := os.Getenv("ZHIQI_TEST_METADATA_ADMIN_DSN")
 	if dsn == "" {
 		t.Skip("isolated metadata fixture required")
 	}
@@ -61,13 +61,13 @@ func TestUserManagementLifecycleIntegration(t *testing.T) {
 	adminStaticPass := strings.Repeat("A", 36)
 	adminPassHash := sha256.Sum256([]byte(adminStaticPass))
 
-	seed("INSERT INTO mcpguard.authorization_heads(org_id) VALUES($1)", orgID)
-	seed("INSERT INTO mcpguard.control_heads(org_id) VALUES($1)", orgID)
-	seed(`INSERT INTO mcpguard.principals(org_id,id,display_name,token_hash,expires_at,enabled,can_read,scope_id)
+	seed("INSERT INTO zhiqi.authorization_heads(org_id) VALUES($1)", orgID)
+	seed("INSERT INTO zhiqi.control_heads(org_id) VALUES($1)", orgID)
+	seed(`INSERT INTO zhiqi.principals(org_id,id,display_name,token_hash,expires_at,enabled,can_read,scope_id)
 		VALUES($1,$2,'Root Admin',$3,clock_timestamp()+interval '2 hours',true,true,'ops_root')`,
 		orgID, adminID, adminTokenHash[:])
-	seed("INSERT INTO mcpguard.control_members(org_id,principal_id,is_admin) VALUES($1,$2,true)", orgID, adminID)
-	seed("INSERT INTO mcpguard.control_groups(org_id,id,name,enabled) VALUES($1,$2,'sre-team',true)", orgID, groupID)
+	seed("INSERT INTO zhiqi.control_members(org_id,principal_id,is_admin) VALUES($1,$2,true)", orgID, adminID)
+	seed("INSERT INTO zhiqi.control_groups(org_id,id,name,enabled) VALUES($1,$2,'sre-team',true)", orgID, groupID)
 
 	svc := &Service{Store: store, Origin: "http://127.0.0.1:18080"}
 	console := &Console{
@@ -121,7 +121,7 @@ func TestUserManagementLifecycleIntegration(t *testing.T) {
 		}
 		var cookie *http.Cookie
 		for _, c := range w.Result().Cookies() {
-			if c.Name == "mcpguard_console" {
+			if c.Name == "zhiqi_console" {
 				cookie = c
 			}
 		}
@@ -251,7 +251,7 @@ func TestUserManagementLifecycleIntegration(t *testing.T) {
 	// 8. Verify audit events were recorded.
 	var auditCount int
 	if err := adminConn.QueryRow(ctx,
-		`SELECT count(DISTINCT event_type) FROM mcpguard.managed_audit WHERE org_id=$1 AND event_type IN ('USER_CREATED','USER_UPDATED','USER_TOKEN_ROTATED','USER_LOGIN_UPDATED','USER_PASSWORD_CHANGED')`,
+		`SELECT count(DISTINCT event_type) FROM zhiqi.managed_audit WHERE org_id=$1 AND event_type IN ('USER_CREATED','USER_UPDATED','USER_TOKEN_ROTATED','USER_LOGIN_UPDATED','USER_PASSWORD_CHANGED')`,
 		orgID).Scan(&auditCount); err != nil {
 		t.Fatal(err)
 	}

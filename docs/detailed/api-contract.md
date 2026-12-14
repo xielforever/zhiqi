@@ -10,7 +10,7 @@
 统一管理前缀为 /api/v1；MCP客户端使用独立 /mcp，显式续传调用注册工具action.status、action.resume、action.cancel。
 本子集不新增REST resume，也不向模型提供提交人类批准的MCP工具。
 
-浏览器使用经企业登录建立的服务端会话，cookie候选名为mcpguard_session；写请求验证Origin与X-CSRF-Token。
+浏览器使用经企业登录建立的服务端会话，cookie候选名为zhiqi_session；写请求验证Origin与X-CSRF-Token。
 OpenAPI不虚构企业IdP或授权端点，也不假定网页cookie、OIDC ID token与MCP access token可以互换。
 服务身份管理访问如需开放，应另定受众、scope及撤权契约，不能直接复用全员共享管理员token。
 

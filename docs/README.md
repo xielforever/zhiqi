@@ -1,6 +1,6 @@
 # 执契设计文档 v0.1
 
-当前控制台 UI 实施入口：[D 主题与现有六页迁移](../design-system/mcpguard/implementation-console-d.md)。该记录说明统一主题、共用组件、现有真实 API 的保留及本地验证范围；下文原始设计状态保留其历史时点。
+当前控制台 UI 实施入口：[D 主题与现有六页迁移](../design-system/zhiqi/implementation-console-d.md)。该记录说明统一主题、共用组件、现有真实 API 的保留及本地验证范围；下文原始设计状态保留其历史时点。
 
 状态：设计初稿，待评审。日期：2026-10-22。文档描述目标方案，不表示功能已实现。
 
@@ -95,9 +95,9 @@
 
 ## 2026-10-29 界面方向与 UI/UX 规范
 
-用户已选择 D「星舰 · 审批舰桥」，项目级 [UI/UX 规范 v1.0](../design-system/mcpguard/MASTER.md)现已建立，覆盖数值 token、共用组件、审批、资源账号权限、私有交付、Context、多资源与吊销状态，以及管理页面和后续验收。
+用户已选择 D「星舰 · 审批舰桥」，项目级 [UI/UX 规范 v1.0](../design-system/zhiqi/MASTER.md)现已建立，覆盖数值 token、共用组件、审批、资源账号权限、私有交付、Context、多资源与吊销状态，以及管理页面和后续验收。
 
-各轮候选与检查保持原样；当前选型见[变更记录](../design-system/mcpguard/CHANGELOG.md)。本次是规范交付，未修改页面、后端或版本化业务契约，也不改变原 RA 开发计划与验收状态。
+各轮候选与检查保持原样；当前选型见[变更记录](../design-system/zhiqi/CHANGELOG.md)。本次是规范交付，未修改页面、后端或版本化业务契约，也不改变原 RA 开发计划与验收状态。
 
 ## 2026-11-14 后续状态：RA-11 本地完成
 
@@ -109,7 +109,7 @@
 
 ## 2026-11-16 后续状态：RA-13 本地完成
 
-新增文件/授权/主体/资源四级撤销与 epoch：特权 CLI `mcpguard-catalog revoke` 在单事务内锁定并推进授权 epoch，级联终态化租约、未领取 ticket、context 与 grant，禁用绑定/资源头，并写撤销审计（含影响计数）。撤销先提交则新领取失败；另一副本连接池可见同一 epoch 与终态。见[实现说明](revocations-local.md)与[验收](validation/local-ra13-2026-11-16.md)。在途停止/原生清理（RA-14）、客户端缓存与真实客户端（RA-18）、控制台撤销页（RA-16）未验收。
+新增文件/授权/主体/资源四级撤销与 epoch：特权 CLI `zhiqi-catalog revoke` 在单事务内锁定并推进授权 epoch，级联终态化租约、未领取 ticket、context 与 grant，禁用绑定/资源头，并写撤销审计（含影响计数）。撤销先提交则新领取失败；另一副本连接池可见同一 epoch 与终态。见[实现说明](revocations-local.md)与[验收](validation/local-ra13-2026-11-16.md)。在途停止/原生清理（RA-14）、客户端缓存与真实客户端（RA-18）、控制台撤销页（RA-16）未验收。
 
 ## 2026-11-16 后续状态：RA-14 本地完成
 

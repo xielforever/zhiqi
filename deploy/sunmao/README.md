@@ -4,21 +4,21 @@
 
 | 环境 | 流水线文件 | Namespace / Release | Kubeconfig 凭据 | Values |
 | --- | --- | --- | --- | --- |
-| dev | `mcpguard-cce-dev.yaml` | `zhiqi-dev` | `mcpguard-dev-kubeconfig` | `values-dev.yaml` |
-| staging | `mcpguard-cce-staging.yaml` | `zhiqi-staging` | `mcpguard-staging-kubeconfig` | `values-staging.yaml` |
-| prod | `mcpguard-cce-prod.yaml` | `zhiqi` | `mcpguard-kubeconfig` | `values-prod.yaml` |
+| dev | `zhiqi-cce-dev.yaml` | `zhiqi-dev` | `zhiqi-dev-kubeconfig` | `values-dev.yaml` |
+| staging | `zhiqi-cce-staging.yaml` | `zhiqi-staging` | `zhiqi-staging-kubeconfig` | `values-staging.yaml` |
+| prod | `zhiqi-cce-prod.yaml` | `zhiqi` | `zhiqi-kubeconfig` | `values-prod.yaml` |
 
 ## 前置条件
 
 | 类型 | 名称 | 用途 |
 | --- | --- | --- |
-| 项目 | `MCPGuard` | 仓库 `https://gitee.com/Forget-Me-Not/MCPGuard.git`，默认分支 `main` |
+| 项目 | `执契` | 仓库 `https://gitee.com/Forget-Me-Not/执契.git`，默认分支 `main` |
 | 凭据 | `gitee` | 私有仓库检出（全局） |
 | 凭据 | `swr-auth` | 推送 `swr.cn-east-2.myhuaweicloud.com/dx_x2era/zhiqi`（全局） |
 | 基础镜像 | `dx_x2era/golang:1.26.8` | 已推送到 SWR，供 `Dockerfile.cce` 使用 |
-| 凭据 | `mcpguard-kubeconfig` | prod 集群 kubeconfig（项目级） |
-| 凭据 | `mcpguard-dev-kubeconfig` | dev 集群 kubeconfig（项目级） |
-| 凭据 | `mcpguard-staging-kubeconfig` | staging 集群 kubeconfig（项目级） |
+| 凭据 | `zhiqi-kubeconfig` | prod 集群 kubeconfig（项目级） |
+| 凭据 | `zhiqi-dev-kubeconfig` | dev 集群 kubeconfig（项目级） |
+| 凭据 | `zhiqi-staging-kubeconfig` | staging 集群 kubeconfig（项目级） |
 | RBAC | `sunmao-deployment-reader` | SunMao runner 读取各环境 Deployment；见下方命令 |
 | Secret | `zhiqi-<env>-nacos` | Nacos 只读登录（prod 为 `zhiqi-nacos`） |
 | Secret | `zhiqi-<env>-postgres` | PG 运行账号密码（key `password`） |
@@ -62,8 +62,8 @@ done
 
 ## 导入与触发
 
-1. SunMao → 项目 → `MCPGuard` → 新建管道
-2. 分别粘贴 `mcpguard-cce-dev.yaml`、`mcpguard-cce-staging.yaml`、`mcpguard-cce-prod.yaml`
+1. SunMao → 项目 → `执契` → 新建管道
+2. 分别粘贴 `zhiqi-cce-dev.yaml`、`zhiqi-cce-staging.yaml`、`zhiqi-cce-prod.yaml`
 3. dev/staging 默认 `BUILD=true`；prod 默认 `BUILD=false`，使用 staging 验证过的 `IMAGE_DIGEST`
 4. `DEPLOY=false` 只做构建/渲染校验；`DEPLOY=true` 执行审批 → 迁移 plan/apply → Helm 发布 → 健康检查
 
@@ -76,6 +76,6 @@ done
 ## 安全边界
 
 - 环境信息、Namespace、Release、Kubeconfig 和 values 文件在每条流水线中硬编码
-- prod 只使用 `mcpguard-kubeconfig`，其权限应限制在 `zhiqi` 命名空间
+- prod 只使用 `zhiqi-kubeconfig`，其权限应限制在 `zhiqi` 命名空间
 - 仓库只保存非秘密值和 Secret 名称
 - 生产发布优先使用 `IMAGE_DIGEST`，避免重新构建导致内容变化

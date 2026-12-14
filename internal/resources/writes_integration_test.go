@@ -12,8 +12,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 // newWriteFixture binds the write service to the context runtime, like RA-11.
@@ -21,7 +21,7 @@ func newWriteFixture(t *testing.T) (*contextFixture, *WriteService) {
 	t.Helper()
 	requireWriteScene(t)
 	f := newContextFixture(t)
-	store, e := metadata.Open(f.ctx, os.Getenv("MCPGUARD_TEST_CONTEXT_DSN"), f.s.Catalog.Store.Vault)
+	store, e := metadata.Open(f.ctx, os.Getenv("ZHIQI_TEST_CONTEXT_DSN"), f.s.Catalog.Store.Vault)
 	if e != nil {
 		t.Fatal("context runtime unavailable")
 	}
@@ -37,7 +37,7 @@ func newWriteFixture(t *testing.T) (*contextFixture, *WriteService) {
 	manager := NewReadManager(catalog, &VaultSecretProvider{Catalog: catalog, Endpoints: f.private.Endpoints})
 	t.Cleanup(manager.Close)
 	write := NewWriteService(catalog, credentials, manager)
-	pool, e := pgxpool.New(f.ctx, os.Getenv("MCPGUARD_TEST_METADATA_ADMIN_DSN"))
+	pool, e := pgxpool.New(f.ctx, os.Getenv("ZHIQI_TEST_METADATA_ADMIN_DSN"))
 	if e == nil {
 		t.Cleanup(pool.Close)
 		write.Fence = NewRestoreFence(pool, &PGProvisioningProvider{Private: f.private})
@@ -48,7 +48,7 @@ func newWriteFixture(t *testing.T) (*contextFixture, *WriteService) {
 // requireWriteScene skips the write tests unless the RA-12 fixture prepared them.
 func requireWriteScene(t *testing.T) {
 	t.Helper()
-	raw, e := os.ReadFile(os.Getenv("MCPGUARD_RA_CONFIG"))
+	raw, e := os.ReadFile(os.Getenv("ZHIQI_RA_CONFIG"))
 	var scene struct {
 		Write bool `json:"raWritePhase"`
 	}
@@ -82,7 +82,7 @@ func writeApprover(t *testing.T, f *contextFixture, writes *WriteService, resour
 	if approver.ID == "" {
 		t.Fatal("no approver principal in the fixture")
 	}
-	const seed = `INSERT INTO mcpguard_ra.access_reviewers(org_id,resource_id,principal_id,can_approve) VALUES($1,$2,$3,true) ON CONFLICT (org_id,resource_id,principal_id) DO UPDATE SET can_approve=true`
+	const seed = `INSERT INTO zhiqi_ra.access_reviewers(org_id,resource_id,principal_id,can_approve) VALUES($1,$2,$3,true) ON CONFLICT (org_id,resource_id,principal_id) DO UPDATE SET can_approve=true`
 	if _, e := writes.Catalog.Store.Pool.Exec(f.ctx, seed, alice.OrgID, resourceID, approver.ID); e != nil {
 		if _, e2 := f.admin.Exec(f.ctx, seed, alice.OrgID, resourceID, approver.ID); e2 != nil {
 			t.Fatal("could not seed the write approver: ", e2)
@@ -120,7 +120,7 @@ func seedWriteItem(t *testing.T, f *contextFixture, resourceID string) {
 	profile := writeProfileID(t, f)
 	alice := f.people["alice"]
 	var identity string
-	e := f.s.Catalog.Store.Pool.QueryRow(f.ctx, `SELECT definition->>'nativeIdentity' FROM mcpguard_ra.identity_bindings WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3 AND profile_id=$4 ORDER BY binding_version DESC LIMIT 1`, alice.OrgID, alice.ID, resourceID, profile).Scan(&identity)
+	e := f.s.Catalog.Store.Pool.QueryRow(f.ctx, `SELECT definition->>'nativeIdentity' FROM zhiqi_ra.identity_bindings WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3 AND profile_id=$4 ORDER BY binding_version DESC LIMIT 1`, alice.OrgID, alice.ID, resourceID, profile).Scan(&identity)
 	if e != nil {
 		t.Fatal("write binding unavailable: ", e)
 	}
@@ -167,11 +167,11 @@ func TestControlledWriteNeedsAnotherApprover(t *testing.T) {
 	}
 	alice := f.people["alice"]
 	var events int
-	if e := f.s.Catalog.Store.Pool.QueryRow(f.ctx, `SELECT count(DISTINCT event_type) FROM mcpguard_ra.write_audit WHERE org_id=$1 AND request_id=$2`, alice.OrgID, planned.RequestID).Scan(&events); e != nil || events < 3 {
+	if e := f.s.Catalog.Store.Pool.QueryRow(f.ctx, `SELECT count(DISTINCT event_type) FROM zhiqi_ra.write_audit WHERE org_id=$1 AND request_id=$2`, alice.OrgID, planned.RequestID).Scan(&events); e != nil || events < 3 {
 		t.Fatalf("write audit is not correlated to the plan: events=%d err=%v", events, e)
 	}
 	var state string
-	if e := f.s.Catalog.Store.Pool.QueryRow(f.ctx, `SELECT state FROM mcpguard_ra.write_requests WHERE org_id=$1 AND request_id=$2`, alice.OrgID, planned.RequestID).Scan(&state); e != nil || state != "SUCCEEDED" {
+	if e := f.s.Catalog.Store.Pool.QueryRow(f.ctx, `SELECT state FROM zhiqi_ra.write_requests WHERE org_id=$1 AND request_id=$2`, alice.OrgID, planned.RequestID).Scan(&state); e != nil || state != "SUCCEEDED" {
 		t.Fatalf("write result is not correlated to the plan: state=%q err=%v", state, e)
 	}
 }
@@ -191,7 +191,7 @@ func TestControlledWriteRejectsBindingChange(t *testing.T) {
 		t.Fatal(e)
 	}
 	alice := f.people["alice"]
-	if _, e = f.admin.Exec(f.ctx, `UPDATE mcpguard_ra.identity_bindings SET enabled=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3 AND profile_id=$4`, alice.OrgID, alice.ID, *ticket.ResourceID, writeProfileID(t, f)); e != nil {
+	if _, e = f.admin.Exec(f.ctx, `UPDATE zhiqi_ra.identity_bindings SET enabled=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3 AND profile_id=$4`, alice.OrgID, alice.ID, *ticket.ResourceID, writeProfileID(t, f)); e != nil {
 		t.Fatal("could not disable the binding: ", e)
 	}
 	if _, e := writes.Resume(f.ctx, f.people["alice"], planned.RequestID); !errors.Is(e, ErrDenied) {
@@ -273,7 +273,7 @@ func TestControlledWriteInFlightRevocation(t *testing.T) {
 	approver := writeApprover(t, f, writes, *ticket.ResourceID)
 	alice := f.people["alice"]
 	var grantID string
-	if e := f.admin.QueryRow(f.ctx, `SELECT grant_id::text FROM mcpguard_ra.credential_leases WHERE org_id=$1 AND credential_id=$2`, alice.OrgID, ticket.CredentialID).Scan(&grantID); e != nil {
+	if e := f.admin.QueryRow(f.ctx, `SELECT grant_id::text FROM zhiqi_ra.credential_leases WHERE org_id=$1 AND credential_id=$2`, alice.OrgID, ticket.CredentialID).Scan(&grantID); e != nil {
 		t.Fatal(e)
 	}
 	planned, e := writes.Plan(f.ctx, alice, writeInput(ticket, "in flight", "1"), uuid.NewString())
@@ -283,10 +283,10 @@ func TestControlledWriteInFlightRevocation(t *testing.T) {
 	if _, e = writes.Approve(f.ctx, approver, planned.RequestID, true, ""); e != nil {
 		t.Fatal(e)
 	}
-	if _, e = f.admin.Exec(f.ctx, `UPDATE mcpguard_ra.write_requests SET state='EXECUTING' WHERE org_id=$1 AND request_id=$2`, alice.OrgID, planned.RequestID); e != nil {
+	if _, e = f.admin.Exec(f.ctx, `UPDATE zhiqi_ra.write_requests SET state='EXECUTING' WHERE org_id=$1 AND request_id=$2`, alice.OrgID, planned.RequestID); e != nil {
 		t.Fatal(e)
 	}
-	pool, e := pgxpool.New(f.ctx, os.Getenv("MCPGUARD_TEST_METADATA_ADMIN_DSN"))
+	pool, e := pgxpool.New(f.ctx, os.Getenv("ZHIQI_TEST_METADATA_ADMIN_DSN"))
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -300,7 +300,7 @@ func TestControlledWriteInFlightRevocation(t *testing.T) {
 		t.Fatalf("in-flight revocation report is incomplete: %+v", res)
 	}
 	var state string
-	if e = f.admin.QueryRow(f.ctx, `SELECT state FROM mcpguard_ra.write_requests WHERE org_id=$1 AND request_id=$2`, alice.OrgID, planned.RequestID).Scan(&state); e != nil {
+	if e = f.admin.QueryRow(f.ctx, `SELECT state FROM zhiqi_ra.write_requests WHERE org_id=$1 AND request_id=$2`, alice.OrgID, planned.RequestID).Scan(&state); e != nil {
 		t.Fatal(e)
 	}
 	if state != "OUTCOME_UNKNOWN" {
@@ -324,7 +324,7 @@ func TestControlledWritePendingApprovalStaleAfterRevocation(t *testing.T) {
 	approver := writeApprover(t, f, writes, *ticket.ResourceID)
 	alice := f.people["alice"]
 	var grantID string
-	if e := f.admin.QueryRow(f.ctx, `SELECT grant_id::text FROM mcpguard_ra.credential_leases WHERE org_id=$1 AND credential_id=$2`, alice.OrgID, ticket.CredentialID).Scan(&grantID); e != nil {
+	if e := f.admin.QueryRow(f.ctx, `SELECT grant_id::text FROM zhiqi_ra.credential_leases WHERE org_id=$1 AND credential_id=$2`, alice.OrgID, ticket.CredentialID).Scan(&grantID); e != nil {
 		t.Fatal(e)
 	}
 	planned, e := writes.Plan(f.ctx, alice, writeInput(ticket, "pending approval", "1"), uuid.NewString())
@@ -334,7 +334,7 @@ func TestControlledWritePendingApprovalStaleAfterRevocation(t *testing.T) {
 	if _, e = writes.Approve(f.ctx, approver, planned.RequestID, true, ""); e != nil {
 		t.Fatal(e)
 	}
-	pool, e := pgxpool.New(f.ctx, os.Getenv("MCPGUARD_TEST_METADATA_ADMIN_DSN"))
+	pool, e := pgxpool.New(f.ctx, os.Getenv("ZHIQI_TEST_METADATA_ADMIN_DSN"))
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -353,7 +353,7 @@ func TestControlledWritePendingApprovalStaleAfterRevocation(t *testing.T) {
 		t.Fatalf("native row changed after a rejected dispatch: version=%d", version)
 	}
 	var state string
-	if e = f.admin.QueryRow(f.ctx, `SELECT state FROM mcpguard_ra.write_requests WHERE org_id=$1 AND request_id=$2`, alice.OrgID, planned.RequestID).Scan(&state); e != nil {
+	if e = f.admin.QueryRow(f.ctx, `SELECT state FROM zhiqi_ra.write_requests WHERE org_id=$1 AND request_id=$2`, alice.OrgID, planned.RequestID).Scan(&state); e != nil {
 		t.Fatal(e)
 	}
 	if state == "SUCCEEDED" || state == "EXECUTING" {

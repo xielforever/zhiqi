@@ -39,7 +39,7 @@ func Open(ctx context.Context, dsn string) (*Reader, error) {
 	c.MaxConns = 4
 	c.MinConns = 0
 	c.ConnConfig.ConnectTimeout = 3 * time.Second
-	c.ConnConfig.RuntimeParams["application_name"] = "mcpguard-native-reader"
+	c.ConnConfig.RuntimeParams["application_name"] = "zhiqi-native-reader"
 	c.ConnConfig.RuntimeParams["default_transaction_read_only"] = "on"
 	c.ConnConfig.RuntimeParams["statement_timeout"] = "3000"
 	c.ConnConfig.RuntimeParams["idle_in_transaction_session_timeout"] = "5000"

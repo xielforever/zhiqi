@@ -1,8 +1,8 @@
 {
   "status": "CURRENT_CHAT_NATIVE_TOOL_READ_PASS",
   "observedAt": "2026-10-23T06:07:02.189310486Z",
-  "server": "mcpguard_local",
-  "nativeTool": "mcp__mcpguard_local__pg_get_demo_item",
+  "server": "zhiqi_local",
+  "nativeTool": "mcp__zhiqi_local__pg_get_demo_item",
   "mcpTool": "pg.get_demo_item",
   "arguments": {
     "itemId": "item_demo_1"

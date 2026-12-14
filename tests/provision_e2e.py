@@ -13,16 +13,16 @@ def check(value,label):
     CHECKS.append(label)
 def main():
     port=wire.dev.free_port();origin=f'http://127.0.0.1:{port}'
-    env=wire.dev.runtime_env(CFG)|{'MCPGUARD_LISTEN':f'127.0.0.1:{port}','MCPGUARD_RESOURCE_CATALOG':'enabled','MCPGUARD_RESOURCE_ACCESS':'enabled'}
-    env.pop('MCPGUARD_NATIVE_CONFIG',None)
+    env=wire.dev.runtime_env(CFG)|{'ZHIQI_LISTEN':f'127.0.0.1:{port}','ZHIQI_RESOURCE_CATALOG':'enabled','ZHIQI_RESOURCE_ACCESS':'enabled'}
+    env.pop('ZHIQI_NATIVE_CONFIG',None)
     private=json.loads((STATE/'provider-private.json').read_text())
-    check('MCPGUARD_PROVIDER_CONFIG' not in env,'gateway configuration does not load native management credentials')
-    worker_env={k:v for k,v in os.environ.items() if not k.startswith('MCPGUARD_')}
-    worker_env|={k:CFG[k] for k in ('MCPGUARD_ENCRYPTION_KEY','MCPGUARD_PLAN_KEY')}
-    worker_env|={'MCPGUARD_METADATA_DSN':CFG['provisionerDsn'],'MCPGUARD_PROVIDER_CONFIG':str(STATE/'provider-private.json')}
+    check('ZHIQI_PROVIDER_CONFIG' not in env,'gateway configuration does not load native management credentials')
+    worker_env={k:v for k,v in os.environ.items() if not k.startswith('ZHIQI_')}
+    worker_env|={k:CFG[k] for k in ('ZHIQI_ENCRYPTION_KEY','ZHIQI_PLAN_KEY')}
+    worker_env|={'ZHIQI_METADATA_DSN':CFG['provisionerDsn'],'ZHIQI_PROVIDER_CONFIG':str(STATE/'provider-private.json')}
     process=None;bridge=None
     def start():
-        with open(STATE/'provision-process.log','a') as log:p=subprocess.Popen([os.environ['MCPGUARD_TEST_BINARY']],cwd=ROOT,env=env,stdout=log,stderr=log)
+        with open(STATE/'provision-process.log','a') as log:p=subprocess.Popen([os.environ['ZHIQI_TEST_BINARY']],cwd=ROOT,env=env,stdout=log,stderr=log)
         def ready():
             if p.poll() is not None:raise AssertionError('gateway startup failed')
             try:return wire.http(port,'/healthz',method='GET')[0]==200
@@ -31,7 +31,7 @@ def main():
     def stop():
         if process and process.poll() is None:process.send_signal(signal.SIGTERM);process.wait(timeout=10)
     def run_worker(org,grant,override=None):
-        result=subprocess.run([os.environ['MCPGUARD_TEST_PROVISION_BINARY'],'run',org,grant],cwd=ROOT,env=worker_env|(override or {}),capture_output=True,text=True,timeout=35)
+        result=subprocess.run([os.environ['ZHIQI_TEST_PROVISION_BINARY'],'run',org,grant],cwd=ROOT,env=worker_env|(override or {}),capture_output=True,text=True,timeout=35)
         # Neither failure diagnostics nor successful receipts may expose any connection secret.
         output=result.stdout+result.stderr
         forbidden=[CFG['provisioner_password'],*[s.split('@')[0].split(':')[-1] for s in private['managers'].values()]]
@@ -53,7 +53,7 @@ def main():
             status,_,body=wire.http(port,'/console/api/v2/access-requests/'+submitted['requestId']+'/decisions',body=decision,headers=headers)
             approved=json.loads(body)
             check(status==200 and approved['grant']['state']=='PROVISIONING' and 'accountId' not in approved['grant'],'approval remains provisioning before actual native verification')
-            bad=run_worker(submitted['orgId'],approved['grant']['grantId'],{'MCPGUARD_METADATA_DSN':CFG['MCPGUARD_METADATA_DSN']})
+            bad=run_worker(submitted['orgId'],approved['grant']['grantId'],{'ZHIQI_METADATA_DSN':CFG['ZHIQI_METADATA_DSN']})
             check(bad.returncode!=0,'ordinary gateway database identity cannot run management worker')
             result=run_worker(submitted['orgId'],approved['grant']['grantId'])
             check(result.returncode==0,'separate worker creates and verifies actual PG account')

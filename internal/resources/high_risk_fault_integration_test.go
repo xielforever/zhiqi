@@ -11,8 +11,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 // The RA-12 fixture provisions separate disposable metadata and business
@@ -114,14 +114,14 @@ func (f *highRiskFaultFixture) installNative(t *testing.T) {
 		t.Fatal("install disposable orders fixture: ", err)
 	}
 	t.Cleanup(func() {
-		if _, err := f.nativeAdmin.Exec(f.ctx, "DROP SCHEMA mcpguard_w2_fixture CASCADE; DROP ROLE mcpguard_w2_fixture_owner"); err != nil {
+		if _, err := f.nativeAdmin.Exec(f.ctx, "DROP SCHEMA zhiqi_w2_fixture CASCADE; DROP ROLE zhiqi_w2_fixture_owner"); err != nil {
 			t.Error("remove test-owned orders fixture: ", err)
 		}
 	})
 	role := pgx.Identifier{f.snapshot.Binding.NativeIdentity}.Sanitize()
-	if _, err := f.nativeAdmin.Exec(f.ctx, `GRANT USAGE ON SCHEMA mcpguard_w2_fixture TO `+role+`;
- GRANT EXECUTE ON FUNCTION mcpguard_w2_fixture.update_order_amount(text,bigint),
-    mcpguard_w2_fixture.create_orders_index(text), mcpguard_w2_fixture.delete_cancelled_order(text,bigint) TO `+role); err != nil {
+	if _, err := f.nativeAdmin.Exec(f.ctx, `GRANT USAGE ON SCHEMA zhiqi_w2_fixture TO `+role+`;
+ GRANT EXECUTE ON FUNCTION zhiqi_w2_fixture.update_order_amount(text,bigint),
+    zhiqi_w2_fixture.create_orders_index(text), zhiqi_w2_fixture.delete_cancelled_order(text,bigint) TO `+role); err != nil {
 		t.Fatal("grant only the fixed fixture operations: ", err)
 	}
 }
@@ -158,7 +158,7 @@ func (f *highRiskFaultFixture) orderSnapshot(t *testing.T) string {
 	t.Helper()
 	var snapshot string
 	if err := f.nativeAdmin.QueryRow(f.ctx, `SELECT jsonb_agg(o ORDER BY tenant_id,order_id)::text
- FROM mcpguard_w2_fixture.orders o`).Scan(&snapshot); err != nil {
+ FROM zhiqi_w2_fixture.orders o`).Scan(&snapshot); err != nil {
 		t.Fatal("snapshot native fixture orders: ", err)
 	}
 	return snapshot
@@ -171,20 +171,20 @@ func TestHighRiskAuditWriteFailure(t *testing.T) {
 	sequence := "audit_fault_count_" + uuid.New().String()[:8]
 	function := "reject_dispatch_" + uuid.New().String()[:8]
 	trigger := pgx.Identifier{function}.Sanitize()
-	qualifiedFunction := pgx.Identifier{"mcpguard_ra", function}.Sanitize()
-	qualifiedSequence := pgx.Identifier{"mcpguard_ra", sequence}.Sanitize()
+	qualifiedFunction := pgx.Identifier{"zhiqi_ra", function}.Sanitize()
+	qualifiedSequence := pgx.Identifier{"zhiqi_ra", sequence}.Sanitize()
 	// The sequence marks exactly the rejected INSERT, independently of rollback.
 	if _, err := f.admin.Exec(f.ctx, `CREATE SEQUENCE `+qualifiedSequence+`;
- GRANT USAGE ON SEQUENCE `+qualifiedSequence+` TO mcpguard_contexts;
+ GRANT USAGE ON SEQUENCE `+qualifiedSequence+` TO zhiqi_contexts;
  CREATE FUNCTION `+qualifiedFunction+`() RETURNS trigger LANGUAGE plpgsql AS $fault$
- BEGIN PERFORM nextval('mcpguard_ra.`+sequence+`'); RAISE EXCEPTION 'isolated audit storage failure'; END $fault$;
- CREATE TRIGGER `+trigger+` BEFORE INSERT ON mcpguard_ra.high_risk_audit FOR EACH ROW
+ BEGIN PERFORM nextval('zhiqi_ra.`+sequence+`'); RAISE EXCEPTION 'isolated audit storage failure'; END $fault$;
+ CREATE TRIGGER `+trigger+` BEFORE INSERT ON zhiqi_ra.high_risk_audit FOR EACH ROW
  WHEN (NEW.org_id='`+f.applicant.OrgID+`' AND NEW.action_id='`+id+`' AND NEW.event_kind='DISPATCH_INTENT')
  EXECUTE FUNCTION `+qualifiedFunction+`()`); err != nil {
 		t.Fatal("install scoped test-only audit failure: ", err)
 	}
 	t.Cleanup(func() {
-		_, err := f.admin.Exec(f.ctx, `DROP TRIGGER IF EXISTS `+trigger+` ON mcpguard_ra.high_risk_audit;
+		_, err := f.admin.Exec(f.ctx, `DROP TRIGGER IF EXISTS `+trigger+` ON zhiqi_ra.high_risk_audit;
  DROP FUNCTION `+qualifiedFunction+`(); DROP SEQUENCE `+qualifiedSequence)
 		if err != nil {
 			t.Error("remove test-only audit failure: ", err)
@@ -203,11 +203,11 @@ func TestHighRiskAuditWriteFailure(t *testing.T) {
 	var critical, ledgerIntent int
 	if err := f.admin.QueryRow(f.ctx, `SELECT w.state, h.consumed_at IS NULL AND h.dispatch_at IS NULL
    AND h.code_digest IS NOT NULL AND h.code_ciphertext IS NOT NULL,
-   (SELECT count(*) FROM mcpguard_ra.high_risk_audit a WHERE a.org_id=h.org_id AND a.action_id=h.action_id
+   (SELECT count(*) FROM zhiqi_ra.high_risk_audit a WHERE a.org_id=h.org_id AND a.action_id=h.action_id
       AND a.event_kind IN ('CODE_CONSUMED','DISPATCH_INTENT')),
-   (SELECT count(*) FROM mcpguard_ra.write_audit a WHERE a.org_id=h.org_id AND a.request_id=h.action_id
+   (SELECT count(*) FROM zhiqi_ra.write_audit a WHERE a.org_id=h.org_id AND a.request_id=h.action_id
       AND a.event_type='DISPATCH_INTENT')
- FROM mcpguard_ra.high_risk_writes h JOIN mcpguard_ra.write_requests w
+ FROM zhiqi_ra.high_risk_writes h JOIN zhiqi_ra.write_requests w
  ON w.org_id=h.org_id AND w.request_id=h.action_id WHERE h.org_id=$1 AND h.action_id=$2`,
 		f.applicant.OrgID, id).Scan(&state, &unconsumed, &critical, &ledgerIntent); err != nil {
 		t.Fatal("read back audit and authorization after fault: ", err)
@@ -219,7 +219,7 @@ func TestHighRiskAuditWriteFailure(t *testing.T) {
 	if pools := f.writes.Manager.PoolCount(); pools != 0 || f.orderSnapshot(t) != before {
 		t.Fatalf("failed critical audit reached native dispatch: nativePools=%d", pools)
 	}
-	if _, err := f.admin.Exec(f.ctx, "DROP TRIGGER "+trigger+" ON mcpguard_ra.high_risk_audit"); err != nil {
+	if _, err := f.admin.Exec(f.ctx, "DROP TRIGGER "+trigger+" ON zhiqi_ra.high_risk_audit"); err != nil {
 		t.Fatal("restore audit storage before an explicit resubmission: ", err)
 	}
 	if err := f.writes.RecoverHighRisk(f.ctx); err != nil {
@@ -234,11 +234,11 @@ func TestHighRiskAuditWriteFailure(t *testing.T) {
 		t.Fatalf("explicit submission after zero dispatch should update once: state=%s err=%v", result.State, err)
 	}
 	var amount, version int
-	if err := f.nativeAdmin.QueryRow(f.ctx, `SELECT amount, version FROM mcpguard_w2_fixture.orders
+	if err := f.nativeAdmin.QueryRow(f.ctx, `SELECT amount, version FROM zhiqi_w2_fixture.orders
  WHERE tenant_id='tenant_a' AND order_id='order_recalc_1'`).Scan(&amount, &version); err != nil || amount != 120 || version != 2 {
 		t.Fatalf("explicit resubmission native result: amount=%d version=%d err=%v", amount, version, err)
 	}
-	if err := f.admin.QueryRow(f.ctx, `SELECT count(*) FROM mcpguard_ra.high_risk_audit
+	if err := f.admin.QueryRow(f.ctx, `SELECT count(*) FROM zhiqi_ra.high_risk_audit
  WHERE org_id=$1 AND action_id=$2 AND event_kind='DISPATCH_INTENT'`, f.applicant.OrgID, id).Scan(&ledgerIntent); err != nil || ledgerIntent != 1 {
 		t.Fatalf("explicit resubmission dispatch intent count: %d err=%v", ledgerIntent, err)
 	}

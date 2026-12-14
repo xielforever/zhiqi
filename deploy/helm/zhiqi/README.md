@@ -1,4 +1,4 @@
-# 执契（MCPGuard）Kubernetes Helm Chart
+# 执契（执契）Kubernetes Helm Chart
 
 执契在目标命名空间拆分为两个 Deployment：`zhiqi-console` 提供控制台静态页面和同源反向代理，`zhiqi` 运行 Go 网关（MCP、控制台 API、审批、资源、用户管理、通知渠道与连接器）。网关只监听 Pod 回环，`gateway-ingress` sidecar 在集群内暴露一个仅前端可访问的入口；控制台与客户端可通过受控网关或经 Kubernetes 鉴权的 port-forward 访问 `zhiqi-console`。
 
@@ -16,7 +16,7 @@ Chart 仓库内的 `values.yaml` 与 `values-dev.yaml`、`values-staging.yaml`�
 ### 元数据库配置模式
 
 - `metadata.source=nacos`（默认）：注入 `ZHIQI_METADATA_SOURCE=nacos`、`ZHIQI_NACOS_*`、`ZHIQI_METADATA_PASSWORD`（来自 `metadata.passwordSecret`）与 `ZHIQI_METADATA_CA_FILE`（来自 `metadata.caSecret`）。配置变更后重启 Pod 生效。
-- `metadata.source=env`：注入 `ZHIQI_METADATA_SOURCE=env` 与 `MCPGUARD_METADATA_DSN`（来自 `metadata.dsnSecret`），无需 Nacos 依赖；若同时填写 `metadata.caSecret`，会额外挂载 `/etc/zhiqi/postgres/ca.crt` 并设置 `ZHIQI_METADATA_CA_FILE`。
+- `metadata.source=env`：注入 `ZHIQI_METADATA_SOURCE=env` 与 `ZHIQI_METADATA_DSN`（来自 `metadata.dsnSecret`），无需 Nacos 依赖；若同时填写 `metadata.caSecret`，会额外挂载 `/etc/zhiqi/postgres/ca.crt` 并设置 `ZHIQI_METADATA_CA_FILE`。
 
 ### 可选与可覆盖参数
 
@@ -62,6 +62,6 @@ kubectl --context "$KUBE_CONTEXT" -n "$NAMESPACE" port-forward --address 127.0.0
 
 ## 验收与回退
 
-- 存活失败与元库未就绪分别通过 `mcpguard probe live` 和 `mcpguard probe ready` 诊断；前端存活使用 `/livez`，就绪使用经网关代理的 `/readyz`。
+- 存活失败与元库未就绪分别通过 `zhiqi probe live` 和 `zhiqi probe ready` 诊断；前端存活使用 `/livez`，就绪使用经网关代理的 `/readyz`。
 - 回退时暂停接入并核对在途动作。首次发布失败时将 Deployment 缩为零副本，保留迁移回执与备份；后续升级回退到已核对架构兼容的上一版镜像及配置。
-- 发布条件和生产验收分别由 [#24](https://github.com/xielforever/MCPGuard/issues/24) 和 [#25](https://github.com/xielforever/MCPGuard/issues/25) 管理。
+- 发布条件和生产验收分别由 [#24](https://github.com/xielforever/zhiqi/issues/24) 和 [#25](https://github.com/xielforever/zhiqi/issues/25) 管理。

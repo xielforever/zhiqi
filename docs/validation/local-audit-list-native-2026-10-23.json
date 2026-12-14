@@ -1,12 +1,12 @@
 {
   "status": "PASS",
   "verifiedAtUTC": "2026-10-23 13:55:48 UTC",
-  "server": "mcpguard_local",
+  "server": "zhiqi_local",
   "tool": "audit.list",
-  "invocation": "Current chat native tool mcp__mcpguard_local__audit_list",
+  "invocation": "Current chat native tool mcp__zhiqi_local__audit_list",
   "nativeToolCatalog": [
-    "mcp__mcpguard_local__audit_list",
-    "mcp__mcpguard_local__pg_get_demo_item"
+    "mcp__zhiqi_local__audit_list",
+    "mcp__zhiqi_local__pg_get_demo_item"
   ],
   "calls": [
     {

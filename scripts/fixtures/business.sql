@@ -12,7 +12,7 @@ INSERT INTO demo.items VALUES
  ('scope_b','item_demo_b_only','Only visible in scope B',1)
 ON CONFLICT(scope_id,item_id) DO UPDATE SET note=EXCLUDED.note,version=EXCLUDED.version;
 REVOKE ALL ON SCHEMA demo,public FROM PUBLIC;
-REVOKE ALL ON demo.items FROM PUBLIC,mcpguard_reader;
-GRANT USAGE ON SCHEMA demo TO mcpguard_reader;
-GRANT SELECT ON demo.items TO mcpguard_reader;
-ALTER ROLE mcpguard_reader SET default_transaction_read_only=on;
+REVOKE ALL ON demo.items FROM PUBLIC,zhiqi_reader;
+GRANT USAGE ON SCHEMA demo TO zhiqi_reader;
+GRANT SELECT ON demo.items TO zhiqi_reader;
+ALTER ROLE zhiqi_reader SET default_transaction_read_only=on;

@@ -43,14 +43,14 @@ CLEANED 只证明本轮托管模板清理及禁止新登录。它不等于所有
 
 ## 入口、部署与兼容
 
-仍使用独立 mcpguard-provision 及管理凭据，网关不加载原生管理 DSN，也不发布恢复/清理 MCP 工具。显式管理升级顺序为：安装原生提供方增量，应用目录迁移 004，更新运行角色授权，再启动使用新二进制的开通/恢复进程。应用启动不自动迁移、安装或启动后台任务。
+仍使用独立 zhiqi-provision 及管理凭据，网关不加载原生管理 DSN，也不发布恢复/清理 MCP 工具。显式管理升级顺序为：安装原生提供方增量，应用目录迁移 004，更新运行角色授权，再启动使用新二进制的开通/恢复进程。应用启动不自动迁移、安装或启动后台任务。
 
 ```text
-mcpguard-provision install-provider /private/one-pg-targets.json
-mcpguard-catalog migrate
-mcpguard-catalog grant-provision-runtime <metadata_worker_role>
-mcpguard-provision recover <orgId> <grantId>
-mcpguard-provision recover-once
+zhiqi-provision install-provider /private/one-pg-targets.json
+zhiqi-catalog migrate
+zhiqi-catalog grant-provision-runtime <metadata_worker_role>
+zhiqi-provision recover <orgId> <grantId>
+zhiqi-provision recover-once
 ```
 
 recover-once 每轮最多选择 10 个到期任务；它是显式、有界的运维入口。本阶段没有为用户创建定时任务或部署常驻进程。run/run-once 继续服务正常首次开通；对已有任务重放只读取当前记录，不重新获得建号资格。
@@ -71,7 +71,7 @@ python3 scripts/recovery_fixture.py smoke
 python3 scripts/recovery_fixture.py contracts
 ```
 
-脚本每次创建新场景，私有状态保留在 ~/.local/state/mcpguard-ra06，构建和当前指针位于忽略提交的 .dev/ra06-*。按顺序运行，最后的故障进程检查会改变其自有测试资源的申请资格。原 RA-04/05 脚本、状态指针和场景不覆盖。
+脚本每次创建新场景，私有状态保留在 ~/.local/state/zhiqi-ra06，构建和当前指针位于忽略提交的 .dev/ra06-*。按顺序运行，最后的故障进程检查会改变其自有测试资源的申请资格。原 RA-04/05 脚本、状态指针和场景不覆盖。
 
 实际进程中断使用仅存在于 Go 测试二进制的检查点，生产 CLI 没有崩溃开关、任意 SQL 或检查点路径参数。验证区分真实 SIGKILL、真实 PG 效果，以及模拟的网络不可用/回执丢失；这些证据不代替真实桌面客户端、人工体验或生产部署验收。
 

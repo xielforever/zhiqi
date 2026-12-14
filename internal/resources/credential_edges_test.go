@@ -13,8 +13,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 func TestCredentialAdditionalBoundariesIntegration(t *testing.T) {
@@ -79,13 +79,13 @@ func TestCredentialAdditionalBoundariesIntegration(t *testing.T) {
 			t.Fatal(e)
 		}
 		defer rollback(tx)
-		if _, e = tx.Exec(f.ctx, "ALTER TABLE mcpguard_ra.credential_key_usage DISABLE TRIGGER credential_usage_guard"); e != nil {
+		if _, e = tx.Exec(f.ctx, "ALTER TABLE zhiqi_ra.credential_key_usage DISABLE TRIGGER credential_usage_guard"); e != nil {
 			t.Fatal(e)
 		}
-		if _, e = tx.Exec(f.ctx, "UPDATE mcpguard_ra.credential_key_usage SET use_count=4294967296 WHERE fingerprint=$1", f.config.Issuer.KeyFingerprint); e != nil {
+		if _, e = tx.Exec(f.ctx, "UPDATE zhiqi_ra.credential_key_usage SET use_count=4294967296 WHERE fingerprint=$1", f.config.Issuer.KeyFingerprint); e != nil {
 			t.Fatal(e)
 		}
-		if _, e = tx.Exec(f.ctx, "ALTER TABLE mcpguard_ra.credential_key_usage ENABLE TRIGGER credential_usage_guard"); e != nil {
+		if _, e = tx.Exec(f.ctx, "ALTER TABLE zhiqi_ra.credential_key_usage ENABLE TRIGGER credential_usage_guard"); e != nil {
 			t.Fatal(e)
 		}
 		if e = tx.Commit(f.ctx); e != nil {
@@ -105,7 +105,7 @@ func TestCredentialAdditionalBoundariesIntegration(t *testing.T) {
 		if e := ImportCredentials(f.ctx, f.dsn, raw); !errors.Is(e, ErrConflict) {
 			t.Fatal("key id silently changed key material")
 		}
-		f.config.Issuer.KeyFingerprint = f.keys.(*filePackageKeys).keys[f.people["alice"].OrgID+"/mcpguard.test/reference.v1"].Fingerprint()
+		f.config.Issuer.KeyFingerprint = f.keys.(*filePackageKeys).keys[f.people["alice"].OrgID+"/zhiqi.test/reference.v1"].Fingerprint()
 		f.config.Issuer.Version = "1"
 		f.config.Issuer.Enabled = false
 		raw, _ = json.Marshal(f.config)
@@ -118,7 +118,7 @@ func TestCredentialAdditionalBoundariesIntegration(t *testing.T) {
 			f := newCredentialFixture(t)
 			status, out := f.issue(t, "alice", 0)
 			suffix := strings.ReplaceAll(out.Request.OrgID, "-", "")
-			sql := `CREATE FUNCTION mcpguard_ra.credential_fault_` + suffix + `() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.org_id='` + out.Request.OrgID + `' AND NEW.event_type='` + event + `' THEN RAISE EXCEPTION 'injected critical audit failure';END IF;RETURN NEW;END $$;CREATE TRIGGER credential_fault_` + suffix + ` BEFORE INSERT ON mcpguard_ra.credential_audit FOR EACH ROW EXECUTE FUNCTION mcpguard_ra.credential_fault_` + suffix + `();`
+			sql := `CREATE FUNCTION zhiqi_ra.credential_fault_` + suffix + `() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.org_id='` + out.Request.OrgID + `' AND NEW.event_type='` + event + `' THEN RAISE EXCEPTION 'injected critical audit failure';END IF;RETURN NEW;END $$;CREATE TRIGGER credential_fault_` + suffix + ` BEFORE INSERT ON zhiqi_ra.credential_audit FOR EACH ROW EXECUTE FUNCTION zhiqi_ra.credential_fault_` + suffix + `();`
 			if _, e := f.admin.Exec(f.ctx, sql); e != nil {
 				t.Fatal(e)
 			}
@@ -165,11 +165,11 @@ func TestCredentialV4UpgradeIntegration(t *testing.T) {
 		if _, e = target.Exec(f.ctx, string(migrationBytes(v))); e != nil {
 			t.Fatal(e)
 		}
-		if _, e = target.Exec(f.ctx, "INSERT INTO mcpguard_ra.schema_versions VALUES($1,$2)", v, migrationChecksum(v)); e != nil {
+		if _, e = target.Exec(f.ctx, "INSERT INTO zhiqi_ra.schema_versions VALUES($1,$2)", v, migrationChecksum(v)); e != nil {
 			t.Fatal(e)
 		}
 	}
-	rows, e := target.Query(f.ctx, `SELECT table_schema||'.'||table_name FROM information_schema.columns WHERE column_name='org_id' AND table_schema IN ('mcpguard','mcpguard_ra') GROUP BY table_schema,table_name ORDER BY table_schema,table_name`)
+	rows, e := target.Query(f.ctx, `SELECT table_schema||'.'||table_name FROM information_schema.columns WHERE column_name='org_id' AND table_schema IN ('zhiqi','zhiqi_ra') GROUP BY table_schema,table_name ORDER BY table_schema,table_name`)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -215,16 +215,16 @@ func TestCredentialV4UpgradeIntegration(t *testing.T) {
 		}
 	}
 	var packages int
-	if target.QueryRow(f.ctx, "SELECT count(*) FROM mcpguard_ra.credential_packages").Scan(&packages) != nil || packages != 0 {
+	if target.QueryRow(f.ctx, "SELECT count(*) FROM zhiqi_ra.credential_packages").Scan(&packages) != nil || packages != 0 {
 		t.Fatal("migration manufactured packages")
 	}
-	binary := os.Getenv("MCPGUARD_TEST_CATALOG_BINARY")
-	cmd := exec.Command(binary, "grant-credential-runtime", "mcpguard_credentials")
-	cmd.Env = append(os.Environ(), "MCPGUARD_MIGRATION_DSN="+dsn)
+	binary := os.Getenv("ZHIQI_TEST_CATALOG_BINARY")
+	cmd := exec.Command(binary, "grant-credential-runtime", "zhiqi_credentials")
+	cmd.Env = append(os.Environ(), "ZHIQI_MIGRATION_DSN="+dsn)
 	if result, e := cmd.CombinedOutput(); e != nil {
 		t.Fatal("upgrade runtime grants failed, bytes: ", len(result))
 	}
-	address, _ = url.Parse(os.Getenv("MCPGUARD_TEST_CREDENTIAL_DSN"))
+	address, _ = url.Parse(os.Getenv("ZHIQI_TEST_CREDENTIAL_DSN"))
 	address.Path = "/" + database
 	store, e := metadata.Open(f.ctx, address.String(), f.s.Catalog.Store.Vault)
 	if e != nil {

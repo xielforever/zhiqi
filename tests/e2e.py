@@ -16,8 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("dev", ROOT / "scripts/dev.py")
 dev = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(dev)
-if os.environ.get("MCPGUARD_TEST_STATE"):
-    dev.STATE = Path(os.environ["MCPGUARD_TEST_STATE"])
+if os.environ.get("ZHIQI_TEST_STATE"):
+    dev.STATE = Path(os.environ["ZHIQI_TEST_STATE"])
 CFG = dev.load()
 PROFILE = "2025-11-25"
 CHECKS = []
@@ -62,7 +62,7 @@ class HTTPMCP:
         initialized = json.loads(body)["result"]
         check(initialized["protocolVersion"] == PROFILE, "HTTP protocol profile")
         info = initialized["serverInfo"]
-        check(info["name"] == "MCPGuard" and info["title"] == "执契", "HTTP server identity and display title")
+        check(info["name"] == "zhiqi" and info["title"] == "执契", "HTTP server identity and display title")
         self.sid = next(v for k, v in headers.items() if k.lower() == "mcp-session-id")
         self.headers = {"Mcp-Session-Id": self.sid, "MCP-Protocol-Version": PROFILE}
         status, _, _ = http(port, "/mcp", self.token, {"jsonrpc": "2.0", "method": "notifications/initialized"}, self.headers)
@@ -95,11 +95,11 @@ class StdioMCP:
     def __init__(self, port, employee="alice"):
         env = os.environ.copy()
         for k in list(env):
-            if k.startswith("MCPGUARD_"):
+            if k.startswith("ZHIQI_"):
                 env.pop(k)
-        env["MCPGUARD_TOKEN"] = CFG[employee + "_token"]
+        env["ZHIQI_TOKEN"] = CFG[employee + "_token"]
         self.p = subprocess.Popen(
-            [os.environ.get("MCPGUARD_TEST_CONNECT_BINARY", str(ROOT / "bin/mcpguard-connect")),
+            [os.environ.get("ZHIQI_TEST_CONNECT_BINARY", str(ROOT / "bin/zhiqi-connect")),
              "-gateway", f"http://127.0.0.1:{port}/mcp", "-allow-loopback-http"],
             cwd=ROOT, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             encoding="utf-8", bufsize=1,
@@ -111,7 +111,7 @@ class StdioMCP:
         initialized = self.receive("init")["result"]
         check(initialized["protocolVersion"] == PROFILE, "stdio initialize: " + employee)
         info = initialized["serverInfo"]
-        check(info["name"] == "mcpguard-connect" and info["title"] == "执契连接器", "stdio server identity and display title")
+        check(info["name"] == "zhiqi-connect" and info["title"] == "执契连接器", "stdio server identity and display title")
         self.send("notifications/initialized", {})
 
     def _reader(self):
@@ -168,10 +168,10 @@ class GatewayProcess:
     def __init__(self, port):
         self.log = open(dev.STATE / "gateway-e2e.log", "a")
         env = dev.runtime_env(CFG)
-        for key in ("MCPGUARD_NATIVE_CONFIG","MCPGUARD_CONSOLE_CONFIG","MCPGUARD_NOTIFICATION_CONFIG"):
+        for key in ("ZHIQI_NATIVE_CONFIG","ZHIQI_CONSOLE_CONFIG","ZHIQI_NOTIFICATION_CONFIG"):
             env.pop(key,None)
-        env["MCPGUARD_LISTEN"] = f"127.0.0.1:{port}"
-        self.p = subprocess.Popen([os.environ.get("MCPGUARD_TEST_BINARY", str(ROOT / "bin/mcpguard"))], cwd=ROOT, env=env, stdout=self.log, stderr=self.log)
+        env["ZHIQI_LISTEN"] = f"127.0.0.1:{port}"
+        self.p = subprocess.Popen([os.environ.get("ZHIQI_TEST_BINARY", str(ROOT / "bin/zhiqi"))], cwd=ROOT, env=env, stdout=self.log, stderr=self.log)
         def ready():
             if self.p.poll() is not None:
                 raise AssertionError("Gateway startup failed; see .dev/gateway-e2e.log")
@@ -215,7 +215,7 @@ def stdio_cancel_isolation(port, alice):
     env = os.environ.copy()
     for k in ("DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_TLS", "DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH"):
         env.pop(k, None)
-    lock = subprocess.Popen(["docker", "--host=unix:///var/run/docker.sock", "exec", "-i", CFG["container"], "psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "mcpguard_business"], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
+    lock = subprocess.Popen(["docker", "--host=unix:///var/run/docker.sock", "exec", "-i", CFG["container"], "psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "zhiqi_business"], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
     bridge = None
     try:
         lock.stdin.write("BEGIN; LOCK TABLE demo.items IN ACCESS EXCLUSIVE MODE; SELECT 'locked';\n")
@@ -225,12 +225,12 @@ def stdio_cancel_isolation(port, alice):
         params = {"name": "pg.get_demo_item", "arguments": {"itemId": "item_demo_1"}}
         bridge.send("tools/call", params, "cancel-me")
         bridge.send("tools/call", params, "keep-me")
-        query = "SELECT count(*) FROM pg_stat_activity WHERE application_name='mcpguard-native-reader' AND wait_event_type='Lock' AND query LIKE 'SELECT item_id%';"
-        until(lambda: scalar("mcpguard_business", query) == "2", 1.5)
+        query = "SELECT count(*) FROM pg_stat_activity WHERE application_name='zhiqi-native-reader' AND wait_event_type='Lock' AND query LIKE 'SELECT item_id%';"
+        until(lambda: scalar("zhiqi_business", query) == "2", 1.5)
         start = time.monotonic()
         bridge.send("notifications/cancelled", {"requestId": "cancel-me", "reason": "independent wire test"})
         check({t["name"] for t in bridge.call("tools/list", ident="while-blocked", timeout=1)["tools"]} == {"pg.get_demo_item", "audit.list", "gateway.health"} | CONTROL_TOOLS, "stdio processes independent request while native calls are blocked")
-        until(lambda: scalar("mcpguard_business", query) == "1", 1)
+        until(lambda: scalar("zhiqi_business", query) == "1", 1)
         check(time.monotonic() - start < 1.5, "stdio cancellation reaches one real PG query before deadline")
         lock.stdin.write("ROLLBACK;\n\\q\n")
         lock.stdin.flush()

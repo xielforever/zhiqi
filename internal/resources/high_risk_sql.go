@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 type HighRiskOperation string
@@ -20,7 +20,7 @@ const (
 	HighRiskDeleteOrderID                   = "order_cancelled_1"
 	HighRiskIndexName                       = "orders_shipping_lookup_idx"
 
-	highRiskSchema          = "mcpguard_w2_fixture"
+	highRiskSchema          = "zhiqi_w2_fixture"
 	highRiskTable           = "orders"
 	highRiskIndexColumn     = "shipping_code"
 	highRiskIndexDefinition = "CREATE INDEX " + HighRiskIndexName + " ON " + highRiskSchema + "." + highRiskTable + " USING btree (" + highRiskIndexColumn + ")"
@@ -74,28 +74,28 @@ type HighRiskNativeResult struct {
 
 // These queries invoke only the functions installed by the disposable orders fixture.
 const (
-	updateOrderAmountSQL    = `SELECT outcome,affected_rows,new_version FROM mcpguard_w2_fixture.update_order_amount($1,$2)`
-	createOrdersIndexSQL    = `SELECT mcpguard_w2_fixture.create_orders_index($1)`
-	deleteCancelledOrderSQL = `SELECT outcome,affected_rows FROM mcpguard_w2_fixture.delete_cancelled_order($1,$2)`
+	updateOrderAmountSQL    = `SELECT outcome,affected_rows,new_version FROM zhiqi_w2_fixture.update_order_amount($1,$2)`
+	createOrdersIndexSQL    = `SELECT zhiqi_w2_fixture.create_orders_index($1)`
+	deleteCancelledOrderSQL = `SELECT outcome,affected_rows FROM zhiqi_w2_fixture.delete_cancelled_order($1,$2)`
 	verifyOrdersIndexSQL    = `SELECT pg_get_indexdef(i.indexrelid), i.indisvalid AND i.indisready AND i.indislive AND NOT i.indisunique
  FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid
- WHERE i.indexrelid=to_regclass('mcpguard_w2_fixture.orders_shipping_lookup_idx')
- AND i.indrelid=to_regclass('mcpguard_w2_fixture.orders') AND c.relkind='i'`
+ WHERE i.indexrelid=to_regclass('zhiqi_w2_fixture.orders_shipping_lookup_idx')
+ AND i.indrelid=to_regclass('zhiqi_w2_fixture.orders') AND c.relkind='i'`
 )
 
 // The verified RA write account keeps its existing own-row permissions on
 // resource_demo.items. It can reach fixture orders only through these three
 // functions, owned by the fixture's unprivileged NOLOGIN role.
 const highRiskRoleCheck = `WITH fixture_owner AS (
- SELECT oid FROM pg_roles owner_role WHERE rolname='mcpguard_w2_fixture_owner'
+ SELECT oid FROM pg_roles owner_role WHERE rolname='zhiqi_w2_fixture_owner'
  AND NOT (rolcanlogin OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)
  AND NOT EXISTS(SELECT FROM pg_auth_members WHERE member=owner_role.oid)
 ), fixed_functions AS (
  SELECT f.oid FROM pg_proc f JOIN fixture_owner o ON f.proowner=o.oid
  WHERE f.prosecdef AND f.oid IN (
-  to_regprocedure('mcpguard_w2_fixture.update_order_amount(text,bigint)'),
-  to_regprocedure('mcpguard_w2_fixture.create_orders_index(text)'),
-  to_regprocedure('mcpguard_w2_fixture.delete_cancelled_order(text,bigint)'))
+  to_regprocedure('zhiqi_w2_fixture.update_order_amount(text,bigint)'),
+  to_regprocedure('zhiqi_w2_fixture.create_orders_index(text)'),
+  to_regprocedure('zhiqi_w2_fixture.delete_cancelled_order(text,bigint)'))
  AND f.proconfig=ARRAY['search_path=pg_catalog, pg_temp']
 )
 SELECT session_user::text,current_user::text,current_database(),r.oid::text,
@@ -114,13 +114,13 @@ SELECT session_user::text,current_user::text,current_database(),r.oid::text,
        (p.polcmd='w' AND pg_get_expr(p.polwithcheck,p.polrelid)='(owner_name = CURRENT_USER)')))
   FROM pg_policy p WHERE p.polrelid=to_regclass('resource_demo.items'))
  AND EXISTS(SELECT FROM pg_class c JOIN fixture_owner o ON c.relowner=o.oid
-  WHERE c.oid=to_regclass('mcpguard_w2_fixture.orders') AND c.relkind='r')
+  WHERE c.oid=to_regclass('zhiqi_w2_fixture.orders') AND c.relkind='r')
  AND NOT EXISTS(SELECT FROM pg_class c JOIN pg_namespace n ON c.relnamespace=n.oid
   WHERE n.nspname!~'^pg_' AND n.nspname<>'information_schema' AND c.relkind IN ('r','p','v','m','f')
   AND (c.relowner=r.oid OR (c.oid<>to_regclass('resource_demo.items')::oid AND
    (has_table_privilege(current_user,c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
     OR has_any_column_privilege(current_user,c.oid,'SELECT,INSERT,UPDATE,REFERENCES')))))
- AND has_schema_privilege(current_user,'mcpguard_w2_fixture','USAGE')
+ AND has_schema_privilege(current_user,'zhiqi_w2_fixture','USAGE')
  AND (SELECT count(*)=3 AND bool_and(has_function_privilege(current_user,oid,'EXECUTE')) FROM fixed_functions)
  AND NOT EXISTS(SELECT FROM pg_proc f JOIN pg_namespace n ON f.pronamespace=n.oid
   WHERE n.nspname!~'^pg_' AND n.nspname<>'information_schema' AND f.prosecdef
@@ -151,7 +151,7 @@ func (s *WriteService) nativeHighRisk(ctx context.Context, p metadata.Principal,
 	var safe bool
 	if tx.QueryRow(call, highRiskRoleCheck, time.Now().UTC()).Scan(&login, &effective, &database, &oid, &safe) != nil ||
 		!safe || login != snap.Binding.NativeIdentity || login != effective || database != endpoint.Database ||
-		s.Catalog.Store.Pool.QueryRow(call, `SELECT role_oid::text FROM mcpguard_ra.native_observations WHERE org_id=$1 AND account_id=$2 ORDER BY observed_at LIMIT 1`, p.OrgID, *snap.Binding.AccountID).Scan(&expectedOID) != nil ||
+		s.Catalog.Store.Pool.QueryRow(call, `SELECT role_oid::text FROM zhiqi_ra.native_observations WHERE org_id=$1 AND account_id=$2 ORDER BY observed_at LIMIT 1`, p.OrgID, *snap.Binding.AccountID).Scan(&expectedOID) != nil ||
 		oid != expectedOID {
 		return result, ErrDenied
 	}

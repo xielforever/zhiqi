@@ -15,9 +15,9 @@ var errCommitOutcomeUnknown = errors.New("native commit outcome unknown")
 // or cannot be verified. The native pool sends PostgreSQL's CancelRequest for
 // the borrowed connection. Sending that request does not establish an outcome.
 func watchDispatch(ctx context.Context, pool *pgxpool.Pool, org, id string, write bool) (context.Context, func()) {
-	query := `SELECT state='RUNNING' FROM mcpguard_ra.read_plans WHERE org_id=$1 AND plan_id=$2`
+	query := `SELECT state='RUNNING' FROM zhiqi_ra.read_plans WHERE org_id=$1 AND plan_id=$2`
 	if write {
-		query = `SELECT state='EXECUTING' FROM mcpguard_ra.write_requests WHERE org_id=$1 AND request_id=$2`
+		query = `SELECT state='EXECUTING' FROM zhiqi_ra.write_requests WHERE org_id=$1 AND request_id=$2`
 	}
 	call, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})

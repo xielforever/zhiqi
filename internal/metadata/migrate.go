@@ -5,7 +5,7 @@ import (
 	_ "embed"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/xielforever/MCPGuard/internal/pgmigration"
+	"github.com/xielforever/zhiqi/internal/pgmigration"
 )
 
 //go:embed migrations/001_read_slice.sql
@@ -42,7 +42,7 @@ var userManagementDDL string
 var notificationChannelsDDL string
 
 var schema = pgmigration.Set{
-	Schema:  "mcpguard",
+	Schema:  "zhiqi",
 	Scripts: []string{readSliceDDL, authorizationDDL, controlledDDL, groupAuthorizationDDL, jenkinsResourceDDL, connectorsDDL, mysqlConnectorsDDL, connectorProvidersDDL, connectorLifecycleDDL, userManagementDDL, notificationChannelsDDL},
 }
 

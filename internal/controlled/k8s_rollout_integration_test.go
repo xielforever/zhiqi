@@ -12,12 +12,12 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/xielforever/MCPGuard/internal/metadata"
-	"github.com/xielforever/MCPGuard/internal/runtimeconfig"
+	"github.com/xielforever/zhiqi/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/runtimeconfig"
 )
 
 func TestKubernetesRolloutRestartApprovalWorkflow(t *testing.T) {
-	dsn := os.Getenv("MCPGUARD_TEST_METADATA_ADMIN_DSN")
+	dsn := os.Getenv("ZHIQI_TEST_METADATA_ADMIN_DSN")
 	if dsn == "" {
 		t.Skip("isolated metadata fixture required")
 	}
@@ -51,16 +51,16 @@ func TestKubernetesRolloutRestartApprovalWorkflow(t *testing.T) {
 		}
 	}
 	org := uuid.NewString()
-	seed("INSERT INTO mcpguard.authorization_heads(org_id) VALUES($1)", org)
-	seed("INSERT INTO mcpguard.control_heads(org_id) VALUES($1)", org)
-	seed("INSERT INTO mcpguard.control_resources(org_id,id,name,enabled) VALUES($1,$2,'kubernetes',true)", org, uuid.NewString())
+	seed("INSERT INTO zhiqi.authorization_heads(org_id) VALUES($1)", org)
+	seed("INSERT INTO zhiqi.control_heads(org_id) VALUES($1)", org)
+	seed("INSERT INTO zhiqi.control_resources(org_id,id,name,enabled) VALUES($1,$2,'kubernetes',true)", org, uuid.NewString())
 
 	newActor := func(displayName string, canRead bool) metadata.Principal {
 		t.Helper()
 		id := uuid.NewString()
 		token := uuid.NewString() + uuid.NewString()
 		hash := sha256.Sum256([]byte(token))
-		seed(`INSERT INTO mcpguard.principals(org_id,id,display_name,token_hash,expires_at,can_read,scope_id)
+		seed(`INSERT INTO zhiqi.principals(org_id,id,display_name,token_hash,expires_at,can_read,scope_id)
 			VALUES($1,$2,$3,$4,clock_timestamp()+interval '1 hour',$5,'k8s_test')`, org, id, displayName, hash[:], canRead)
 		actor, err := store.VerifyToken(ctx, token)
 		if err != nil {
@@ -71,8 +71,8 @@ func TestKubernetesRolloutRestartApprovalWorkflow(t *testing.T) {
 
 	caller := newActor("k8s caller", true)
 	reviewer := newActor("k8s reviewer", true)
-	seed("INSERT INTO mcpguard.tool_grants(org_id,principal_id,tool_name,allowed) VALUES($1,$2,$3,true)", org, caller.ID, K8sRolloutRestartTool)
-	seed("INSERT INTO mcpguard.reviewer_grants(org_id,principal_id,resource_name,allowed) VALUES($1,$2,'kubernetes',true)", org, reviewer.ID)
+	seed("INSERT INTO zhiqi.tool_grants(org_id,principal_id,tool_name,allowed) VALUES($1,$2,$3,true)", org, caller.ID, K8sRolloutRestartTool)
+	seed("INSERT INTO zhiqi.reviewer_grants(org_id,principal_id,resource_name,allowed) VALUES($1,$2,'kubernetes',true)", org, reviewer.ID)
 
 	svc, err := New(store, nil, "http://127.0.0.1:18080")
 	if err != nil {

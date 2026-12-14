@@ -11,8 +11,8 @@ import (
 func TestPrivateHeadersHaveExplicitHostOnlySink(t *testing.T) {
 	h := PrivateHeaders{caller: strings.Repeat("b", 32), delivery: strings.Repeat("d", 43), context: "context-id." + strings.Repeat("x", 43)}
 	r, _ := http.NewRequest(http.MethodPost, "https://gateway.invalid/mcp", nil)
-	r.Header.Set("X-MCPGuard-Delivery-Token", "untrusted")
-	if h.Apply(r) != nil || r.Header.Get("Authorization") != "Bearer "+h.caller || r.Header.Get("X-MCPGuard-Credential-Context") != h.context || r.Header.Get("X-MCPGuard-Delivery-Token") != "" {
+	r.Header.Set("X-zhiqi-Delivery-Token", "untrusted")
+	if h.Apply(r) != nil || r.Header.Get("Authorization") != "Bearer "+h.caller || r.Header.Get("X-zhiqi-Credential-Context") != h.context || r.Header.Get("X-zhiqi-Delivery-Token") != "" {
 		t.Fatal("wrong transport headers")
 	}
 	var buf bytes.Buffer

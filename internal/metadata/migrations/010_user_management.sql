@@ -1,4 +1,4 @@
-CREATE TABLE mcpguard.console_logins (
+CREATE TABLE zhiqi.console_logins (
   org_id uuid NOT NULL,
   principal_id uuid NOT NULL,
   username text NOT NULL UNIQUE CHECK(length(username) BETWEEN 1 AND 64),
@@ -6,7 +6,7 @@ CREATE TABLE mcpguard.console_logins (
   enabled boolean NOT NULL DEFAULT true,
   updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   PRIMARY KEY(org_id, principal_id),
-  FOREIGN KEY(org_id, principal_id) REFERENCES mcpguard.principals(org_id, id)
+  FOREIGN KEY(org_id, principal_id) REFERENCES zhiqi.principals(org_id, id)
 );
-CREATE INDEX console_logins_enabled_username ON mcpguard.console_logins(username) WHERE enabled;
-REVOKE ALL ON TABLE mcpguard.console_logins FROM PUBLIC;
+CREATE INDEX console_logins_enabled_username ON zhiqi.console_logins(username) WHERE enabled;
+REVOKE ALL ON TABLE zhiqi.console_logins FROM PUBLIC;

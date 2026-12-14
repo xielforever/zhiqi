@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/google/uuid"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -56,7 +56,7 @@ func TestContextSecurityEdgesIntegration(t *testing.T) {
 		blob := f.take(t, "alice", ticket)
 		org := f.people["alice"].OrgID
 		suffix := strings.ReplaceAll(org, "-", "")
-		_, e := f.admin.Exec(f.ctx, `CREATE FUNCTION mcpguard_ra.context_fault_`+suffix+`() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.org_id='`+org+`' AND NEW.event_type='ACTIVATED' THEN RAISE EXCEPTION 'injected context audit fault';END IF;RETURN NEW;END $$;CREATE TRIGGER context_fault_`+suffix+` BEFORE INSERT ON mcpguard_ra.context_audit FOR EACH ROW EXECUTE FUNCTION mcpguard_ra.context_fault_`+suffix+`();`)
+		_, e := f.admin.Exec(f.ctx, `CREATE FUNCTION zhiqi_ra.context_fault_`+suffix+`() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.org_id='`+org+`' AND NEW.event_type='ACTIVATED' THEN RAISE EXCEPTION 'injected context audit fault';END IF;RETURN NEW;END $$;CREATE TRIGGER context_fault_`+suffix+` BEFORE INSERT ON zhiqi_ra.context_audit FOR EACH ROW EXECUTE FUNCTION zhiqi_ra.context_fault_`+suffix+`();`)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -99,7 +99,7 @@ func TestContextSecurityEdgesIntegration(t *testing.T) {
 		}
 		for _, table := range []string{"credential_contexts", "context_commands", "context_audit", "context_activation_versions", "download_task_receipts"} {
 			var data string
-			if f.admin.QueryRow(f.ctx, "SELECT coalesce(jsonb_agg(to_jsonb(t)),'[]'::jsonb)::text FROM mcpguard_ra."+table+" t WHERE org_id=$1", f.people["alice"].OrgID).Scan(&data) != nil {
+			if f.admin.QueryRow(f.ctx, "SELECT coalesce(jsonb_agg(to_jsonb(t)),'[]'::jsonb)::text FROM zhiqi_ra."+table+" t WHERE org_id=$1", f.people["alice"].OrgID).Scan(&data) != nil {
 				t.Fatal("audit query")
 			}
 			for _, secret := range []string{f.clientTokens["alice"], f.proofs["alice"].secret, env.Ciphertext, env.AuthenticationTag, env.Nonce} {

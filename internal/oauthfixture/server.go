@@ -23,8 +23,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/auth"
-	"github.com/xielforever/MCPGuard/internal/metadata"
-	"github.com/xielforever/MCPGuard/internal/uitheme"
+	"github.com/xielforever/zhiqi/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/uitheme"
 )
 
 const Scope = "mcp:read"
@@ -260,7 +260,7 @@ func (s *Server) authorize(w http.ResponseWriter, r *http.Request) {
 	id := random()
 	s.pending[hash(id)] = a
 	s.mu.Unlock()
-	http.SetCookie(w, &http.Cookie{Name: "__Host-mcpguard-consent", Value: id, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: 600})
+	http.SetCookie(w, &http.Cookie{Name: "__Host-zhiqi-consent", Value: id, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: 600})
 	s.showLogin(w, a, "")
 }
 
@@ -271,7 +271,7 @@ func (s *Server) redirect(w http.ResponseWriter, r *http.Request, a authorizatio
 	q.Set("state", a.state)
 	q.Set("iss", s.Config.PublicOrigin)
 	u.RawQuery = q.Encode()
-	http.SetCookie(w, &http.Cookie{Name: "__Host-mcpguard-consent", Value: "", Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: -1})
+	http.SetCookie(w, &http.Cookie{Name: "__Host-zhiqi-consent", Value: "", Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: -1})
 	http.Redirect(w, r, u.String(), http.StatusSeeOther)
 }
 
@@ -284,7 +284,7 @@ func (s *Server) consent(w http.ResponseWriter, r *http.Request) {
 		oauthError(w, 403, "invalid_request")
 		return
 	}
-	c, e := r.Cookie("__Host-mcpguard-consent")
+	c, e := r.Cookie("__Host-zhiqi-consent")
 	if e != nil || len(c.Value) > 128 {
 		oauthError(w, 400, "invalid_request")
 		return
@@ -358,7 +358,7 @@ func (s *Server) client(w http.ResponseWriter, r *http.Request, f url.Values) bo
 		secret = f.Get("client_secret")
 	}
 	if id != s.Config.ClientID || len(secret) > 256 || !matches(secret, s.Config.ClientSecretSHA256) {
-		w.Header().Set("WWW-Authenticate", `Basic realm="MCPGuard test client"`)
+		w.Header().Set("WWW-Authenticate", `Basic realm="zhiqi test client"`)
 		oauthError(w, 401, "invalid_client")
 		return false
 	}

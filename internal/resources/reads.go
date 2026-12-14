@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 // ReadResult is the data payload of one planned production read. It carries no
@@ -196,13 +196,13 @@ func (r *ReadService) claim(ctx context.Context, p metadata.Principal, in v02.Re
 		Input     v02.ReadItemInput
 		Revision  int64
 	}{p.ID, snap, in, row.revision})
-	_, e = tx.Exec(ctx, `INSERT INTO mcpguard_ra.read_plans(org_id,principal_id,plan_id,resource_id,resource_version,binding_id,binding_version,native_identity,secret_version,credential_id,credential_revision,item_id,auth_epoch,plan_hash,state)
+	_, e = tx.Exec(ctx, `INSERT INTO zhiqi_ra.read_plans(org_id,principal_id,plan_id,resource_id,resource_version,binding_id,binding_version,native_identity,secret_version,credential_id,credential_revision,item_id,auth_epoch,plan_hash,state)
  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'RUNNING')`,
 		p.OrgID, p.ID, id, in.ResourceID, snap.Resource.Version, snap.Binding.BindingID, snap.Binding.BindingVersion, snap.Binding.NativeIdentity, snap.Binding.SecretVersion, in.CredentialID, row.revision, in.ItemID, epoch, r.Catalog.Store.Vault.Hash(plan))
 	if e != nil {
 		return Snapshot{}, "", fmt.Errorf("plan insert: %w", e)
 	}
-	if _, e = tx.Exec(ctx, "INSERT INTO mcpguard_ra.read_audit(org_id,principal_id,plan_id,event_type) VALUES($1,$2,$3,'READ_INTENT')", p.OrgID, p.ID, id); e != nil {
+	if _, e = tx.Exec(ctx, "INSERT INTO zhiqi_ra.read_audit(org_id,principal_id,plan_id,event_type) VALUES($1,$2,$3,'READ_INTENT')", p.OrgID, p.ID, id); e != nil {
 		return Snapshot{}, "", fmt.Errorf("audit insert: %w", e)
 	}
 	if e = commit(ctx, tx); e != nil {
@@ -251,11 +251,11 @@ func (r *ReadService) finish(p metadata.Principal, planID, state string, result 
 	if result != nil {
 		cipher = r.Catalog.Store.Vault.Seal(result, "ra-read/"+p.OrgID+"/"+p.ID+"/"+planID)
 	}
-	tag, e := tx.Exec(ctx, "UPDATE mcpguard_ra.read_plans SET state=$3,result_ciphertext=$4 WHERE org_id=$1 AND plan_id=$2 AND state='RUNNING'", p.OrgID, planID, state, cipher)
+	tag, e := tx.Exec(ctx, "UPDATE zhiqi_ra.read_plans SET state=$3,result_ciphertext=$4 WHERE org_id=$1 AND plan_id=$2 AND state='RUNNING'", p.OrgID, planID, state, cipher)
 	if e != nil || tag.RowsAffected() != 1 {
 		return ErrUnavailable
 	}
-	if _, e = tx.Exec(ctx, "INSERT INTO mcpguard_ra.read_audit(org_id,principal_id,plan_id,event_type) VALUES($1,$2,$3,$4)", p.OrgID, p.ID, planID, state); e != nil {
+	if _, e = tx.Exec(ctx, "INSERT INTO zhiqi_ra.read_audit(org_id,principal_id,plan_id,event_type) VALUES($1,$2,$3,$4)", p.OrgID, p.ID, planID, state); e != nil {
 		return ErrUnavailable
 	}
 	if e = commit(ctx, tx); e != nil {

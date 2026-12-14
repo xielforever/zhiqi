@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "MCPGuard resource access",
+    "title": "zhiqi resource access",
     "version": "0.2.0"
   },
   "servers": [
@@ -1878,7 +1878,7 @@
           },
           "audience": {
             "type": "string",
-            "const": "mcpguard-execution"
+            "const": "zhiqi-execution"
           },
           "issuedAt": {
             "$ref": "#/components/schemas/Timestamp"

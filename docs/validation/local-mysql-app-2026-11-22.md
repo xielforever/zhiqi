@@ -1,6 +1,6 @@
 # MySQL App 隔离验收
 
-2026-11-22（新加坡时间）。候选以 `dc44973f7b0980c5d0ae2313675c7965f61cfdda` 为基线，沿用 [Jenkins App](https://github.com/xielforever/MCPGuard/pull/31) 的控制台登记、测试、主体授权和启停流程。安装版 Chrome、DeepSeek Harness `0.2.2-rc.5`、原生 MySQL `8.4.11` 与隔离 PostgreSQL `16.14` 完成实测。DSH 使用 Streamable HTTP。
+2026-11-22（新加坡时间）。候选以 `dc44973f7b0980c5d0ae2313675c7965f61cfdda` 为基线，沿用 [Jenkins App](https://github.com/xielforever/zhiqi/pull/31) 的控制台登记、测试、主体授权和启停流程。安装版 Chrome、DeepSeek Harness `0.2.2-rc.5`、原生 MySQL `8.4.11` 与隔离 PostgreSQL `16.14` 完成实测。DSH 使用 Streamable HTTP。
 
 ## 登记与获准读取
 

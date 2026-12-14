@@ -1,4 +1,4 @@
-// Isolated installed DeepSeek Harness tool registry for MCPGuard fixtures.
+// Isolated installed DeepSeek Harness tool registry for 执契 fixtures.
 // Stdin is a private pipe: transport config, then {tool,args} requests as JSON lines.
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -6,13 +6,13 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
 
-const asar = process.env.MCPGUARD_DSH_ASAR ?? path.join(path.dirname(process.execPath), 'resources', 'app.asar');
+const asar = process.env.ZHIQI_DSH_ASAR ?? path.join(path.dirname(process.execPath), 'resources', 'app.asar');
 const modules = path.join(asar, 'dsh', 'node_modules', '@deepseek-ai');
 const load = (name) => import(pathToFileURL(path.join(modules, name, 'lib', 'index.js')).href);
 const wire = createInterface({ input: process.stdin, crlfDelay: Infinity });
 const inbox = wire[Symbol.asyncIterator]();
-const registerPrefix = 'mcp__mcpguard_ra18__';
-const reply = (message) => console.log('MCPGUARD_DSH ' + JSON.stringify(message));
+const registerPrefix = 'mcp__zhiqi_ra18__';
+const reply = (message) => console.log('ZHIQI_DSH ' + JSON.stringify(message));
 
 function registeredName(names, rawName) {
   const expected = registerPrefix + rawName.replace(/[^A-Za-z0-9_-]/g, '_');
@@ -57,7 +57,7 @@ try {
   await mount(tools.default);
   await mount(executor);
   phase = 'discovery';
-  await mount(client, { ...config, serverName: 'mcpguard_ra18', failOnStartupError: true,
+  await mount(client, { ...config, serverName: 'zhiqi_ra18', failOnStartupError: true,
     startupTimeoutMs: config.startupTimeoutMs ?? 16000, toolCallTimeoutMs: 16000, reconnect: { enabled: false } });
   const names = ctx.tools.definitions().map((tool) => tool.name).filter((name) => name.startsWith(registerPrefix));
   const ready = { event: 'ready', names };

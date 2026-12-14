@@ -1,4 +1,4 @@
-# 本机 mcpguard_local 功能接入审计
+# 本机 zhiqi_local 功能接入审计
 
 后续更新：本报告保留接入前快照。`audit.list` 随后已实现并部署；当前聊天的原生调用验收进展见 [接入记录](local-audit-list-2026-10-23.md)。
 
@@ -15,9 +15,9 @@
 | 项目 | 本轮结果 |
 |---|---|
 | Git HEAD | `a9d2760e97768e2a5fb8b206242036d78cd8a8f1` |
-| 本机连接 | `mcpguard_local`，启用，`http://127.0.0.1:18080/mcp` |
+| 本机连接 | `zhiqi_local`，启用，`http://127.0.0.1:18080/mcp` |
 | 客户端工具白名单/黑名单 | 均未配置 |
-| 当前会话原生工具目录 | 仅 `mcp__mcpguard_local__pg_get_demo_item`，参数为 `itemId` |
+| 当前会话原生工具目录 | 仅 `mcp__zhiqi_local__pg_get_demo_item`，参数为 `itemId` |
 | 当前认证方式 | `dev-tokens` |
 | `GET /healthz` | HTTP 200，`status=up`、`auth=dev-tokens` |
 | 带当前本机身份的 `GET /api/v1/audit?after=0&limit=1` | HTTP 200，返回一条事件，`nextAfter=1` |
@@ -29,7 +29,7 @@
 
 工具目录通过本会话工具元数据检查；上述 HTTP 请求用于验证独立管理接口，不是以脚本替代 MCP 业务工具调用。本轮未重新执行演示读取，之前已保存的原生读取结果见 [原生调用记录](local-native-tool-read-2026-10-23.json)。审计探测只记录事件数量及字段名，没有保存凭据或业务载荷。
 
-构建来源核对：容器内 `/usr/local/bin/mcpguard` 和工作区 `bin/mcpguard` 的 SHA256 均为 `c9f1fdc63367bcfbc26ac7cba37d020e0703662e97332f58f65ce4bff07ed8a0`，与 [OAuth 增量源码清单](oauth-source-manifest-2026-10-22.json) 完全一致；该清单内 12 个源文件按约定归一化换行后的 SHA256 也全部匹配当前工作区。二进制内记录的是当时未提交 OAuth 增量的基线 `c4e56d9...` 和 `modified=true`，不能仅据此判为遗漏当前提交。运行事实与当前核心代码一致。
+构建来源核对：容器内 `/usr/local/bin/zhiqi` 和工作区 `bin/zhiqi` 的 SHA256 均为 `c9f1fdc63367bcfbc26ac7cba37d020e0703662e97332f58f65ce4bff07ed8a0`，与 [OAuth 增量源码清单](oauth-source-manifest-2026-10-22.json) 完全一致；该清单内 12 个源文件按约定归一化换行后的 SHA256 也全部匹配当前工作区。二进制内记录的是当时未提交 OAuth 增量的基线 `c4e56d9...` 和 `modified=true`，不能仅据此判为遗漏当前提交。运行事实与当前核心代码一致。
 
 ## 已实现，但未作为 MCP 工具开放
 
@@ -38,10 +38,10 @@
 | 查询本人审计记录 | 当前网关已提供受认证保护的 `GET /api/v1/audit`，本轮 HTTP 200；`Store.Audit` 按可信组织及主体过滤 | 可优先增加 MCP 包装，复用身份重验及分页。拟议工具名 `audit.list`，当前不存在。只允许 `after`、`limit`；上限 100，不接收调用者指定的组织或用户。现有结果是事件类型、关联 ID、时间等摘要，不含完整历史业务结果 |
 | 存活状态 | 当前网关已有 `GET /healthz`，本轮 HTTP 200 | 可选包装为拟议工具 `gateway.health`，当前不存在。它不检查数据库、授权存储或业务依赖，不能标为完整就绪检查 |
 | OAuth 测试身份服务 | 已实现发现、PKCE S256、预注册客户端、测试登录同意、令牌交换、刷新轮换与撤销 | 属于另一种认证模式。当前本机使用 `dev-tokens`；不是漏掉的业务工具，也不要求恢复域名或云端插件。测试身份及授权状态保存在内存，重启清除，不等于企业 SSO |
-| stdio 接入程序 | `cmd/mcpguard-connect` 与 `internal/connect` 已使用官方 SDK 转接至同一 HTTP 网关 | 属于另一种接入方式，转发同一工具目录，不会多出业务工具。本机已经直接使用 HTTP |
+| stdio 接入程序 | `cmd/zhiqi-connect` 与 `internal/connect` 已使用官方 SDK 转接至同一 HTTP 网关 | 属于另一种接入方式，转发同一工具目录，不会多出业务工具。本机已经直接使用 HTTP |
 | 数据库迁移、服务恢复、凭据续期 | 迁移命令及本机维护流程已有实现；启动与续期接入证据见既有本机验证记录 | 属于运行维护能力。此次未重新故障注入或续期测试，不应把迁移管理员权限、密钥和令牌维护直接交给模型 |
 
-主要源码：[网关注册及 HTTP 路由](../../internal/gateway/gateway.go)、[审计存储](../../internal/metadata/store.go)、[OAuth 测试服务](../../internal/oauthfixture/server.go)、[stdio 转接](../../internal/connect/connect.go)、[运行入口](../../cmd/mcpguard/main.go)。
+主要源码：[网关注册及 HTTP 路由](../../internal/gateway/gateway.go)、[审计存储](../../internal/metadata/store.go)、[OAuth 测试服务](../../internal/oauthfixture/server.go)、[stdio 转接](../../internal/connect/connect.go)、[运行入口](../../cmd/zhiqi/main.go)。
 
 ## 已在现有工具内部生效的能力
 

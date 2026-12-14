@@ -1,7 +1,7 @@
 'use strict';
 
 (() => {
-  const ui = globalThis.MCPGuardUI;
+  const ui = globalThis.ZhiqiUI;
   const $ = id => document.getElementById(id);
   const {el, button, badge, stateBadge, notice, panel, table, field, keyValues} = ui;
   const pages = [
@@ -41,7 +41,7 @@
   const circuitStates = {
     CLOSED: ['正常', 'success'], OPEN: ['熔断中', 'danger'], HALF_OPEN: ['半开探测', 'warning']
   };
-  const actionStates = new Set(Object.keys(globalThis.MCPGuardUIStateLabels.action));
+  const actionStates = new Set(Object.keys(globalThis.ZhiqiUIStateLabels.action));
   let snapshot = null, csrf = '', epoch = 0, page = 0, detail = null, selectedID = '', providerDescriptors = null;
   let detailSeq = 0, stateSeq = 0, pending = null, queueSearch = '';
   let audit = {after: '0', rows: [], loaded: false, ended: false, busy: false};
@@ -278,7 +278,7 @@
     const list = el('div', null, 'queue-list'); list.id = 'requestQueue';
     const draw = () => {
       const term = queueSearch.trim().toLowerCase();
-      const actions = snapshot.actions.filter(action => [action.toolName, action.actionId, action.state, globalThis.MCPGuardUIStateLabels.action[action.state]?.label].join(' ').toLowerCase().includes(term));
+      const actions = snapshot.actions.filter(action => [action.toolName, action.actionId, action.state, globalThis.ZhiqiUIStateLabels.action[action.state]?.label].join(' ').toLowerCase().includes(term));
       list.replaceChildren(...actions.map(action => {
         const item = el('button', null, 'queue-item'); item.type = 'button'; item.dataset.id = action.actionId;
         item.setAttribute('aria-pressed', String(action.actionId === selectedID));

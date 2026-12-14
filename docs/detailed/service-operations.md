@@ -9,8 +9,8 @@
 以下为拟议目录，现有仓库尚未按此迁移。
 
 ```text
-cmd/mcpguard/                 网关装配、启动与关闭
-cmd/mcpguard-connect/         本地 stdio 到 HTTP 连接器
+cmd/zhiqi/                 网关装配、启动与关闭
+cmd/zhiqi-connect/         本地 stdio 到 HTTP 连接器
 internal/domain/             ID、不可变计划、状态与结果类型
 internal/application/        Discover、Invoke、Decide、Resume、Cancel、Reconcile
 internal/transport/mcp/       SDK 协议与工具结果映射
@@ -119,13 +119,13 @@ GET 单个可变对象返回 ETag；修改、停启、发布和轮换要求 If-M
 ```yaml
 server:
   listen: ":8080"
-  externalUrl: "https://mcpguard.example.invalid"
+  externalUrl: "https://zhiqi.example.invalid"
 metadata:
   driver: postgres
-  dsnRef: "secret://mcpguard/metadata/current"
+  dsnRef: "secret://zhiqi/metadata/current"
 identity:
   issuer: "https://login.example.invalid"
-  resource: "https://mcpguard.example.invalid/mcp"
+  resource: "https://zhiqi.example.invalid/mcp"
 mcp:
   profiles: ["2025-11-25", "2026-07-28"]
   enabledCapabilities: ["tools"]
@@ -176,7 +176,7 @@ SIGTERM 按以下顺序处理：readiness 关闭并停止新领取，停止 outb
 
 | 当前代码 | 迁移处理 |
 |---|---|
-| cmd/mcpguard、internal/config | 重写装配与显式校验；保留 Go/YAML 使用方式，移除缺配置默认降级 |
+| cmd/zhiqi、internal/config | 重写装配与显式校验；保留 Go/YAML 使用方式，移除缺配置默认降级 |
 | internal/api/router.go | 保留 Gin，拆薄 handler，加可信身份、对象授权、版本、幂等与脱敏 |
 | internal/proxy | 替换下游 MCP 转发；接入官方 MCP Server 和独立 connector |
 | internal/auth | 拆身份与人类授权；替换内存验证码和向模型返回确认秘密的路径 |

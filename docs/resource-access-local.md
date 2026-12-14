@@ -9,13 +9,13 @@
 | `resource.list` | 按当前认证主体列出可发现资源，支持 kind、limit 和有签名的分页游标 |
 | `resource.get` | 按稳定 resourceId 返回安全目录视图和当前版本绑定的权限套餐摘要 |
 | `GET /api/v2/resources`、`GET /api/v2/resources/{id}` | 与上述工具共用目录和当前身份校验 |
-| `mcpguard-catalog migrate` | 管理员显式建立独立的 `mcpguard_ra` schema，校验迁移版本和 SHA256 |
-| `mcpguard-catalog grant-runtime <role>` | 为指定运行角色授予目录读取及隔离读账本所需权限 |
-| `mcpguard-catalog import <catalog.json>` | 管理员事务化导入版本、head、套餐、工具绑定、可见性和个人原生绑定 |
+| `zhiqi-catalog migrate` | 管理员显式建立独立的 `zhiqi_ra` schema，校验迁移版本和 SHA256 |
+| `zhiqi-catalog grant-runtime <role>` | 为指定运行角色授予目录读取及隔离读账本所需权限 |
+| `zhiqi-catalog import <catalog.json>` | 管理员事务化导入版本、head、套餐、工具绑定、可见性和个人原生绑定 |
 
-目录开关为 `MCPGUARD_RESOURCE_CATALOG=enabled`，缺省关闭，拼写错误会拒绝启动。启用前需以独立管理环境执行迁移、权限授予及明确的目录导入。普通启动不会自动建表、创建账号、导入权限或改动既有本地服务。已启用但迁移缺失、版本或校验和不符时，启动失败。
+目录开关为 `ZHIQI_RESOURCE_CATALOG=enabled`，缺省关闭，拼写错误会拒绝启动。启用前需以独立管理环境执行迁移、权限授予及明确的目录导入。普通启动不会自动建表、创建账号、导入权限或改动既有本地服务。已启用但迁移缺失、版本或校验和不符时，启动失败。
 
-管理命令仅从其私有环境读取 `MCPGUARD_MIGRATION_DSN`；该值不进入 MCP 参数。资源导入文件不包含原生密码，运行网关没有目录管理 HTTP/MCP 接口。ResourceVersion、PermissionProfile、ToolResourceBinding 不原地改写；head 发布需递增 revision，不能退回旧资源版本。同一内容重复导入不推进授权 epoch。
+管理命令仅从其私有环境读取 `ZHIQI_MIGRATION_DSN`；该值不进入 MCP 参数。资源导入文件不包含原生密码，运行网关没有目录管理 HTTP/MCP 接口。ResourceVersion、PermissionProfile、ToolResourceBinding 不原地改写；head 发布需递增 revision，不能退回旧资源版本。同一内容重复导入不推进授权 epoch。
 
 ## 读取边界
 
@@ -41,7 +41,7 @@ wsl.exe --exec python3 scripts/resource_fixture.py smoke
 wsl.exe --exec python3 scripts/resource_fixture.py contracts
 ```
 
-`prepare` 创建新的随机命名场景，包含独立元数据/旧演示 PG、两套新业务 PG 和用于旧功能回归的 Redis；不会清空原场景。私有配置与原始输出位于 Linux `/tmp/mcpguard-ra01-03-<runId>`，外层目录为 0700；仓库 `.dev/ra01-03-latest` 只记录当前场景位置。构建文件进入独立 `.dev/ra01-03-build`，不会覆盖原运行二进制。
+`prepare` 创建新的随机命名场景，包含独立元数据/旧演示 PG、两套新业务 PG 和用于旧功能回归的 Redis；不会清空原场景。私有配置与原始输出位于 Linux `/tmp/zhiqi-ra01-03-<runId>`，外层目录为 0700；仓库 `.dev/ra01-03-latest` 只记录当前场景位置。构建文件进入独立 `.dev/ra01-03-build`，不会覆盖原运行二进制。
 
 `test` 执行 `go test -race -p 1 -count=1 -json ./...`，会在专用夹具中测试停用、版本变化和绑定失效，因此重做完整场景应先重新 `prepare`。失败日志与已有场景保留，不把旧失败改写为通过。`wire` 使用独立进程验证旧 HTTP/stdio 路径、两用户、取消隔离和重启审计保留。MCP SDK 的新资源调用与真实桌面客户端验收分开记录。
 

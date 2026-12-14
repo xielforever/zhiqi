@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/xielforever/MCPGuard/internal/jenkins"
+	"github.com/xielforever/zhiqi/internal/jenkins"
 )
 
 var validKindPattern = regexp.MustCompile(`^[a-z][a-z0-9_-]{1,31}$`)

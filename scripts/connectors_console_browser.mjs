@@ -244,8 +244,8 @@ async function main() {
   const fixture = await input();
   phase = 'starting isolated Chrome';
   const temp = await realpath(tmpdir());
-  const profile = await mkdtemp(join(temp, 'mcpguard-connector-chrome-'));
-  const chrome = process.env.MCPGUARD_BROWSER || (process.platform === 'win32'
+  const profile = await mkdtemp(join(temp, 'zhiqi-connector-chrome-'));
+  const chrome = process.env.ZHIQI_BROWSER || (process.platform === 'win32'
     ? join(process.env.ProgramFiles || 'C:/Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe')
     : 'google-chrome');
   const browser = spawn(chrome, [
@@ -270,7 +270,7 @@ async function main() {
     }
     const safeProfile = await realpath(profile).catch(() => '');
     const location = safeProfile && relative(temp, safeProfile);
-    if (location && !isAbsolute(location) && /^mcpguard-connector-chrome-[^/\\]+$/.test(location)) {
+    if (location && !isAbsolute(location) && /^zhiqi-connector-chrome-[^/\\]+$/.test(location)) {
       await rm(safeProfile, {recursive: true, force: true, maxRetries: 2, retryDelay: 200}).catch(() => {});
     }
   }

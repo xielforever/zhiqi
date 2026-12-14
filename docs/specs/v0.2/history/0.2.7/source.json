@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mcpguard.example/contracts/v0.2/contract.schema.json",
-  "title": "MCPGuard v0.2 versioned contracts",
+  "$id": "https://zhiqi.example/contracts/v0.2/contract.schema.json",
+  "title": "zhiqi v0.2 versioned contracts",
   "description": "Canonical source. RA-10 adds model-safe adapter capability declarations and private delivery notices. HTTP host headers are a separate private channel; formal new-resource execution remains RA-11.",
   "$defs": {
     "UUID": {
@@ -965,7 +965,7 @@
         },
         "audience": {
           "type": "string",
-          "const": "mcpguard-execution"
+          "const": "zhiqi-execution"
         },
         "issuedAt": {
           "$ref": "#/$defs/Timestamp"
@@ -2857,7 +2857,7 @@
         "audience": {
           "type": "string",
           "enum": [
-            "mcpguard-delivery"
+            "zhiqi-delivery"
           ]
         },
         "scope": {
@@ -4150,7 +4150,7 @@
         "authorizationId": "84000000-0000-4000-8000-000000000001",
         "ownerId": "20000000-0000-4000-8000-000000000001",
         "expiresAt": "2026-10-26T00:01:00Z",
-        "audience": "mcpguard-delivery",
+        "audience": "zhiqi-delivery",
         "scope": "credential:claim"
       }
     },
@@ -4297,7 +4297,7 @@
     "tagBytes": 16,
     "encoding": "RFC4648 unpadded canonical base64url",
     "envelopeEncoding": "UTF-8 compact JSON in generated CredentialEnvelope property order; no trailing bytes",
-    "aad": "UTF-8 compact JSON array [\"mcpguard-reference\",\"1\",issuer,keyId,\"mcpguard-execution\"]",
+    "aad": "UTF-8 compact JSON array [\"zhiqi-reference\",\"1\",issuer,keyId,\"zhiqi-execution\"]",
     "plaintext": "UTF-8 compact JSON in generated CredentialReference property order; reference metadata only",
     "nonceReservation": "A random 96-bit nonce is durably reserved under the real key fingerprint before encryption; reservations are never reused or deleted."
   }

@@ -6,8 +6,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"github.com/google/uuid"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/privatefile"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/privatefile"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -31,17 +31,17 @@ func sessionFixture(t *testing.T, limits CacheLimits) (*Session, *atomic.Int32) 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
-		if r.Header.Get("Authorization") != "Bearer "+strings.Repeat("p", 32) || r.Header.Get("X-MCPGuard-Delivery-Token") != "private-proof" {
+		if r.Header.Get("Authorization") != "Bearer "+strings.Repeat("p", 32) || r.Header.Get("X-zhiqi-Delivery-Token") != "private-proof" {
 			t.Error("identity headers missing")
 		}
 		if r.Method == http.MethodPost && r.URL.Path == "/api/v2/credential-contexts" {
-			if r.Header.Get("X-MCPGuard-Credential-Context") != "" {
+			if r.Header.Get("X-zhiqi-Credential-Context") != "" {
 				t.Error("create reused Context")
 			}
 			_ = json.NewEncoder(w).Encode(v02.ContextPrivateResult{Context: view, ContextToken: token})
 			return
 		}
-		if r.Header.Get("X-MCPGuard-Credential-Context") != view.ContextID+"."+token {
+		if r.Header.Get("X-zhiqi-Credential-Context") != view.ContextID+"."+token {
 			t.Error("Context header missing")
 		}
 		if r.URL.Path == "/api/v2/credential-downloads" {

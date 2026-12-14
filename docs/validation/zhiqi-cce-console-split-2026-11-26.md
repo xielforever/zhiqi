@@ -32,7 +32,7 @@
 | 前端 `/console/` | HTTP 200，`<title>执契控制台</title>` |
 | 前端 `/web/console.js` | HTTP 200 |
 | 网关经前端 `/readyz` | HTTP 200 |
-| 网关容器内 `mcpguard probe ready` | 退出码 0 |
+| 网关容器内 `zhiqi probe ready` | 退出码 0 |
 | Service Endpoints | `zhiqi-gateway` 一个 `18080` endpoint；`zhiqi-console` 一个 `8080` endpoint |
 | 管理员登录（经前端） | 200；`admin=true`；连接器仍为 `26d53122-f733-4fd5-9c6a-9bb638d649c5`，revision 5，`PASSED`，enabled |
 | MCP `initialize`（经前端） | 200；`serverInfo.title=执契`，协议 `2025-11-25` |

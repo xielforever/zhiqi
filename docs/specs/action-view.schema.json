@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mcpguard.example.invalid/specs/action-view.schema.json",
-  "title": "MCPGuard authorized ActionView v1",
+  "$id": "https://zhiqi.example.invalid/specs/action-view.schema.json",
+  "title": "zhiqi authorized ActionView v1",
   "type": "object",
   "additionalProperties": false,
   "required": [

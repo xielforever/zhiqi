@@ -57,9 +57,9 @@ ChatGPT产品面的工具快照、Schema子集及刷新流程仍需真实账户�
 在仓库根目录运行，推荐隔离Python环境；依赖安装可能需要访问软件包源，校验过程本身只读取本目录文件。
 
 ```bash
-python -m venv /tmp/mcpguard-spec-check
-/tmp/mcpguard-spec-check/bin/python -m pip install -r docs/specs/requirements.txt
-/tmp/mcpguard-spec-check/bin/python docs/specs/validate.py
+python -m venv /tmp/zhiqi-spec-check
+/tmp/zhiqi-spec-check/bin/python -m pip install -r docs/specs/requirements.txt
+/tmp/zhiqi-spec-check/bin/python docs/specs/validate.py
 ```
 
 校验器执行以下检查：
@@ -76,7 +76,7 @@ python -m venv /tmp/mcpguard-spec-check
 
 通过检查说明这些设计文件形状一致、声明的样例正反断言成立、OpenAPI符合规范、SQL可被解析。它不证明数据库内的触发器/锁行为、审批身份、权限或原生副作用真实有效。
 
-metadata-model.sql会在明确执行时创建独立mcpguard_model schema，不可直接当作线上migration或对现有数据库重复应用。模型的部署权限、升级与回滚必须由后续实施处理。
+metadata-model.sql会在明确执行时创建独立zhiqi_model schema，不可直接当作线上migration或对现有数据库重复应用。模型的部署权限、升级与回滚必须由后续实施处理。
 
 应用验收继续按[验证计划](../detailed/validation-plan.md)执行，所有真实网关/数据库/ChatGPT场景仍需记录实际证据；本轮不将契约检查计入AC或A编号的端到端通过率。
 

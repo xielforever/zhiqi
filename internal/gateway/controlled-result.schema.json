@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "MCPGuard business tool structured result v1",
+  "title": "zhiqi business tool structured result v1",
   "description": "Design contract only. Validates structuredContent, not the MCP wire wrapper or authorization. No remote schema retrieval.",
   "oneOf": [
     {

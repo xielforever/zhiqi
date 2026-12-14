@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://mcpguard.example/contracts/v0.2/contract.schema.json",
-  "title": "MCPGuard v0.2 versioned contracts",
+  "$id": "https://zhiqi.example/contracts/v0.2/contract.schema.json",
+  "title": "zhiqi v0.2 versioned contracts",
   "description": "Canonical source. RA-06 adds fenced provisioning recovery and bounded native cleanup. New resource reads remain test-only until RA-11; client credential packages and context routes remain planned.",
   "$defs": {
     "UUID": {
@@ -964,7 +964,7 @@
         },
         "audience": {
           "type": "string",
-          "const": "mcpguard-execution"
+          "const": "zhiqi-execution"
         },
         "issuedAt": {
           "$ref": "#/$defs/Timestamp"

@@ -14,7 +14,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 const (
@@ -120,7 +120,7 @@ func (n *HighRiskNotifier) Enqueue(ctx context.Context, tx pgx.Tx, orgID, action
 	switch event {
 	case HighRiskApprovalRequired:
 	case HighRiskApproved, HighRiskRejected:
-		_, err := tx.Exec(ctx, `UPDATE mcpguard_ra.high_risk_notifications
+		_, err := tx.Exec(ctx, `UPDATE zhiqi_ra.high_risk_notifications
 SET state='SUPERSEDED',lease_until=NULL
 WHERE org_id=$1 AND action_id=$2 AND event_kind='APPROVAL_REQUIRED' AND state IN ('PENDING','SENDING')`, orgID, actionID)
 		if err != nil {
@@ -129,7 +129,7 @@ WHERE org_id=$1 AND action_id=$2 AND event_kind='APPROVAL_REQUIRED' AND state IN
 	default:
 		return ErrInput
 	}
-	_, err := tx.Exec(ctx, `INSERT INTO mcpguard_ra.high_risk_notifications
+	_, err := tx.Exec(ctx, `INSERT INTO zhiqi_ra.high_risk_notifications
 (org_id,action_id,recipient_id,notification_id,channel,event_kind,expires_at)
 VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (org_id,action_id,event_kind) DO NOTHING`,
 		orgID, actionID, recipientID, uuid.NewString(), channel, event, *expiresAt)
@@ -139,10 +139,10 @@ VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (org_id,action_id,event_kind) DO NOTHIN
 // Deliver leases one notification. A retry keeps the same notification ID so
 // a receiver can acknowledge duplicates after a gateway interruption.
 func (n *HighRiskNotifier) Deliver(ctx context.Context) error {
-	_, err := n.store.Pool.Exec(ctx, `UPDATE mcpguard_ra.high_risk_notifications n
+	_, err := n.store.Pool.Exec(ctx, `UPDATE zhiqi_ra.high_risk_notifications n
 SET state=CASE WHEN n.expires_at<=statement_timestamp() THEN 'EXPIRED'
                WHEN n.event_kind='APPROVAL_REQUIRED' AND w.state<>'DEFERRED' THEN 'SUPERSEDED' ELSE 'FAILED' END,lease_until=NULL
-FROM mcpguard_ra.write_requests w
+FROM zhiqi_ra.write_requests w
 WHERE (w.org_id,w.request_id)=(n.org_id,n.action_id) AND n.state IN ('PENDING','SENDING')
 AND (n.expires_at<=statement_timestamp() OR (n.event_kind='APPROVAL_REQUIRED' AND w.state<>'DEFERRED')
      OR (n.lease_until<=statement_timestamp() AND n.attempts>=$1))`, highRiskNotificationMaxAttempts)
@@ -153,14 +153,14 @@ AND (n.expires_at<=statement_timestamp() OR (n.event_kind='APPROVAL_REQUIRED' AN
 	var notice highRiskNotification
 	var attempts int
 	err = n.store.Pool.QueryRow(ctx, `WITH candidate AS (
- SELECT n.notification_id FROM mcpguard_ra.high_risk_notifications n
- JOIN mcpguard_ra.write_requests w ON (w.org_id,w.request_id)=(n.org_id,n.action_id)
+ SELECT n.notification_id FROM zhiqi_ra.high_risk_notifications n
+ JOIN zhiqi_ra.write_requests w ON (w.org_id,w.request_id)=(n.org_id,n.action_id)
  WHERE n.attempts<$1 AND n.expires_at>statement_timestamp()
  AND (n.event_kind<>'APPROVAL_REQUIRED' OR w.state='DEFERRED')
  AND ((n.state='PENDING' AND n.next_at<=statement_timestamp()) OR (n.state='SENDING' AND n.lease_until<=statement_timestamp()))
  ORDER BY n.next_at,n.notification_id LIMIT 1 FOR UPDATE OF n SKIP LOCKED
 )
-UPDATE mcpguard_ra.high_risk_notifications n
+UPDATE zhiqi_ra.high_risk_notifications n
 SET state='SENDING',attempts=attempts+1,lease_until=clock_timestamp()+interval '15 seconds'
 FROM candidate c WHERE n.notification_id=c.notification_id
 RETURNING n.notification_id::text,n.action_id::text,n.recipient_id::text,n.channel,n.event_kind,n.expires_at,n.attempts`, highRiskNotificationMaxAttempts).
@@ -185,7 +185,7 @@ RETURNING n.notification_id::text,n.action_id::text,n.recipient_id::text,n.chann
 	finish, done := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
 	defer done()
 	_, err = n.store.Pool.Exec(finish, `WITH delivery AS (
-UPDATE mcpguard_ra.high_risk_notifications
+UPDATE zhiqi_ra.high_risk_notifications
 SET state=CASE WHEN expires_at<=statement_timestamp() THEN 'EXPIRED' ELSE $3 END,
 next_at=statement_timestamp()+make_interval(secs=>$4),lease_until=NULL,
 acknowledged_at=CASE WHEN $3='ACKNOWLEDGED' AND expires_at>statement_timestamp() THEN statement_timestamp() END,
@@ -193,7 +193,7 @@ last_failure=NULLIF($5,'')
 WHERE notification_id=$1 AND state='SENDING' AND attempts=$2
 RETURNING notification_id,attempts,state
 )
-INSERT INTO mcpguard_ra.high_risk_notification_attempts(notification_id,attempt,outcome)
+INSERT INTO zhiqi_ra.high_risk_notification_attempts(notification_id,attempt,outcome)
 SELECT notification_id,attempts,coalesce(nullif($5,''),state) FROM delivery`, notice.NotificationID, attempts, state, 1<<attempts, failure)
 	return err
 }
@@ -236,8 +236,8 @@ func (n *HighRiskNotifier) Receipts(ctx context.Context, orgID, actionID string)
 	rows, err := n.store.Pool.Query(ctx, `SELECT n.notification_id::text,n.action_id::text,n.recipient_id::text,
 n.channel,n.event_kind,n.expires_at,n.state,n.attempts,n.acknowledged_at,n.last_failure,
 coalesce((SELECT jsonb_agg(jsonb_build_object('number',a.attempt,'outcome',a.outcome,'completedAt',a.completed_at) ORDER BY a.attempt)
- FROM mcpguard_ra.high_risk_notification_attempts a WHERE a.notification_id=n.notification_id),'[]'::jsonb)
-FROM mcpguard_ra.high_risk_notifications n WHERE n.org_id=$1 AND n.action_id=$2 ORDER BY n.created_at,n.notification_id`, orgID, actionID)
+ FROM zhiqi_ra.high_risk_notification_attempts a WHERE a.notification_id=n.notification_id),'[]'::jsonb)
+FROM zhiqi_ra.high_risk_notifications n WHERE n.org_id=$1 AND n.action_id=$2 ORDER BY n.created_at,n.notification_id`, orgID, actionID)
 	if err != nil {
 		return nil, err
 	}

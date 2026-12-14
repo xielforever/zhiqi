@@ -10,7 +10,7 @@ $taskRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $taskState = Join-Path $taskRoot '.dev\local-service'
 $taskScript = $PSCommandPath
 $taskPowerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-$taskName = 'MCPGuard Local Service'
+$taskName = 'zhiqi Local Service'
 
 function Get-LocalHealth {
     try {
@@ -86,7 +86,7 @@ function Install-LocalStartup {
         @{kind='scheduled-task';name=$taskName;user=$taskUser;script=$taskScript} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $taskState 'windows-startup.json') -Encoding UTF8
     } catch [Microsoft.Management.Infrastructure.CimException] {
         # A current-user Startup entry works without granting elevated rights.
-        $taskStartupPath = Join-Path ([Environment]::GetFolderPath('Startup')) 'MCPGuard Local Service.lnk'
+        $taskStartupPath = Join-Path ([Environment]::GetFolderPath('Startup')) 'zhiqi Local Service.lnk'
         $taskShell = New-Object -ComObject WScript.Shell
         $taskShortcut = $taskShell.CreateShortcut($taskStartupPath)
         if ((Test-Path -LiteralPath $taskStartupPath) -and $taskShortcut.Arguments -notlike ('*' + $taskScript + '*')) { throw 'Startup shortcut belongs to another workspace.' }
@@ -115,7 +115,7 @@ switch ($Action) {
         $taskHasher = [Security.Cryptography.SHA256]::Create()
         $taskRootHash = ([BitConverter]::ToString($taskHasher.ComputeHash([Text.Encoding]::UTF8.GetBytes($taskRoot)))).Replace('-','').Substring(0,20)
         $taskHasher.Dispose()
-        $taskMutex = New-Object Threading.Mutex($false,('Local\MCPGuard-' + $taskRootHash))
+        $taskMutex = New-Object Threading.Mutex($false,('Local\zhiqi-' + $taskRootHash))
         $taskOwnsMutex = $false
         try {
             try { $taskOwnsMutex = $taskMutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $taskOwnsMutex = $true }

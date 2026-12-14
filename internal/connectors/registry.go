@@ -11,8 +11,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/xielforever/MCPGuard/internal/metadata"
-	connector "github.com/xielforever/MCPGuard/pkg/connectors"
+	"github.com/xielforever/zhiqi/internal/metadata"
+	connector "github.com/xielforever/zhiqi/pkg/connectors"
 )
 
 const (
@@ -69,7 +69,7 @@ func (r *Registry) Check(ctx context.Context) error {
 		return ErrUnavailable
 	}
 	var version int
-	err := r.store.Pool.QueryRow(ctx, `SELECT coalesce(max(version),0) FROM mcpguard.schema_versions`).Scan(&version)
+	err := r.store.Pool.QueryRow(ctx, `SELECT coalesce(max(version),0) FROM zhiqi.schema_versions`).Scan(&version)
 	if err != nil || version < 6 || version > 9 {
 		return ErrUnavailable
 	}
@@ -77,43 +77,43 @@ func (r *Registry) Check(ctx context.Context) error {
 	if version >= 9 {
 		err = r.store.Pool.QueryRow(ctx, `SELECT
 			current_setting('transaction_read_only')='off'
-			AND has_table_privilege('mcpguard.connectors','SELECT')
-			AND has_table_privilege('mcpguard.connectors','INSERT')
-			AND has_column_privilege('mcpguard.connectors','revision','UPDATE')
-			AND has_column_privilege('mcpguard.connectors','enabled','UPDATE')
-			AND has_column_privilege('mcpguard.connectors','test_status','UPDATE')
-			AND has_column_privilege('mcpguard.connectors','tested_at','UPDATE')
-			AND has_column_privilege('mcpguard.connectors','config_ciphertext','UPDATE')
-			AND has_column_privilege('mcpguard.connectors','probe_code','UPDATE')
-			AND has_column_privilege('mcpguard.connectors','archived_at','UPDATE')
-			AND NOT has_table_privilege('mcpguard.connectors','DELETE,TRUNCATE')
-			AND has_table_privilege('mcpguard.connector_grants','SELECT')
-			AND has_table_privilege('mcpguard.connector_grants','INSERT')
-			AND has_table_privilege('mcpguard.connector_grants','DELETE')
-			AND has_table_privilege('mcpguard.connector_group_grants','SELECT')
-			AND has_table_privilege('mcpguard.connector_group_grants','INSERT')
-			AND has_table_privilege('mcpguard.connector_group_grants','DELETE')
-			AND has_table_privilege('mcpguard.connector_audit','SELECT')
-			AND has_table_privilege('mcpguard.connector_audit','INSERT')
-			AND NOT has_table_privilege('mcpguard.connector_audit','UPDATE,DELETE,TRUNCATE')
-			AND has_sequence_privilege(pg_get_serial_sequence('mcpguard.audit_events','seq'),'USAGE')`).Scan(&ready)
+			AND has_table_privilege('zhiqi.connectors','SELECT')
+			AND has_table_privilege('zhiqi.connectors','INSERT')
+			AND has_column_privilege('zhiqi.connectors','revision','UPDATE')
+			AND has_column_privilege('zhiqi.connectors','enabled','UPDATE')
+			AND has_column_privilege('zhiqi.connectors','test_status','UPDATE')
+			AND has_column_privilege('zhiqi.connectors','tested_at','UPDATE')
+			AND has_column_privilege('zhiqi.connectors','config_ciphertext','UPDATE')
+			AND has_column_privilege('zhiqi.connectors','probe_code','UPDATE')
+			AND has_column_privilege('zhiqi.connectors','archived_at','UPDATE')
+			AND NOT has_table_privilege('zhiqi.connectors','DELETE,TRUNCATE')
+			AND has_table_privilege('zhiqi.connector_grants','SELECT')
+			AND has_table_privilege('zhiqi.connector_grants','INSERT')
+			AND has_table_privilege('zhiqi.connector_grants','DELETE')
+			AND has_table_privilege('zhiqi.connector_group_grants','SELECT')
+			AND has_table_privilege('zhiqi.connector_group_grants','INSERT')
+			AND has_table_privilege('zhiqi.connector_group_grants','DELETE')
+			AND has_table_privilege('zhiqi.connector_audit','SELECT')
+			AND has_table_privilege('zhiqi.connector_audit','INSERT')
+			AND NOT has_table_privilege('zhiqi.connector_audit','UPDATE,DELETE,TRUNCATE')
+			AND has_sequence_privilege(pg_get_serial_sequence('zhiqi.audit_events','seq'),'USAGE')`).Scan(&ready)
 	} else {
 		err = r.store.Pool.QueryRow(ctx, `SELECT
 			current_setting('transaction_read_only')='off'
-			AND has_table_privilege('mcpguard.connectors','SELECT')
-			AND has_table_privilege('mcpguard.connectors','INSERT')
-			AND has_column_privilege('mcpguard.connectors','revision','UPDATE')
-			AND has_column_privilege('mcpguard.connectors','enabled','UPDATE')
-			AND has_column_privilege('mcpguard.connectors','test_status','UPDATE')
-			AND has_column_privilege('mcpguard.connectors','tested_at','UPDATE')
-			AND NOT has_column_privilege('mcpguard.connectors','config_ciphertext','UPDATE')
-			AND NOT has_table_privilege('mcpguard.connectors','DELETE,TRUNCATE')
-			AND has_table_privilege('mcpguard.connector_grants','SELECT')
-			AND has_table_privilege('mcpguard.connector_grants','INSERT')
-			AND has_table_privilege('mcpguard.connector_audit','SELECT')
-			AND has_table_privilege('mcpguard.connector_audit','INSERT')
-			AND NOT has_table_privilege('mcpguard.connector_audit','UPDATE,DELETE,TRUNCATE')
-			AND has_sequence_privilege(pg_get_serial_sequence('mcpguard.audit_events','seq'),'USAGE')`).Scan(&ready)
+			AND has_table_privilege('zhiqi.connectors','SELECT')
+			AND has_table_privilege('zhiqi.connectors','INSERT')
+			AND has_column_privilege('zhiqi.connectors','revision','UPDATE')
+			AND has_column_privilege('zhiqi.connectors','enabled','UPDATE')
+			AND has_column_privilege('zhiqi.connectors','test_status','UPDATE')
+			AND has_column_privilege('zhiqi.connectors','tested_at','UPDATE')
+			AND NOT has_column_privilege('zhiqi.connectors','config_ciphertext','UPDATE')
+			AND NOT has_table_privilege('zhiqi.connectors','DELETE,TRUNCATE')
+			AND has_table_privilege('zhiqi.connector_grants','SELECT')
+			AND has_table_privilege('zhiqi.connector_grants','INSERT')
+			AND has_table_privilege('zhiqi.connector_audit','SELECT')
+			AND has_table_privilege('zhiqi.connector_audit','INSERT')
+			AND NOT has_table_privilege('zhiqi.connector_audit','UPDATE,DELETE,TRUNCATE')
+			AND has_sequence_privilege(pg_get_serial_sequence('zhiqi.audit_events','seq'),'USAGE')`).Scan(&ready)
 	}
 	if err != nil || !ready {
 		return ErrUnavailable
@@ -156,16 +156,16 @@ func (r *Registry) begin(ctx context.Context, p metadata.Principal, admin, write
 			rollback(tx)
 		}
 	}()
-	lock := "SELECT mcpguard.lock_auth_epoch($1)"
+	lock := "SELECT zhiqi.lock_auth_epoch($1)"
 	if write {
-		lock = "SELECT mcpguard.lock_auth_epoch_exclusive($1)"
+		lock = "SELECT zhiqi.lock_auth_epoch_exclusive($1)"
 	}
 	if _, e := tx.Exec(ctx, lock, p.OrgID); e != nil {
 		return tx, false, ErrUnavailable
 	}
 	var isAdmin bool
 	e := tx.QueryRow(ctx, `SELECT p.can_read,coalesce(m.is_admin,false)
-		FROM mcpguard.principals p LEFT JOIN mcpguard.control_members m
+		FROM zhiqi.principals p LEFT JOIN zhiqi.control_members m
 		ON m.org_id=p.org_id AND m.principal_id=p.id
 		WHERE p.org_id=$1 AND p.id=$2 AND p.token_hash=$3 AND p.enabled AND p.expires_at>clock_timestamp()`,
 		p.OrgID, p.ID, p.TokenHash).Scan(&canRead, &isAdmin)
@@ -177,7 +177,7 @@ func (r *Registry) begin(ctx context.Context, p metadata.Principal, admin, write
 	}
 	if write {
 		var head int64
-		if e = tx.QueryRow(ctx, `SELECT revision FROM mcpguard.control_heads WHERE org_id=$1 FOR UPDATE`, p.OrgID).Scan(&head); e != nil {
+		if e = tx.QueryRow(ctx, `SELECT revision FROM zhiqi.control_heads WHERE org_id=$1 FOR UPDATE`, p.OrgID).Scan(&head); e != nil {
 			return tx, false, registryError(e)
 		}
 	}
@@ -214,7 +214,7 @@ func (r *Registry) GetAdmin(ctx context.Context, p metadata.Principal, id string
 		return Detail{}, err
 	}
 	defer rollback(tx)
-	query := "SELECT " + r.summarySelect() + ",c.config_ciphertext FROM mcpguard.connectors c WHERE c.org_id=$1 AND c.id=$2"
+	query := "SELECT " + r.summarySelect() + ",c.config_ciphertext FROM zhiqi.connectors c WHERE c.org_id=$1 AND c.id=$2"
 	if r.lifecycleAvailable {
 		query += " AND c.archived_at IS NULL"
 	}
@@ -238,7 +238,7 @@ func (r *Registry) GetAdmin(ctx context.Context, p metadata.Principal, id string
 		}
 	}
 	principalIDs := make([]string, 0)
-	rows, err := tx.Query(ctx, `SELECT principal_id::text FROM mcpguard.connector_grants WHERE org_id=$1 AND connector_id=$2 ORDER BY principal_id`, p.OrgID, id)
+	rows, err := tx.Query(ctx, `SELECT principal_id::text FROM zhiqi.connector_grants WHERE org_id=$1 AND connector_id=$2 ORDER BY principal_id`, p.OrgID, id)
 	if err != nil {
 		return Detail{}, ErrUnavailable
 	}
@@ -256,7 +256,7 @@ func (r *Registry) GetAdmin(ctx context.Context, p metadata.Principal, id string
 	}
 	groupIDs := make([]string, 0)
 	if r.lifecycleAvailable {
-		grows, err := tx.Query(ctx, `SELECT group_id::text FROM mcpguard.connector_group_grants WHERE org_id=$1 AND connector_id=$2 ORDER BY group_id`, p.OrgID, id)
+		grows, err := tx.Query(ctx, `SELECT group_id::text FROM zhiqi.connector_group_grants WHERE org_id=$1 AND connector_id=$2 ORDER BY group_id`, p.OrgID, id)
 		if err != nil {
 			return Detail{}, ErrUnavailable
 		}
@@ -302,7 +302,7 @@ func (r *Registry) list(ctx context.Context, p metadata.Principal, admin bool) (
 	if !admin && !canRead {
 		return out, nil
 	}
-	query := "SELECT " + r.summarySelect() + " FROM mcpguard.connectors c WHERE c.org_id=$1"
+	query := "SELECT " + r.summarySelect() + " FROM zhiqi.connectors c WHERE c.org_id=$1"
 	if r.lifecycleAvailable {
 		query += " AND c.archived_at IS NULL"
 	}
@@ -310,14 +310,14 @@ func (r *Registry) list(ctx context.Context, p metadata.Principal, admin bool) (
 	if !admin {
 		if r.lifecycleAvailable {
 			query += ` AND c.enabled AND (
-				EXISTS (SELECT 1 FROM mcpguard.connector_grants g WHERE g.org_id=c.org_id AND g.connector_id=c.id AND g.principal_id=$2)
-				OR EXISTS (SELECT 1 FROM mcpguard.connector_group_grants gg
-					JOIN mcpguard.group_members gm ON gm.org_id=gg.org_id AND gm.group_id=gg.group_id
+				EXISTS (SELECT 1 FROM zhiqi.connector_grants g WHERE g.org_id=c.org_id AND g.connector_id=c.id AND g.principal_id=$2)
+				OR EXISTS (SELECT 1 FROM zhiqi.connector_group_grants gg
+					JOIN zhiqi.group_members gm ON gm.org_id=gg.org_id AND gm.group_id=gg.group_id
 					WHERE gg.org_id=c.org_id AND gg.connector_id=c.id AND gm.principal_id=$2)
 			)`
 		} else {
 			query += ` AND c.enabled AND EXISTS (
-				SELECT 1 FROM mcpguard.connector_grants g WHERE g.org_id=c.org_id AND g.connector_id=c.id AND g.principal_id=$2)`
+				SELECT 1 FROM zhiqi.connector_grants g WHERE g.org_id=c.org_id AND g.connector_id=c.id AND g.principal_id=$2)`
 		}
 		args = append(args, p.ID)
 	}
@@ -392,16 +392,16 @@ func (r *Registry) GetUsableInTx(ctx context.Context, tx pgx.Tx, p metadata.Prin
 	var ciphertext []byte
 	var q string
 	if r.lifecycleAvailable {
-		q = "SELECT " + r.summarySelect() + `,c.config_ciphertext FROM mcpguard.connectors c
+		q = "SELECT " + r.summarySelect() + `,c.config_ciphertext FROM zhiqi.connectors c
 		WHERE c.org_id=$1 AND c.id=$2 AND c.enabled AND c.archived_at IS NULL AND (
-			EXISTS (SELECT 1 FROM mcpguard.connector_grants g WHERE g.org_id=c.org_id AND g.connector_id=c.id AND g.principal_id=$3)
-			OR EXISTS (SELECT 1 FROM mcpguard.connector_group_grants gg
-				JOIN mcpguard.group_members gm ON gm.org_id=gg.org_id AND gm.group_id=gg.group_id
+			EXISTS (SELECT 1 FROM zhiqi.connector_grants g WHERE g.org_id=c.org_id AND g.connector_id=c.id AND g.principal_id=$3)
+			OR EXISTS (SELECT 1 FROM zhiqi.connector_group_grants gg
+				JOIN zhiqi.group_members gm ON gm.org_id=gg.org_id AND gm.group_id=gg.group_id
 				WHERE gg.org_id=c.org_id AND gg.connector_id=c.id AND gm.principal_id=$3)
 		)`
 	} else {
-		q = "SELECT " + r.summarySelect() + `,c.config_ciphertext FROM mcpguard.connectors c
-		JOIN mcpguard.connector_grants g ON (g.org_id,g.connector_id)=(c.org_id,c.id)
+		q = "SELECT " + r.summarySelect() + `,c.config_ciphertext FROM zhiqi.connectors c
+		JOIN zhiqi.connector_grants g ON (g.org_id,g.connector_id)=(c.org_id,c.id)
 		WHERE c.org_id=$1 AND c.id=$2 AND g.principal_id=$3 AND c.enabled`
 	}
 	summary, err := r.scanSummary(tx.QueryRow(ctx, q, p.OrgID, id, p.ID), &ciphertext)
@@ -441,7 +441,7 @@ func validKey(key string) bool { return len(key) >= 16 && len(key) <= 128 }
 func (r *Registry) replay(ctx context.Context, tx pgx.Tx, p metadata.Principal, route, key, hash string) (Summary, bool, error) {
 	var digest string
 	var raw []byte
-	err := tx.QueryRow(ctx, `SELECT payload_hash,response FROM mcpguard.control_operations
+	err := tx.QueryRow(ctx, `SELECT payload_hash,response FROM zhiqi.control_operations
 		WHERE org_id=$1 AND actor_id=$2 AND route=$3 AND key=$4`, p.OrgID, p.ID, route, key).Scan(&digest, &raw)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Summary{}, false, nil
@@ -464,7 +464,7 @@ func save(ctx context.Context, tx pgx.Tx, p metadata.Principal, route, key, hash
 	if err != nil {
 		return ErrUnavailable
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO mcpguard.control_operations(org_id,actor_id,route,key,payload_hash,response)
+	if _, err := tx.Exec(ctx, `INSERT INTO zhiqi.control_operations(org_id,actor_id,route,key,payload_hash,response)
 		VALUES($1,$2,$3,$4,$5,$6)`, p.OrgID, p.ID, route, key, hash, b); err != nil {
 		return registryError(err)
 	}
@@ -481,10 +481,10 @@ func (r *Registry) audit(ctx context.Context, tx pgx.Tx, p metadata.Principal, s
 		if detailCode != "" {
 			code = &detailCode
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO mcpguard.connector_audit(org_id,connector_id,principal_id,revision,event_type,detail_code)
+		_, err = tx.Exec(ctx, `INSERT INTO zhiqi.connector_audit(org_id,connector_id,principal_id,revision,event_type,detail_code)
 			VALUES($1,$2,$3,$4,$5,$6)`, p.OrgID, summary.ID, p.ID, summary.Revision, event, code)
 	} else {
-		_, err = tx.Exec(ctx, `INSERT INTO mcpguard.connector_audit(org_id,connector_id,principal_id,revision,event_type)
+		_, err = tx.Exec(ctx, `INSERT INTO zhiqi.connector_audit(org_id,connector_id,principal_id,revision,event_type)
 			VALUES($1,$2,$3,$4,$5)`, p.OrgID, summary.ID, p.ID, summary.Revision, event)
 	}
 	if err != nil {
@@ -533,13 +533,13 @@ func (r *Registry) Create(ctx context.Context, p metadata.Principal, input Creat
 		return result, err
 	}
 	var count, granteeCount, groupCount int
-	countClause := "(SELECT count(*) FROM mcpguard.connectors WHERE org_id=$1)"
+	countClause := "(SELECT count(*) FROM zhiqi.connectors WHERE org_id=$1)"
 	if r.lifecycleAvailable {
-		countClause = "(SELECT count(*) FROM mcpguard.connectors WHERE org_id=$1 AND archived_at IS NULL)"
+		countClause = "(SELECT count(*) FROM zhiqi.connectors WHERE org_id=$1 AND archived_at IS NULL)"
 	}
 	if err = tx.QueryRow(ctx, `SELECT `+countClause+`,
-		(SELECT count(*) FROM mcpguard.principals WHERE org_id=$1 AND id::text=ANY($2::text[])),
-		(SELECT count(*) FROM mcpguard.control_groups WHERE org_id=$1 AND id::text=ANY($3::text[]))`,
+		(SELECT count(*) FROM zhiqi.principals WHERE org_id=$1 AND id::text=ANY($2::text[])),
+		(SELECT count(*) FROM zhiqi.control_groups WHERE org_id=$1 AND id::text=ANY($3::text[]))`,
 		p.OrgID, grantees, groups).Scan(&count, &granteeCount, &groupCount); err != nil {
 		return Summary{}, ErrUnavailable
 	}
@@ -563,21 +563,21 @@ func (r *Registry) Create(ctx context.Context, p metadata.Principal, input Creat
 	id := uuid.NewString()
 	ciphertext := r.store.Vault.Seal(plain, binding(p.OrgID, id, input.Type))
 	clear(plain)
-	summary, err := r.scanSummary(tx.QueryRow(ctx, `INSERT INTO mcpguard.connectors AS c(org_id,id,name,kind,config_ciphertext)
+	summary, err := r.scanSummary(tx.QueryRow(ctx, `INSERT INTO zhiqi.connectors AS c(org_id,id,name,kind,config_ciphertext)
 		VALUES($1,$2,$3,$4,$5) RETURNING `+r.summarySelect(), p.OrgID, id, input.Name, input.Type, ciphertext), nil)
 	if err != nil {
 		return Summary{}, registryError(err)
 	}
 	if len(grantees) > 0 {
-		if _, err = tx.Exec(ctx, `INSERT INTO mcpguard.connector_grants(org_id,connector_id,principal_id)
-			SELECT org_id,$2,id FROM mcpguard.principals WHERE org_id=$1 AND id::text=ANY($3::text[])`,
+		if _, err = tx.Exec(ctx, `INSERT INTO zhiqi.connector_grants(org_id,connector_id,principal_id)
+			SELECT org_id,$2,id FROM zhiqi.principals WHERE org_id=$1 AND id::text=ANY($3::text[])`,
 			p.OrgID, id, grantees); err != nil {
 			return Summary{}, registryError(err)
 		}
 	}
 	if len(groups) > 0 {
-		if _, err = tx.Exec(ctx, `INSERT INTO mcpguard.connector_group_grants(org_id,connector_id,group_id)
-			SELECT org_id,$2,id FROM mcpguard.control_groups WHERE org_id=$1 AND id::text=ANY($3::text[])`,
+		if _, err = tx.Exec(ctx, `INSERT INTO zhiqi.connector_group_grants(org_id,connector_id,group_id)
+			SELECT org_id,$2,id FROM zhiqi.control_groups WHERE org_id=$1 AND id::text=ANY($3::text[])`,
 			p.OrgID, id, groups); err != nil {
 			return Summary{}, registryError(err)
 		}
@@ -647,7 +647,7 @@ func (r *Registry) UpdateConfig(ctx context.Context, p metadata.Principal, id st
 	ciphertext := r.store.Vault.Seal(plain, binding(p.OrgID, id, def.Type))
 	clear(plain)
 
-	summary, err = r.scanSummary(tx.QueryRow(ctx, `UPDATE mcpguard.connectors AS c
+	summary, err = r.scanSummary(tx.QueryRow(ctx, `UPDATE zhiqi.connectors AS c
 		SET config_ciphertext=$4,test_status='NOT_TESTED',tested_at=NULL,probe_code=NULL,revision=c.revision+1
 		WHERE c.org_id=$1 AND c.id=$2 AND c.revision=$3 AND NOT c.enabled AND c.archived_at IS NULL
 		RETURNING `+r.summarySelect(), p.OrgID, id, revision, ciphertext), nil)
@@ -701,15 +701,15 @@ func (r *Registry) SetGrants(ctx context.Context, p metadata.Principal, id strin
 	}
 	var granteeCount, groupCount int
 	if err = tx.QueryRow(ctx, `SELECT
-		(SELECT count(*) FROM mcpguard.principals WHERE org_id=$1 AND id::text=ANY($2::text[])),
-		(SELECT count(*) FROM mcpguard.control_groups WHERE org_id=$1 AND id::text=ANY($3::text[]))`,
+		(SELECT count(*) FROM zhiqi.principals WHERE org_id=$1 AND id::text=ANY($2::text[])),
+		(SELECT count(*) FROM zhiqi.control_groups WHERE org_id=$1 AND id::text=ANY($3::text[]))`,
 		p.OrgID, grantees, groups).Scan(&granteeCount, &groupCount); err != nil {
 		return Summary{}, ErrUnavailable
 	}
 	if granteeCount != len(grantees) || groupCount != len(groups) {
 		return Summary{}, ErrInput
 	}
-	summary, err := r.scanSummary(tx.QueryRow(ctx, `UPDATE mcpguard.connectors AS c
+	summary, err := r.scanSummary(tx.QueryRow(ctx, `UPDATE zhiqi.connectors AS c
 		SET revision=c.revision+1
 		WHERE c.org_id=$1 AND c.id=$2 AND c.revision=$3 AND c.archived_at IS NULL
 		RETURNING `+r.summarySelect(), p.OrgID, id, revision), nil)
@@ -719,22 +719,22 @@ func (r *Registry) SetGrants(ctx context.Context, p metadata.Principal, id strin
 	if err != nil {
 		return Summary{}, registryError(err)
 	}
-	if _, err = tx.Exec(ctx, `DELETE FROM mcpguard.connector_grants WHERE org_id=$1 AND connector_id=$2`, p.OrgID, id); err != nil {
+	if _, err = tx.Exec(ctx, `DELETE FROM zhiqi.connector_grants WHERE org_id=$1 AND connector_id=$2`, p.OrgID, id); err != nil {
 		return Summary{}, registryError(err)
 	}
-	if _, err = tx.Exec(ctx, `DELETE FROM mcpguard.connector_group_grants WHERE org_id=$1 AND connector_id=$2`, p.OrgID, id); err != nil {
+	if _, err = tx.Exec(ctx, `DELETE FROM zhiqi.connector_group_grants WHERE org_id=$1 AND connector_id=$2`, p.OrgID, id); err != nil {
 		return Summary{}, registryError(err)
 	}
 	if len(grantees) > 0 {
-		if _, err = tx.Exec(ctx, `INSERT INTO mcpguard.connector_grants(org_id,connector_id,principal_id)
-			SELECT org_id,$2,id FROM mcpguard.principals WHERE org_id=$1 AND id::text=ANY($3::text[])`,
+		if _, err = tx.Exec(ctx, `INSERT INTO zhiqi.connector_grants(org_id,connector_id,principal_id)
+			SELECT org_id,$2,id FROM zhiqi.principals WHERE org_id=$1 AND id::text=ANY($3::text[])`,
 			p.OrgID, id, grantees); err != nil {
 			return Summary{}, registryError(err)
 		}
 	}
 	if len(groups) > 0 {
-		if _, err = tx.Exec(ctx, `INSERT INTO mcpguard.connector_group_grants(org_id,connector_id,group_id)
-			SELECT org_id,$2,id FROM mcpguard.control_groups WHERE org_id=$1 AND id::text=ANY($3::text[])`,
+		if _, err = tx.Exec(ctx, `INSERT INTO zhiqi.connector_group_grants(org_id,connector_id,group_id)
+			SELECT org_id,$2,id FROM zhiqi.control_groups WHERE org_id=$1 AND id::text=ANY($3::text[])`,
 			p.OrgID, id, groups); err != nil {
 			return Summary{}, registryError(err)
 		}
@@ -764,7 +764,7 @@ func (r *Registry) Archive(ctx context.Context, p metadata.Principal, id string,
 	if result, found, err := r.replay(ctx, tx, p, route, key, hash); err != nil || found {
 		return result, err
 	}
-	summary, err := r.scanSummary(tx.QueryRow(ctx, `UPDATE mcpguard.connectors AS c
+	summary, err := r.scanSummary(tx.QueryRow(ctx, `UPDATE zhiqi.connectors AS c
 		SET archived_at=clock_timestamp(),revision=c.revision+1
 		WHERE c.org_id=$1 AND c.id=$2 AND c.revision=$3 AND NOT c.enabled AND c.archived_at IS NULL
 		RETURNING `+r.summarySelect(), p.OrgID, id, revision), nil)
@@ -824,12 +824,12 @@ func (r *Registry) TestDetail(ctx context.Context, p metadata.Principal, id stri
 		return result, err
 	}
 	if r.lifecycleAvailable {
-		summary, err = r.scanSummary(tx.QueryRow(ctx, `UPDATE mcpguard.connectors AS c
+		summary, err = r.scanSummary(tx.QueryRow(ctx, `UPDATE zhiqi.connectors AS c
 			SET test_status=$4,probe_code=$5,tested_at=clock_timestamp(),revision=c.revision+1
 			WHERE c.org_id=$1 AND c.id=$2 AND c.revision=$3 AND NOT c.enabled AND c.archived_at IS NULL RETURNING `+r.summarySelect(),
 			p.OrgID, id, revision, status, string(outcome.Code)), nil)
 	} else {
-		summary, err = r.scanSummary(tx.QueryRow(ctx, `UPDATE mcpguard.connectors AS c
+		summary, err = r.scanSummary(tx.QueryRow(ctx, `UPDATE zhiqi.connectors AS c
 			SET test_status=$4,tested_at=clock_timestamp(),revision=c.revision+1
 			WHERE c.org_id=$1 AND c.id=$2 AND c.revision=$3 AND NOT c.enabled RETURNING `+r.summarySelect(),
 			p.OrgID, id, revision, status), nil)
@@ -856,7 +856,7 @@ func (r *Registry) testInput(ctx context.Context, p metadata.Principal, id strin
 		return result, connector.Definition{}, err
 	}
 	var ciphertext []byte
-	q := "SELECT " + r.summarySelect() + `,c.config_ciphertext FROM mcpguard.connectors c WHERE c.org_id=$1 AND c.id=$2`
+	q := "SELECT " + r.summarySelect() + `,c.config_ciphertext FROM zhiqi.connectors c WHERE c.org_id=$1 AND c.id=$2`
 	if r.lifecycleAvailable {
 		q += ` AND c.archived_at IS NULL`
 	}
@@ -894,7 +894,7 @@ func (r *Registry) SetEnabled(ctx context.Context, p metadata.Principal, id stri
 	if result, found, err := r.replay(ctx, tx, p, route, key, hash); err != nil || found {
 		return result, err
 	}
-	q := "SELECT " + r.summarySelect() + ` FROM mcpguard.connectors c WHERE c.org_id=$1 AND c.id=$2`
+	q := "SELECT " + r.summarySelect() + ` FROM zhiqi.connectors c WHERE c.org_id=$1 AND c.id=$2`
 	if r.lifecycleAvailable {
 		q += ` AND c.archived_at IS NULL`
 	}
@@ -908,7 +908,7 @@ func (r *Registry) SetEnabled(ctx context.Context, p metadata.Principal, id stri
 	if summary.Enabled == enabled {
 		return summary, save(ctx, tx, p, route, key, hash, summary)
 	}
-	summary, err = r.scanSummary(tx.QueryRow(ctx, `UPDATE mcpguard.connectors AS c SET enabled=$3,revision=c.revision+1
+	summary, err = r.scanSummary(tx.QueryRow(ctx, `UPDATE zhiqi.connectors AS c SET enabled=$3,revision=c.revision+1
 		WHERE c.org_id=$1 AND c.id=$2 RETURNING `+r.summarySelect(), p.OrgID, id, enabled), nil)
 	if err != nil {
 		return Summary{}, registryError(err)
@@ -933,17 +933,17 @@ func (r *Registry) Events(ctx context.Context, p metadata.Principal, id string) 
 	}
 	defer rollback(tx)
 	var exists bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM mcpguard.connectors WHERE org_id=$1 AND id=$2)`,
+	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM zhiqi.connectors WHERE org_id=$1 AND id=$2)`,
 		p.OrgID, id).Scan(&exists); err != nil {
 		return nil, ErrUnavailable
 	}
 	if !exists {
 		return nil, ErrNotFound
 	}
-	q := `SELECT event_type,revision,principal_id::text,created_at FROM mcpguard.connector_audit
+	q := `SELECT event_type,revision,principal_id::text,created_at FROM zhiqi.connector_audit
 		WHERE org_id=$1 AND connector_id=$2 ORDER BY seq DESC LIMIT 100`
 	if r.lifecycleAvailable {
-		q = `SELECT event_type,revision,principal_id::text,coalesce(detail_code,''),created_at FROM mcpguard.connector_audit
+		q = `SELECT event_type,revision,principal_id::text,coalesce(detail_code,''),created_at FROM zhiqi.connector_audit
 			WHERE org_id=$1 AND connector_id=$2 ORDER BY seq DESC LIMIT 100`
 	}
 	rows, err := tx.Query(ctx, q, p.OrgID, id)

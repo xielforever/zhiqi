@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify MCPGuard connector reuse from two real Windows project checkouts."""
+"""Verify zhiqi connector reuse from two real Windows project checkouts."""
 
 from argparse import ArgumentParser
 from contextlib import ExitStack
@@ -26,7 +26,7 @@ LAUNCHER = """
 import os, sys
 from pathlib import Path
 token = Path(sys.argv[1]).read_text().strip()
-os.execve(sys.argv[2], sys.argv[2:], dict(os.environ, MCPGUARD_TOKEN=token))
+os.execve(sys.argv[2], sys.argv[2:], dict(os.environ, ZHIQI_TOKEN=token))
 """
 
 
@@ -80,10 +80,10 @@ def build(scratch, log):
         "run", "--rm", "--pull", "never", "--network", "none",
         "--mount", f"type=bind,src={fixture.dev.ROOT},dst=/work,readonly",
         "--mount", f"type=bind,src={scratch},dst=/fixture",
-        "--mount", "type=volume,src=mcpguard-ra-go-build,dst=/root/.cache/go-build",
-        "--mount", "type=volume,src=mcpguard-ra-go-modules,dst=/go/pkg/mod",
+        "--mount", "type=volume,src=zhiqi-ra-go-build,dst=/root/.cache/go-build",
+        "--mount", "type=volume,src=zhiqi-ra-go-modules,dst=/go/pkg/mod",
         "-w", "/work", "-e", "GOTOOLCHAIN=local", "-e", "GOPROXY=off", "-e", "GOFLAGS=-mod=readonly -buildvcs=false",
-        fixture.GO_IMAGE, "go", "build", "-p", "2", "-o", "/fixture/", "./cmd/mcpguard", "./cmd/mcpguard-connect",
+        fixture.GO_IMAGE, "go", "build", "-p", "2", "-o", "/fixture/", "./cmd/zhiqi", "./cmd/zhiqi-connect",
         stdout=log, stderr=log,
     )
 
@@ -111,7 +111,7 @@ def open_client(stack, install, scratch, runtime_root, workspace, metadata, alia
         "transport": "stdio", "command": r"C:\Windows\System32\wsl.exe",
         "args": ["-d", os.environ.get("WSL_DISTRO_NAME", "Ubuntu-24.04"), "--exec",
                  "/usr/bin/python3", "-B", "-c", LAUNCHER, str(auth),
-                 str(scratch / "mcpguard-connect"), "--gateway", f"http://127.0.0.1:{port}/mcp",
+                 str(scratch / "zhiqi-connect"), "--gateway", f"http://127.0.0.1:{port}/mcp",
                  "--allow-loopback-http"],
         "startupTimeoutMs": 40000, "reportWorkspace": True,
     }, log, install=install, workspace=workspace, home=runtime_root / alias))
@@ -201,34 +201,34 @@ def main():
     install = install_path()
     fixture.check((install / EXECUTABLE).is_file(), "The installed DeepSeek Harness client is unavailable")
     run_id = uuid4().hex[:12]
-    scratch = Path(tempfile.mkdtemp(prefix="mcpguard-connectors-projects-"))
+    scratch = Path(tempfile.mkdtemp(prefix="zhiqi-connectors-projects-"))
     runtime_root = fixture.dev.ROOT / ".dev" / f"dsh-connector-projects-{run_id}"
     runtime_root.mkdir(mode=0o700, parents=True)
     print(f"Preparing {run_id} for two projects with isolated roles and PostgreSQL", flush=True)
     with ExitStack() as stack:
         log = stack.enter_context((scratch / "fixture.log").open("w", encoding="utf-8"))
         build(scratch, log)
-        cfg = fixture.prepare_metadata(stack, scratch, scratch / "mcpguard", run_id, log)
-        cfg["MCPGUARD_CONNECTOR_ALLOWED_CIDRS"] = "127.0.0.1/32"
+        cfg = fixture.prepare_metadata(stack, scratch, scratch / "zhiqi", run_id, log)
+        cfg["ZHIQI_CONNECTOR_ALLOWED_CIDRS"] = "127.0.0.1/32"
         operator = fixture.dev.IDS["visitor"]
-        fixture.dev.psql(cfg, "mcpguard_meta",
-                         f"INSERT INTO mcpguard.control_members VALUES ('{fixture.dev.ORG}','{operator}',true)")
-        fixture.dev.psql(cfg, "mcpguard_business", """
+        fixture.dev.psql(cfg, "zhiqi_meta",
+                         f"INSERT INTO zhiqi.control_members VALUES ('{fixture.dev.ORG}','{operator}',true)")
+        fixture.dev.psql(cfg, "zhiqi_business", """
             CREATE SCHEMA shared_delivery;
             CREATE SCHEMA dbhub_private;
             CREATE SCHEMA dsh_project_control_private;
             CREATE TABLE shared_delivery.jobs (id bigint PRIMARY KEY);
             CREATE TABLE dbhub_private.inventory (id bigint PRIMARY KEY);
             CREATE TABLE dsh_project_control_private.pipelines (id bigint PRIMARY KEY);
-            GRANT USAGE ON SCHEMA shared_delivery, dbhub_private, dsh_project_control_private TO mcpguard_reader;
-            GRANT SELECT ON shared_delivery.jobs, dbhub_private.inventory, dsh_project_control_private.pipelines TO mcpguard_reader;
+            GRANT USAGE ON SCHEMA shared_delivery, dbhub_private, dsh_project_control_private TO zhiqi_reader;
+            GRANT SELECT ON shared_delivery.jobs, dbhub_private.inventory, dsh_project_control_private.pipelines TO zhiqi_reader;
         """)
-        pg = urlsplit(cfg["MCPGUARD_BUSINESS_DSN"])
+        pg = urlsplit(cfg["ZHIQI_BUSINESS_DSN"])
         relay = stack.enter_context(CountedPostgres((pg.hostname, pg.port)))
         threading.Thread(target=relay.serve_forever, daemon=True).start()
         stack.callback(relay.shutdown)
         relay_port = relay.server_address[1]
-        port, reviewer = fixture.start_gateway(stack, scratch, scratch / "mcpguard", cfg, None, log)
+        port, reviewer = fixture.start_gateway(stack, scratch, scratch / "zhiqi", cfg, None, log)
         identities = [fixture.dev.IDS[alias] for alias in ("alice", "bob")]
         shared = enable_connector(reviewer, pg, relay_port, "shared-delivery-db", "shared_delivery", identities)
         private = [
@@ -245,7 +245,7 @@ def main():
         print("Both installed DeepSeek Harness clients are connected from their project checkouts", flush=True)
         shared_evidence = verify(clients, projects, shared, private, reviewer, relay)
     evidence = {"status": "PASS", "runId": run_id, "client": "installed DeepSeek Harness MCP registry and executor",
-                "transport": "mcpguard-connect stdio to Streamable HTTP", "backend": "isolated PostgreSQL 16.14",
+                "transport": "zhiqi-connect stdio to Streamable HTTP", "backend": "isolated PostgreSQL 16.14",
                 "projects": projects, "sharedConnector": shared_evidence}
     content = json.dumps(evidence, indent=2) + "\n"
     if args.report:

@@ -5,7 +5,7 @@
   "threadId": "01a1670e-bd90-7183-8631-128015cced72",
   "endpoint": "http://127.0.0.1:18080/mcp",
   "transport": "Streamable HTTP",
-  "server": "mcpguard_local",
+  "server": "zhiqi_local",
   "tool": "pg.get_demo_item",
   "arguments": {
     "itemId": "item_demo_1"

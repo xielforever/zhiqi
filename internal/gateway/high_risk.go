@@ -8,10 +8,10 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/xielforever/MCPGuard/internal/resources"
+	"github.com/xielforever/zhiqi/internal/resources"
 )
 
-const highRiskCodeMeta = "mcpguard.dev/authorization-code"
+const highRiskCodeMeta = "zhiqi.dev/authorization-code"
 
 func (g *Gateway) attachHighRiskWrites(w *resources.WriteService) {
 	destructive, local := true, false

@@ -22,7 +22,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 const (
@@ -460,8 +460,8 @@ func buildChannelRequest(ctx context.Context, kind string, cfg channelSecretConf
 		req.Header.Set("Content-Type", "application/json")
 		if cfg.Secret != "" {
 			ts := strconv.FormatInt(now.Unix(), 10)
-			req.Header.Set("X-MCPGuard-Timestamp", ts)
-			req.Header.Set("X-MCPGuard-Signature", signWebhook(ts, body, cfg.Secret))
+			req.Header.Set("X-zhiqi-Timestamp", ts)
+			req.Header.Set("X-zhiqi-Signature", signWebhook(ts, body, cfg.Secret))
 		}
 		return req, nil
 	default:
@@ -519,7 +519,7 @@ func deliverToChannel(ctx context.Context, client *http.Client, kind string, cfg
 }
 
 func (s *Service) listNotificationChannelsTx(ctx context.Context, tx pgx.Tx, orgID string) ([]NotificationChannelSummary, error) {
-	rows, err := tx.Query(ctx, `SELECT id::text,name,kind,enabled,config_ciphertext,last_test_status,last_test_error,last_tested_at,created_at,updated_at FROM mcpguard.notification_channels WHERE org_id=$1 ORDER BY created_at ASC,id ASC LIMIT 100`, orgID)
+	rows, err := tx.Query(ctx, `SELECT id::text,name,kind,enabled,config_ciphertext,last_test_status,last_test_error,last_tested_at,created_at,updated_at FROM zhiqi.notification_channels WHERE org_id=$1 ORDER BY created_at ASC,id ASC LIMIT 100`, orgID)
 	if err != nil {
 		return nil, err
 	}
@@ -588,7 +588,7 @@ func (s *Service) CreateNotificationChannel(ctx context.Context, p metadata.Prin
 	}
 	cipher := s.Store.Vault.Seal(rawCfg, channelVaultBinding(p.OrgID, id))
 	var createdAt, updatedAt time.Time
-	err = tx.QueryRow(ctx, `INSERT INTO mcpguard.notification_channels(org_id,id,name,kind,enabled,config_ciphertext) VALUES($1,$2,$3,$4,$5,$6) RETURNING created_at,updated_at`, p.OrgID, id, name, kind, enabled, cipher).Scan(&createdAt, &updatedAt)
+	err = tx.QueryRow(ctx, `INSERT INTO zhiqi.notification_channels(org_id,id,name,kind,enabled,config_ciphertext) VALUES($1,$2,$3,$4,$5,$6) RETURNING created_at,updated_at`, p.OrgID, id, name, kind, enabled, cipher).Scan(&createdAt, &updatedAt)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -596,7 +596,7 @@ func (s *Service) CreateNotificationChannel(ctx context.Context, p metadata.Prin
 		}
 		return NotificationChannelSummary{}, err
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO mcpguard.managed_audit(id,org_id,principal_id,event_type) VALUES($1,$2,$3,'NOTIFY_CHANNEL_CREATED')`, uuid.NewString(), p.OrgID, p.ID); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO zhiqi.managed_audit(id,org_id,principal_id,event_type) VALUES($1,$2,$3,'NOTIFY_CHANNEL_CREATED')`, uuid.NewString(), p.OrgID, p.ID); err != nil {
 		return NotificationChannelSummary{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -636,7 +636,7 @@ func (s *Service) UpdateNotificationChannel(ctx context.Context, p metadata.Prin
 	var curCipher []byte
 	var lastTestedAt *time.Time
 	var createdAt time.Time
-	err = tx.QueryRow(ctx, `SELECT name,kind,enabled,config_ciphertext,last_test_status,last_test_error,last_tested_at,created_at FROM mcpguard.notification_channels WHERE org_id=$1 AND id=$2 FOR UPDATE`, p.OrgID, id).Scan(&curName, &curKind, &curEnabled, &curCipher, &lastStatus, &lastError, &lastTestedAt, &createdAt)
+	err = tx.QueryRow(ctx, `SELECT name,kind,enabled,config_ciphertext,last_test_status,last_test_error,last_tested_at,created_at FROM zhiqi.notification_channels WHERE org_id=$1 AND id=$2 FOR UPDATE`, p.OrgID, id).Scan(&curName, &curKind, &curEnabled, &curCipher, &lastStatus, &lastError, &lastTestedAt, &createdAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return NotificationChannelSummary{}, ErrInput
 	}
@@ -698,7 +698,7 @@ func (s *Service) UpdateNotificationChannel(ctx context.Context, p metadata.Prin
 	}
 	nextCipher := s.Store.Vault.Seal(rawCfg, channelVaultBinding(p.OrgID, id))
 	var updatedAt time.Time
-	err = tx.QueryRow(ctx, `UPDATE mcpguard.notification_channels SET name=$3,enabled=$4,config_ciphertext=$5,updated_at=now() WHERE org_id=$1 AND id=$2 RETURNING updated_at`, p.OrgID, id, nextName, nextEnabled, nextCipher).Scan(&updatedAt)
+	err = tx.QueryRow(ctx, `UPDATE zhiqi.notification_channels SET name=$3,enabled=$4,config_ciphertext=$5,updated_at=now() WHERE org_id=$1 AND id=$2 RETURNING updated_at`, p.OrgID, id, nextName, nextEnabled, nextCipher).Scan(&updatedAt)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -706,7 +706,7 @@ func (s *Service) UpdateNotificationChannel(ctx context.Context, p metadata.Prin
 		}
 		return NotificationChannelSummary{}, err
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO mcpguard.managed_audit(id,org_id,principal_id,event_type) VALUES($1,$2,$3,'NOTIFY_CHANNEL_UPDATED')`, uuid.NewString(), p.OrgID, p.ID); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO zhiqi.managed_audit(id,org_id,principal_id,event_type) VALUES($1,$2,$3,'NOTIFY_CHANNEL_UPDATED')`, uuid.NewString(), p.OrgID, p.ID); err != nil {
 		return NotificationChannelSummary{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -742,14 +742,14 @@ func (s *Service) DeleteNotificationChannel(ctx context.Context, p metadata.Prin
 	if !s.isAdmin(ctx, tx, p) {
 		return ErrDenied
 	}
-	tag, err := tx.Exec(ctx, `DELETE FROM mcpguard.notification_channels WHERE org_id=$1 AND id=$2`, p.OrgID, id)
+	tag, err := tx.Exec(ctx, `DELETE FROM zhiqi.notification_channels WHERE org_id=$1 AND id=$2`, p.OrgID, id)
 	if err != nil {
 		return err
 	}
 	if tag.RowsAffected() != 1 {
 		return ErrInput
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO mcpguard.managed_audit(id,org_id,principal_id,event_type) VALUES($1,$2,$3,'NOTIFY_CHANNEL_DELETED')`, uuid.NewString(), p.OrgID, p.ID); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO zhiqi.managed_audit(id,org_id,principal_id,event_type) VALUES($1,$2,$3,'NOTIFY_CHANNEL_DELETED')`, uuid.NewString(), p.OrgID, p.ID); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
@@ -772,7 +772,7 @@ func (s *Service) TestNotificationChannel(ctx context.Context, p metadata.Princi
 	}
 	var kind string
 	var cipher []byte
-	err = tx.QueryRow(ctx, `SELECT kind,config_ciphertext FROM mcpguard.notification_channels WHERE org_id=$1 AND id=$2`, p.OrgID, id).Scan(&kind, &cipher)
+	err = tx.QueryRow(ctx, `SELECT kind,config_ciphertext FROM zhiqi.notification_channels WHERE org_id=$1 AND id=$2`, p.OrgID, id).Scan(&kind, &cipher)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrInput
 	}
@@ -816,10 +816,10 @@ func (s *Service) TestNotificationChannel(ctx context.Context, p metadata.Princi
 	}
 	defer rollback(tx2)
 	var testedAt time.Time
-	if err := tx2.QueryRow(ctx, `UPDATE mcpguard.notification_channels SET last_test_status=$3,last_test_error=$4,last_tested_at=now(),updated_at=now() WHERE org_id=$1 AND id=$2 RETURNING last_tested_at`, p.OrgID, id, status, errMsg).Scan(&testedAt); err != nil {
+	if err := tx2.QueryRow(ctx, `UPDATE zhiqi.notification_channels SET last_test_status=$3,last_test_error=$4,last_tested_at=now(),updated_at=now() WHERE org_id=$1 AND id=$2 RETURNING last_tested_at`, p.OrgID, id, status, errMsg).Scan(&testedAt); err != nil {
 		return nil, err
 	}
-	if _, err := tx2.Exec(ctx, `INSERT INTO mcpguard.managed_audit(id,org_id,principal_id,event_type) VALUES($1,$2,$3,'NOTIFY_CHANNEL_TESTED')`, uuid.NewString(), p.OrgID, p.ID); err != nil {
+	if _, err := tx2.Exec(ctx, `INSERT INTO zhiqi.managed_audit(id,org_id,principal_id,event_type) VALUES($1,$2,$3,'NOTIFY_CHANNEL_TESTED')`, uuid.NewString(), p.OrgID, p.ID); err != nil {
 		return nil, err
 	}
 	if err := tx2.Commit(ctx); err != nil {

@@ -9,7 +9,7 @@
 - 源码提交：`d1f18f723ff7b9a8467a9b4339cb1f05b4a9de21`（`codex/zhiqi-brand`，基于 `5f5db0fe1c9a0f0a1b16ea0ccbaeeb397d026edd`）。
 - 镜像：`swr.cn-east-2.myhuaweicloud.com/dx_x2era/zhiqi:zhiqi-d1f18f7@sha256:2a7ea20b037f80d0572e8235c203d98ef264bc75062663767159c6f0f23be0a4`。
 - 运行实例：Helm release `zhiqi` revision 2，`deployed`；Deployment `zhiqi` 1 副本、`Recreate`；Pod 镜像摘要与 values 完全一致。
-- 结论：隔离环境验收通过；生产发布未执行，[#24](https://github.com/xielforever/MCPGuard/issues/24) 与 [#25](https://github.com/xielforever/MCPGuard/issues/25) 仍待批准/现场验收。
+- 结论：隔离环境验收通过；生产发布未执行，[#24](https://github.com/xielforever/zhiqi/issues/24) 与 [#25](https://github.com/xielforever/zhiqi/issues/25) 仍待批准/现场验收。
 
 结构化脱敏证据见 [zhiqi-cce-isolated-acceptance-2026-11-26.json](zhiqi-cce-isolated-acceptance-2026-11-26.json)。
 
@@ -23,14 +23,14 @@
 | Nacos | `http://infra-core-nacos.infra.svc.cluster.local:8848/nacos`；Namespace `zhiqi`、Group `ZHIQI`、Data ID `metadata-pg.json` |
 | Nacos 身份 | `zhiqi-reader`，仅该 Namespace/Group 的配置读权限；启动日志 `metadata connection loaded from Nacos` |
 | PostgreSQL | 服务 `infra-core-postgres`，库 `zhiqi`；`zhiqi_migrator` / `zhiqi_runtime` 均非超级用户、不可建库、不可建角色；`sslmode=verify-ca` + 实例 CA |
-| 迁移账本 | `mcpguard.schema_versions` 共 7 条，最新版本 7 |
-| 探针 | 启动/存活 `mcpguard probe live`；就绪 `mcpguard probe ready` |
+| 迁移账本 | `zhiqi.schema_versions` 共 7 条，最新版本 7 |
+| 探针 | 启动/存活 `zhiqi probe live`；就绪 `zhiqi probe ready` |
 
 发布前实际读取了 kubeconfig 发布身份、SWR 仓库、Nacos 配置标识、执契专库与 Jenkins 测试范围。运行 Pod 为 `zhiqi-7bdfb459cf-hgznm`，`2/2` Ready（`zhiqi` + `jenkins-proxy`），应用监听 `127.0.0.1:18082`，Jenkins 回环代理监听 `127.0.0.1:18083`。
 
 ### 迁移与错误配置拦截
 
-- 预检 Job `zhiqi-migrate-plan-plan20261126b` 完成，输出 `{"schema":"mcpguard","currentVersion":7,"pendingVersions":[]}`。
+- 预检 Job `zhiqi-migrate-plan-plan20261126b` 完成，输出 `{"schema":"zhiqi","currentVersion":7,"pendingVersions":[]}`。
 - 应用 Job `zhiqi-migrate-apply-apply20261126b` 完成，日志 `metadata migrations applied/verified`；账本读回 `7|7`。
 - 迁移前备份：`zhiqi-pre-migration.dump`，1134 字节，SHA-256 `f29b1d859baf284236ae5851e364fe0b52894e0b1c08383573c5bd85195f37a3`；保留在本地忽略目录。
 - 使用缺失 Data ID 的独立 Job 验证失败即停：Job `zhiqi-bad-config` 以非零退出，日志仅 `ERROR Nacos metadata configuration could not be read`，未泄露 Nacos 登录或数据库密码。
@@ -77,7 +77,7 @@
 - 工作负载停用：`kubectl scale deployment/zhiqi --replicas=0` 后无 Ready 工作负载；元数据库账本、审计和迁移前备份均保留；恢复为 1 后 DSH 重连成功。
 - 镜像回退：本次唯一的镜像变更（`/console/` 路由修复）架构兼容；上一镜像摘要 `sha256:402c130844b47c29ac78111d5e41d6db616b838d9a9ff7d007bbc57ab18efee1` 已记录，可按 Helm revision 回退。该回退未在本轮执行。
 - 数据库恢复：迁移前备份已保留；未在隔离库执行恢复演练，因此不在本轮宣称数据库恢复通过。需要恢复时先在隔离库核对账号、授权和审计，再决定切换。
-- 正式发布仍走 Wave 3 [#24](https://github.com/xielforever/MCPGuard/issues/24) 与 [#25](https://github.com/xielforever/MCPGuard/issues/25)；[#21](https://github.com/xielforever/MCPGuard/issues/21) 保持 Review。
+- 正式发布仍走 Wave 3 [#24](https://github.com/xielforever/zhiqi/issues/24) 与 [#25](https://github.com/xielforever/zhiqi/issues/25)；[#21](https://github.com/xielforever/zhiqi/issues/21) 保持 Review。
 
 ## 边界与未完成项
 

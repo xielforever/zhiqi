@@ -1,6 +1,6 @@
 # Jenkins App 隔离验收
 
-验收日期为 2026-11-22（新加坡时间）。候选以 `214b40e1b9787bcbb33552c84fd6f6362cb7bdd0` 为基线，承接 [#29](https://github.com/xielforever/MCPGuard/issues/29) 的连接器登记和 [PR #28](https://github.com/xielforever/MCPGuard/pull/28) 的受控构建。通过 Chrome、安装版 DeepSeek Harness `0.2.2-rc.5`、Jenkins `2.580.2` 和隔离 PostgreSQL `16.14` 实测。DSH 使用 Streamable HTTP。
+验收日期为 2026-11-22（新加坡时间）。候选以 `214b40e1b9787bcbb33552c84fd6f6362cb7bdd0` 为基线，承接 [#29](https://github.com/xielforever/zhiqi/issues/29) 的连接器登记和 [PR #28](https://github.com/xielforever/zhiqi/pull/28) 的受控构建。通过 Chrome、安装版 DeepSeek Harness `0.2.2-rc.5`、Jenkins `2.580.2` 和隔离 PostgreSQL `16.14` 实测。DSH 使用 Streamable HTTP。
 
 ## 同一个 App 完成查询和受控构建
 

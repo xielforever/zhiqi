@@ -14,12 +14,12 @@ func TestConsoleDAssets(t *testing.T) {
 	for _, asset := range []struct{ path, mime, marker string }{
 		{"/console/", "text/html", "<title>执契控制台</title>"},
 		{"/web/", "text/html", "<title>执契控制台</title>"},
-		{"/web/console.js", "text/javascript", "MCPGuardUI"},
+		{"/web/console.js", "text/javascript", "ZhiqiUI"},
 		{"/web/console.css", "text/css", "--mg-color-separator"},
 		{"/web/ui/tokens.css", "text/css", "--mg-color-primary: #83f2ed"},
 		{"/web/ui/components.css", "text/css", ".mg-dialog"},
-		{"/web/ui/state-labels.js", "text/javascript", "MCPGuardUIStateLabels"},
-		{"/web/ui/components.js", "text/javascript", "globalThis.MCPGuardUI"},
+		{"/web/ui/state-labels.js", "text/javascript", "ZhiqiUIStateLabels"},
+		{"/web/ui/components.js", "text/javascript", "globalThis.ZhiqiUI"},
 		{"/web/ui/zhiqi-seal-mark.png", "image/png", "\x89PNG\r\n\x1a\n"},
 	} {
 		t.Run(asset.path, func(t *testing.T) {

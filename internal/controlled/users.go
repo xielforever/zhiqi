@@ -19,7 +19,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 const (
@@ -92,7 +92,7 @@ func (c *Console) authenticateDBLogin(ctx context.Context, username, password st
 	var hash string
 	var enabled bool
 	err := c.Service.Store.Pool.QueryRow(ctx,
-		`SELECT org_id::text,principal_id::text,password_hash,enabled FROM mcpguard.console_logins WHERE username=$1`,
+		`SELECT org_id::text,principal_id::text,password_hash,enabled FROM zhiqi.console_logins WHERE username=$1`,
 		username).Scan(&orgID, &principalID, &hash, &enabled)
 	if err != nil {
 		return "", "", false, false
@@ -109,7 +109,7 @@ func (c *Console) authenticateDBLogin(ctx context.Context, username, password st
 func (c *Console) hasDBLoginForPrincipal(ctx context.Context, orgID, principalID string) bool {
 	var exists bool
 	err := c.Service.Store.Pool.QueryRow(ctx,
-		`SELECT EXISTS(SELECT 1 FROM mcpguard.console_logins WHERE org_id=$1 AND principal_id=$2)`,
+		`SELECT EXISTS(SELECT 1 FROM zhiqi.console_logins WHERE org_id=$1 AND principal_id=$2)`,
 		orgID, principalID).Scan(&exists)
 	if err != nil {
 		return true
@@ -319,14 +319,14 @@ func (s *Service) createUser(ctx context.Context, p metadata.Principal, in creat
 		return nil, err
 	}
 	defer rollback(tx)
-	if _, err = tx.Exec(ctx, `SELECT mcpguard.lock_auth_epoch_exclusive($1)`, p.OrgID); err != nil {
+	if _, err = tx.Exec(ctx, `SELECT zhiqi.lock_auth_epoch_exclusive($1)`, p.OrgID); err != nil {
 		return nil, err
 	}
 	if _, err = s.current(ctx, tx, p); err != nil {
 		return nil, err
 	}
 	var rev int64
-	if err = tx.QueryRow(ctx, `SELECT revision FROM mcpguard.control_heads WHERE org_id=$1 FOR UPDATE`, p.OrgID).Scan(&rev); err != nil {
+	if err = tx.QueryRow(ctx, `SELECT revision FROM zhiqi.control_heads WHERE org_id=$1 FOR UPDATE`, p.OrgID).Scan(&rev); err != nil {
 		return nil, err
 	}
 	if !s.isAdmin(ctx, tx, p) {
@@ -339,32 +339,32 @@ func (s *Service) createUser(ctx context.Context, p metadata.Principal, in creat
 	newID := uuid.NewString()
 	expiresAt := time.Now().UTC().Add(time.Duration(in.ExpiresInDays) * 24 * time.Hour)
 	if _, err = tx.Exec(ctx,
-		`INSERT INTO mcpguard.principals(org_id,id,display_name,token_hash,expires_at,enabled,can_read,scope_id) VALUES($1,$2,$3,$4,$5,true,$6,$7)`,
+		`INSERT INTO zhiqi.principals(org_id,id,display_name,token_hash,expires_at,enabled,can_read,scope_id) VALUES($1,$2,$3,$4,$5,true,$6,$7)`,
 		p.OrgID, newID, in.DisplayName, tokenHash, expiresAt, in.CanRead, in.ScopeID); err != nil {
 		return nil, err
 	}
 	if in.Admin {
 		if _, err = tx.Exec(ctx,
-			`INSERT INTO mcpguard.control_members(org_id,principal_id,is_admin) VALUES($1,$2,true)`,
+			`INSERT INTO zhiqi.control_members(org_id,principal_id,is_admin) VALUES($1,$2,true)`,
 			p.OrgID, newID); err != nil {
 			return nil, err
 		}
 	}
 	for _, gid := range in.GroupIDs {
 		var exists bool
-		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM mcpguard.control_groups WHERE org_id=$1 AND id=$2)`, p.OrgID, gid).Scan(&exists); err != nil {
+		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM zhiqi.control_groups WHERE org_id=$1 AND id=$2)`, p.OrgID, gid).Scan(&exists); err != nil {
 			return nil, err
 		}
 		if !exists {
 			return nil, ErrInput
 		}
-		if _, err = tx.Exec(ctx, `INSERT INTO mcpguard.group_members(org_id,group_id,principal_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING`, p.OrgID, gid, newID); err != nil {
+		if _, err = tx.Exec(ctx, `INSERT INTO zhiqi.group_members(org_id,group_id,principal_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING`, p.OrgID, gid, newID); err != nil {
 			return nil, err
 		}
 	}
 	if in.ConsoleUsername != "" {
 		if _, err = tx.Exec(ctx,
-			`INSERT INTO mcpguard.console_logins(org_id,principal_id,username,password_hash,enabled) VALUES($1,$2,$3,$4,true)`,
+			`INSERT INTO zhiqi.console_logins(org_id,principal_id,username,password_hash,enabled) VALUES($1,$2,$3,$4,true)`,
 			p.OrgID, newID, in.ConsoleUsername, passwordHash); err != nil {
 			if isUniqueViolation(err) {
 				return nil, ErrConflict
@@ -372,10 +372,10 @@ func (s *Service) createUser(ctx context.Context, p metadata.Principal, in creat
 			return nil, err
 		}
 	}
-	if err = tx.QueryRow(ctx, `UPDATE mcpguard.control_heads SET revision=revision+1 WHERE org_id=$1 RETURNING revision`, p.OrgID).Scan(&rev); err != nil {
+	if err = tx.QueryRow(ctx, `UPDATE zhiqi.control_heads SET revision=revision+1 WHERE org_id=$1 RETURNING revision`, p.OrgID).Scan(&rev); err != nil {
 		return nil, err
 	}
-	if _, err = tx.Exec(ctx, `INSERT INTO mcpguard.managed_audit(id,org_id,principal_id,event_type) VALUES($1,$2,$3,'USER_CREATED')`, uuid.NewString(), p.OrgID, p.ID); err != nil {
+	if _, err = tx.Exec(ctx, `INSERT INTO zhiqi.managed_audit(id,org_id,principal_id,event_type) VALUES($1,$2,$3,'USER_CREATED')`, uuid.NewString(), p.OrgID, p.ID); err != nil {
 		return nil, err
 	}
 	if err = tx.Commit(ctx); err != nil {
@@ -464,14 +464,14 @@ func (s *Service) updateUser(ctx context.Context, p metadata.Principal, targetID
 		return nil, err
 	}
 	defer rollback(tx)
-	if _, err = tx.Exec(ctx, `SELECT mcpguard.lock_auth_epoch_exclusive($1)`, p.OrgID); err != nil {
+	if _, err = tx.Exec(ctx, `SELECT zhiqi.lock_auth_epoch_exclusive($1)`, p.OrgID); err != nil {
 		return nil, err
 	}
 	if _, err = s.current(ctx, tx, p); err != nil {
 		return nil, err
 	}
 	var rev int64
-	if err = tx.QueryRow(ctx, `SELECT revision FROM mcpguard.control_heads WHERE org_id=$1 FOR UPDATE`, p.OrgID).Scan(&rev); err != nil {
+	if err = tx.QueryRow(ctx, `SELECT revision FROM zhiqi.control_heads WHERE org_id=$1 FOR UPDATE`, p.OrgID).Scan(&rev); err != nil {
 		return nil, err
 	}
 	if !s.isAdmin(ctx, tx, p) {
@@ -484,7 +484,7 @@ func (s *Service) updateUser(ctx context.Context, p metadata.Principal, targetID
 	// Protect against removing or disabling the last active admin in the org.
 	if !in.Admin || !in.Enabled {
 		var otherAdmins int
-		if err = tx.QueryRow(ctx, `SELECT count(*) FROM mcpguard.control_members m JOIN mcpguard.principals p ON (p.org_id,p.id)=(m.org_id,m.principal_id) WHERE m.org_id=$1 AND m.is_admin AND p.enabled AND p.expires_at>clock_timestamp() AND p.id<>$2`, p.OrgID, targetID).Scan(&otherAdmins); err != nil {
+		if err = tx.QueryRow(ctx, `SELECT count(*) FROM zhiqi.control_members m JOIN zhiqi.principals p ON (p.org_id,p.id)=(m.org_id,m.principal_id) WHERE m.org_id=$1 AND m.is_admin AND p.enabled AND p.expires_at>clock_timestamp() AND p.id<>$2`, p.OrgID, targetID).Scan(&otherAdmins); err != nil {
 			return nil, err
 		}
 		if otherAdmins == 0 {
@@ -496,11 +496,11 @@ func (s *Service) updateUser(ctx context.Context, p metadata.Principal, targetID
 	if in.ExpiresInDays > 0 {
 		newExpiry := time.Now().UTC().Add(time.Duration(in.ExpiresInDays) * 24 * time.Hour)
 		tag, err = tx.Exec(ctx,
-			`UPDATE mcpguard.principals SET display_name=$3,scope_id=$4,enabled=$5,can_read=$6,expires_at=$7 WHERE org_id=$1 AND id=$2`,
+			`UPDATE zhiqi.principals SET display_name=$3,scope_id=$4,enabled=$5,can_read=$6,expires_at=$7 WHERE org_id=$1 AND id=$2`,
 			p.OrgID, targetID, in.DisplayName, in.ScopeID, in.Enabled, in.CanRead, newExpiry)
 	} else {
 		tag, err = tx.Exec(ctx,
-			`UPDATE mcpguard.principals SET display_name=$3,scope_id=$4,enabled=$5,can_read=$6 WHERE org_id=$1 AND id=$2`,
+			`UPDATE zhiqi.principals SET display_name=$3,scope_id=$4,enabled=$5,can_read=$6 WHERE org_id=$1 AND id=$2`,
 			p.OrgID, targetID, in.DisplayName, in.ScopeID, in.Enabled, in.CanRead)
 	}
 	if err != nil {
@@ -510,14 +510,14 @@ func (s *Service) updateUser(ctx context.Context, p metadata.Principal, targetID
 		return nil, ErrInput
 	}
 	if _, err = tx.Exec(ctx,
-		`INSERT INTO mcpguard.control_members(org_id,principal_id,is_admin) VALUES($1,$2,$3) ON CONFLICT(org_id,principal_id) DO UPDATE SET is_admin=EXCLUDED.is_admin`,
+		`INSERT INTO zhiqi.control_members(org_id,principal_id,is_admin) VALUES($1,$2,$3) ON CONFLICT(org_id,principal_id) DO UPDATE SET is_admin=EXCLUDED.is_admin`,
 		p.OrgID, targetID, in.Admin); err != nil {
 		return nil, err
 	}
-	if err = tx.QueryRow(ctx, `UPDATE mcpguard.control_heads SET revision=revision+1 WHERE org_id=$1 RETURNING revision`, p.OrgID).Scan(&rev); err != nil {
+	if err = tx.QueryRow(ctx, `UPDATE zhiqi.control_heads SET revision=revision+1 WHERE org_id=$1 RETURNING revision`, p.OrgID).Scan(&rev); err != nil {
 		return nil, err
 	}
-	if _, err = tx.Exec(ctx, `INSERT INTO mcpguard.managed_audit(id,org_id,principal_id,event_type) VALUES($1,$2,$3,'USER_UPDATED')`, uuid.NewString(), p.OrgID, p.ID); err != nil {
+	if _, err = tx.Exec(ctx, `INSERT INTO zhiqi.managed_audit(id,org_id,principal_id,event_type) VALUES($1,$2,$3,'USER_UPDATED')`, uuid.NewString(), p.OrgID, p.ID); err != nil {
 		return nil, err
 	}
 	if err = tx.Commit(ctx); err != nil {
@@ -565,14 +565,14 @@ func (s *Service) rotateUserToken(ctx context.Context, p metadata.Principal, tar
 		return nil, nil, err
 	}
 	defer rollback(tx)
-	if _, err = tx.Exec(ctx, `SELECT mcpguard.lock_auth_epoch_exclusive($1)`, p.OrgID); err != nil {
+	if _, err = tx.Exec(ctx, `SELECT zhiqi.lock_auth_epoch_exclusive($1)`, p.OrgID); err != nil {
 		return nil, nil, err
 	}
 	if _, err = s.current(ctx, tx, p); err != nil {
 		return nil, nil, err
 	}
 	var rev int64
-	if err = tx.QueryRow(ctx, `SELECT revision FROM mcpguard.control_heads WHERE org_id=$1 FOR UPDATE`, p.OrgID).Scan(&rev); err != nil {
+	if err = tx.QueryRow(ctx, `SELECT revision FROM zhiqi.control_heads WHERE org_id=$1 FOR UPDATE`, p.OrgID).Scan(&rev); err != nil {
 		return nil, nil, err
 	}
 	if !s.isAdmin(ctx, tx, p) {
@@ -586,11 +586,11 @@ func (s *Service) rotateUserToken(ctx context.Context, p metadata.Principal, tar
 	if expiresInDays > 0 {
 		newExpiry := time.Now().UTC().Add(time.Duration(expiresInDays) * 24 * time.Hour)
 		err = tx.QueryRow(ctx,
-			`UPDATE mcpguard.principals SET token_hash=$3,expires_at=$4 WHERE org_id=$1 AND id=$2 RETURNING expires_at`,
+			`UPDATE zhiqi.principals SET token_hash=$3,expires_at=$4 WHERE org_id=$1 AND id=$2 RETURNING expires_at`,
 			p.OrgID, targetID, tokenHash, newExpiry).Scan(&expiresAt)
 	} else {
 		err = tx.QueryRow(ctx,
-			`UPDATE mcpguard.principals SET token_hash=$3 WHERE org_id=$1 AND id=$2 RETURNING expires_at`,
+			`UPDATE zhiqi.principals SET token_hash=$3 WHERE org_id=$1 AND id=$2 RETURNING expires_at`,
 			p.OrgID, targetID, tokenHash).Scan(&expiresAt)
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -599,10 +599,10 @@ func (s *Service) rotateUserToken(ctx context.Context, p metadata.Principal, tar
 	if err != nil {
 		return nil, nil, err
 	}
-	if err = tx.QueryRow(ctx, `UPDATE mcpguard.control_heads SET revision=revision+1 WHERE org_id=$1 RETURNING revision`, p.OrgID).Scan(&rev); err != nil {
+	if err = tx.QueryRow(ctx, `UPDATE zhiqi.control_heads SET revision=revision+1 WHERE org_id=$1 RETURNING revision`, p.OrgID).Scan(&rev); err != nil {
 		return nil, nil, err
 	}
-	if _, err = tx.Exec(ctx, `INSERT INTO mcpguard.managed_audit(id,org_id,principal_id,event_type) VALUES($1,$2,$3,'USER_TOKEN_ROTATED')`, uuid.NewString(), p.OrgID, p.ID); err != nil {
+	if _, err = tx.Exec(ctx, `INSERT INTO zhiqi.managed_audit(id,org_id,principal_id,event_type) VALUES($1,$2,$3,'USER_TOKEN_ROTATED')`, uuid.NewString(), p.OrgID, p.ID); err != nil {
 		return nil, nil, err
 	}
 	if err = tx.Commit(ctx); err != nil {
@@ -664,14 +664,14 @@ func (s *Service) manageConsoleLogin(ctx context.Context, p metadata.Principal, 
 		return nil, err
 	}
 	defer rollback(tx)
-	if _, err = tx.Exec(ctx, `SELECT mcpguard.lock_auth_epoch_exclusive($1)`, p.OrgID); err != nil {
+	if _, err = tx.Exec(ctx, `SELECT zhiqi.lock_auth_epoch_exclusive($1)`, p.OrgID); err != nil {
 		return nil, err
 	}
 	if _, err = s.current(ctx, tx, p); err != nil {
 		return nil, err
 	}
 	var rev int64
-	if err = tx.QueryRow(ctx, `SELECT revision FROM mcpguard.control_heads WHERE org_id=$1 FOR UPDATE`, p.OrgID).Scan(&rev); err != nil {
+	if err = tx.QueryRow(ctx, `SELECT revision FROM zhiqi.control_heads WHERE org_id=$1 FOR UPDATE`, p.OrgID).Scan(&rev); err != nil {
 		return nil, err
 	}
 	if !s.isAdmin(ctx, tx, p) {
@@ -681,7 +681,7 @@ func (s *Service) manageConsoleLogin(ctx context.Context, p metadata.Principal, 
 		return nil, ErrConflict
 	}
 	var targetExists bool
-	if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM mcpguard.principals WHERE org_id=$1 AND id=$2)`, p.OrgID, targetID).Scan(&targetExists); err != nil {
+	if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM zhiqi.principals WHERE org_id=$1 AND id=$2)`, p.OrgID, targetID).Scan(&targetExists); err != nil {
 		return nil, err
 	}
 	if !targetExists {
@@ -690,7 +690,7 @@ func (s *Service) manageConsoleLogin(ctx context.Context, p metadata.Principal, 
 	issuedPassword := ""
 	if enabled {
 		var hasExisting bool
-		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM mcpguard.console_logins WHERE org_id=$1 AND principal_id=$2)`, p.OrgID, targetID).Scan(&hasExisting); err != nil {
+		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM zhiqi.console_logins WHERE org_id=$1 AND principal_id=$2)`, p.OrgID, targetID).Scan(&hasExisting); err != nil {
 			return nil, err
 		}
 		if !hasExisting || password != "" || resetPassword {
@@ -702,7 +702,7 @@ func (s *Service) manageConsoleLogin(ctx context.Context, p metadata.Principal, 
 				return nil, err
 			}
 			if _, err = tx.Exec(ctx,
-				`INSERT INTO mcpguard.console_logins(org_id,principal_id,username,password_hash,enabled,updated_at) VALUES($1,$2,$3,$4,true,clock_timestamp())
+				`INSERT INTO zhiqi.console_logins(org_id,principal_id,username,password_hash,enabled,updated_at) VALUES($1,$2,$3,$4,true,clock_timestamp())
 				 ON CONFLICT(org_id,principal_id) DO UPDATE SET username=EXCLUDED.username,password_hash=EXCLUDED.password_hash,enabled=true,updated_at=clock_timestamp()`,
 				p.OrgID, targetID, username, passwordHash); err != nil {
 				if isUniqueViolation(err) {
@@ -713,7 +713,7 @@ func (s *Service) manageConsoleLogin(ctx context.Context, p metadata.Principal, 
 			issuedPassword = password
 		} else {
 			if _, err = tx.Exec(ctx,
-				`UPDATE mcpguard.console_logins SET username=$3,enabled=true,updated_at=clock_timestamp() WHERE org_id=$1 AND principal_id=$2`,
+				`UPDATE zhiqi.console_logins SET username=$3,enabled=true,updated_at=clock_timestamp() WHERE org_id=$1 AND principal_id=$2`,
 				p.OrgID, targetID, username); err != nil {
 				if isUniqueViolation(err) {
 					return nil, ErrConflict
@@ -725,14 +725,14 @@ func (s *Service) manageConsoleLogin(ctx context.Context, p metadata.Principal, 
 		if targetID == p.ID {
 			return nil, ErrDenied
 		}
-		if _, err = tx.Exec(ctx, `DELETE FROM mcpguard.console_logins WHERE org_id=$1 AND principal_id=$2`, p.OrgID, targetID); err != nil {
+		if _, err = tx.Exec(ctx, `DELETE FROM zhiqi.console_logins WHERE org_id=$1 AND principal_id=$2`, p.OrgID, targetID); err != nil {
 			return nil, err
 		}
 	}
-	if err = tx.QueryRow(ctx, `UPDATE mcpguard.control_heads SET revision=revision+1 WHERE org_id=$1 RETURNING revision`, p.OrgID).Scan(&rev); err != nil {
+	if err = tx.QueryRow(ctx, `UPDATE zhiqi.control_heads SET revision=revision+1 WHERE org_id=$1 RETURNING revision`, p.OrgID).Scan(&rev); err != nil {
 		return nil, err
 	}
-	if _, err = tx.Exec(ctx, `INSERT INTO mcpguard.managed_audit(id,org_id,principal_id,event_type) VALUES($1,$2,$3,'USER_LOGIN_UPDATED')`, uuid.NewString(), p.OrgID, p.ID); err != nil {
+	if _, err = tx.Exec(ctx, `INSERT INTO zhiqi.managed_audit(id,org_id,principal_id,event_type) VALUES($1,$2,$3,'USER_LOGIN_UPDATED')`, uuid.NewString(), p.OrgID, p.ID); err != nil {
 		return nil, err
 	}
 	if err = tx.Commit(ctx); err != nil {
@@ -786,7 +786,7 @@ func (s *Service) changeOwnPassword(ctx context.Context, p metadata.Principal, c
 		return err
 	}
 	var savedHash string
-	err = tx.QueryRow(ctx, `SELECT password_hash FROM mcpguard.console_logins WHERE org_id=$1 AND principal_id=$2 AND enabled FOR UPDATE`, p.OrgID, p.ID).Scan(&savedHash)
+	err = tx.QueryRow(ctx, `SELECT password_hash FROM zhiqi.console_logins WHERE org_id=$1 AND principal_id=$2 AND enabled FOR UPDATE`, p.OrgID, p.ID).Scan(&savedHash)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrDenied
 	}
@@ -796,10 +796,10 @@ func (s *Service) changeOwnPassword(ctx context.Context, p metadata.Principal, c
 	if !verifyConsolePassword(savedHash, currentPassword) {
 		return ErrDenied
 	}
-	if _, err = tx.Exec(ctx, `UPDATE mcpguard.console_logins SET password_hash=$3,updated_at=clock_timestamp() WHERE org_id=$1 AND principal_id=$2`, p.OrgID, p.ID, newHash); err != nil {
+	if _, err = tx.Exec(ctx, `UPDATE zhiqi.console_logins SET password_hash=$3,updated_at=clock_timestamp() WHERE org_id=$1 AND principal_id=$2`, p.OrgID, p.ID, newHash); err != nil {
 		return err
 	}
-	if _, err = tx.Exec(ctx, `INSERT INTO mcpguard.managed_audit(id,org_id,principal_id,event_type) VALUES($1,$2,$3,'USER_PASSWORD_CHANGED')`, uuid.NewString(), p.OrgID, p.ID); err != nil {
+	if _, err = tx.Exec(ctx, `INSERT INTO zhiqi.managed_audit(id,org_id,principal_id,event_type) VALUES($1,$2,$3,'USER_PASSWORD_CHANGED')`, uuid.NewString(), p.OrgID, p.ID); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

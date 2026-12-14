@@ -6,7 +6,7 @@
   "transport": "Streamable HTTP",
   "profile": "2025-11-25",
   "serverInfo": {
-    "name": "MCPGuard",
+    "name": "zhiqi",
     "version": "0.1.0-read-slice"
   },
   "identity": {
@@ -91,7 +91,7 @@
   },
   "desktopToolAvailability": {
     "available": false,
-    "observedError": "resources/list failed: unknown MCP server 'mcpguard_local'",
+    "observedError": "resources/list failed: unknown MCP server 'zhiqi_local'",
     "userRestartConfirmed": true,
     "newTurnRetest": "FAILED_TO_LOAD_TOOL"
   }

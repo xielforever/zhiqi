@@ -20,7 +20,7 @@ def prepare():
 
 
 def test():
-    os.environ['MCPGUARD_TEST_RUN'] = 'TestRevocation'
+    os.environ['ZHIQI_TEST_RUN'] = 'TestRevocation'
     read.test()
 
 

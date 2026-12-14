@@ -7,9 +7,9 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/google/uuid"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/deliveryclient"
-	"github.com/xielforever/MCPGuard/internal/privatefile"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/deliveryclient"
+	"github.com/xielforever/zhiqi/internal/privatefile"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -52,13 +52,13 @@ func TestControllerNaturalExpiryRequiresNativeReconnectAndNeverRevivesRevocation
 			t.Error("employee identity missing")
 		}
 		if r.URL.Path == "/mcp" {
-			if r.Header.Get("X-MCPGuard-Credential-Context") != view.ContextID+"."+contextToken || r.Header.Get("X-MCPGuard-Delivery-Token") != "" {
+			if r.Header.Get("X-zhiqi-Credential-Context") != view.ContextID+"."+contextToken || r.Header.Get("X-zhiqi-Delivery-Token") != "" {
 				t.Error("incorrect per-request private transport headers")
 			}
 			_, _ = w.Write([]byte(`{"safe":true}`))
 			return
 		}
-		if r.Header.Get("X-MCPGuard-Delivery-Token") != delivery {
+		if r.Header.Get("X-zhiqi-Delivery-Token") != delivery {
 			t.Error("private authority missing")
 		}
 		if r.URL.Path == "/api/v2/credential-contexts" && r.Method == http.MethodPost {
@@ -69,7 +69,7 @@ func TestControllerNaturalExpiryRequiresNativeReconnectAndNeverRevivesRevocation
 			_ = json.NewEncoder(w).Encode(v02.ContextPrivateResult{Context: view, ContextToken: contextToken})
 			return
 		}
-		if r.Header.Get("X-MCPGuard-Credential-Context") != view.ContextID+"."+contextToken {
+		if r.Header.Get("X-zhiqi-Credential-Context") != view.ContextID+"."+contextToken {
 			t.Error("Context header missing")
 		}
 		if r.URL.Path == "/api/v2/credential-downloads" {
@@ -83,7 +83,7 @@ func TestControllerNaturalExpiryRequiresNativeReconnectAndNeverRevivesRevocation
 	if privatefile.EnsureDir(dir) != nil {
 		t.Fatal("private directory")
 	}
-	auth := map[string]any{"schemaVersion": "0.2", "authorization": v02.DeliveryAuthorizationInfo{AuthorizationID: aid, OwnerID: owner, ExpiresAt: time.Now().Add(time.Hour).UTC().Format(time.RFC3339Nano), Audience: "mcpguard-delivery", Scope: "credential:claim"}, "deliveryToken": delivery, "client": v02.ClientRegistration{ClientInstanceID: clientID, OrgID: org, OwnerID: owner, AuthorizationID: aid, State: "ACTIVE"}}
+	auth := map[string]any{"schemaVersion": "0.2", "authorization": v02.DeliveryAuthorizationInfo{AuthorizationID: aid, OwnerID: owner, ExpiresAt: time.Now().Add(time.Hour).UTC().Format(time.RFC3339Nano), Audience: "zhiqi-delivery", Scope: "credential:claim"}, "deliveryToken": delivery, "client": v02.ClientRegistration{ClientInstanceID: clientID, OrgID: org, OwnerID: owner, AuthorizationID: aid, State: "ACTIVE"}}
 	raw, _ := json.Marshal(auth)
 	if privatefile.WriteNew(dir, "bootstrap.json", raw) != nil {
 		t.Fatal("private bootstrap")

@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 // SelfServiceConsole is the v0.2 operator surface used by the embedded console.
@@ -62,7 +62,7 @@ type ConsoleCredential struct {
 // resources; the console has no separate admin role in this local slice.
 func (s *SelfServiceConsole) requireReviewer(ctx context.Context, p metadata.Principal) error {
 	var allowed bool
-	if e := s.Catalog.Store.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM mcpguard_ra.access_reviewers WHERE org_id=$1 AND principal_id=$2 AND can_approve)`, p.OrgID, p.ID).Scan(&allowed); e != nil {
+	if e := s.Catalog.Store.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM zhiqi_ra.access_reviewers WHERE org_id=$1 AND principal_id=$2 AND can_approve)`, p.OrgID, p.ID).Scan(&allowed); e != nil {
 		return ErrUnavailable
 	}
 	if !allowed {
@@ -77,12 +77,12 @@ func (s *SelfServiceConsole) Resources(ctx context.Context, p metadata.Principal
 		return nil, e
 	}
 	rows, e := s.Catalog.Store.Pool.Query(ctx, `SELECT h.resource_id::text,coalesce(v.definition->>'kind',''),h.enabled,h.version::text,
- (SELECT count(*) FROM mcpguard_ra.profile_versions p WHERE (p.org_id,p.resource_id)=(h.org_id,h.resource_id)),
- (SELECT count(*) FROM mcpguard_ra.identity_bindings b WHERE (b.org_id,b.resource_id)=(h.org_id,h.resource_id) AND b.enabled),
- (SELECT count(*) FROM mcpguard_ra.access_grant_versions g JOIN mcpguard_ra.access_grant_heads gh ON (gh.org_id,gh.grant_id,gh.version)=(g.org_id,g.grant_id,g.version) WHERE g.org_id=h.org_id AND g.resource_id=h.resource_id AND gh.state='ACTIVE'),
- (SELECT count(*) FROM mcpguard_ra.credential_leases l WHERE l.org_id=h.org_id AND l.resource_id=h.resource_id AND l.state='ACTIVE'),
- (SELECT count(*) FROM mcpguard_ra.write_requests w WHERE w.org_id=h.org_id AND w.resource_id=h.resource_id AND w.state IN ('DEFERRED','APPROVED'))
- FROM mcpguard_ra.resource_heads h JOIN mcpguard_ra.resource_versions v ON (v.org_id,v.resource_id,v.version)=(h.org_id,h.resource_id,h.version)
+ (SELECT count(*) FROM zhiqi_ra.profile_versions p WHERE (p.org_id,p.resource_id)=(h.org_id,h.resource_id)),
+ (SELECT count(*) FROM zhiqi_ra.identity_bindings b WHERE (b.org_id,b.resource_id)=(h.org_id,h.resource_id) AND b.enabled),
+ (SELECT count(*) FROM zhiqi_ra.access_grant_versions g JOIN zhiqi_ra.access_grant_heads gh ON (gh.org_id,gh.grant_id,gh.version)=(g.org_id,g.grant_id,g.version) WHERE g.org_id=h.org_id AND g.resource_id=h.resource_id AND gh.state='ACTIVE'),
+ (SELECT count(*) FROM zhiqi_ra.credential_leases l WHERE l.org_id=h.org_id AND l.resource_id=h.resource_id AND l.state='ACTIVE'),
+ (SELECT count(*) FROM zhiqi_ra.write_requests w WHERE w.org_id=h.org_id AND w.resource_id=h.resource_id AND w.state IN ('DEFERRED','APPROVED'))
+ FROM zhiqi_ra.resource_heads h JOIN zhiqi_ra.resource_versions v ON (v.org_id,v.resource_id,v.version)=(h.org_id,h.resource_id,h.version)
  WHERE h.org_id=$1 ORDER BY h.resource_id`, p.OrgID)
 	if e != nil {
 		return nil, ErrUnavailable
@@ -104,7 +104,7 @@ func (s *SelfServiceConsole) Credentials(ctx context.Context, p metadata.Princip
 	if e := s.requireReviewer(ctx, p); e != nil {
 		return nil, e
 	}
-	rows, e := s.Catalog.Store.Pool.Query(ctx, `SELECT credential_id::text,subject_id::text,resource_id::text,state,expires_at::text FROM mcpguard_ra.credential_leases WHERE org_id=$1 AND state<>'EXPIRED' ORDER BY issued_at DESC LIMIT 100`, p.OrgID)
+	rows, e := s.Catalog.Store.Pool.Query(ctx, `SELECT credential_id::text,subject_id::text,resource_id::text,state,expires_at::text FROM zhiqi_ra.credential_leases WHERE org_id=$1 AND state<>'EXPIRED' ORDER BY issued_at DESC LIMIT 100`, p.OrgID)
 	if e != nil {
 		return nil, ErrUnavailable
 	}
@@ -125,7 +125,7 @@ func (s *SelfServiceConsole) Revocations(ctx context.Context, p metadata.Princip
 	if e := s.requireReviewer(ctx, p); e != nil {
 		return nil, e
 	}
-	rows, e := s.Catalog.Store.Pool.Query(ctx, `SELECT seq::text,target_kind,target_id::text,actor_id::text,coalesce(subject_id::text,''),coalesce(resource_id::text,''),affected_grants,affected_credentials,affected_tickets,affected_contexts,created_at::text FROM mcpguard_ra.revocation_audit WHERE org_id=$1 ORDER BY seq DESC LIMIT 100`, p.OrgID)
+	rows, e := s.Catalog.Store.Pool.Query(ctx, `SELECT seq::text,target_kind,target_id::text,actor_id::text,coalesce(subject_id::text,''),coalesce(resource_id::text,''),affected_grants,affected_credentials,affected_tickets,affected_contexts,created_at::text FROM zhiqi_ra.revocation_audit WHERE org_id=$1 ORDER BY seq DESC LIMIT 100`, p.OrgID)
 	if e != nil {
 		return nil, ErrUnavailable
 	}
@@ -158,9 +158,9 @@ func (s *SelfServiceConsole) WriteQueue(ctx context.Context, p metadata.Principa
 	if e := s.requireReviewer(ctx, p); e != nil {
 		return nil, e
 	}
-	query := `SELECT request_id::text FROM mcpguard_ra.write_requests w WHERE w.org_id=$1 AND w.state='DEFERRED' AND EXISTS(SELECT FROM mcpguard_ra.access_reviewers r WHERE r.org_id=w.org_id AND r.resource_id=w.resource_id AND r.principal_id=$2 AND r.can_approve)`
+	query := `SELECT request_id::text FROM zhiqi_ra.write_requests w WHERE w.org_id=$1 AND w.state='DEFERRED' AND EXISTS(SELECT FROM zhiqi_ra.access_reviewers r WHERE r.org_id=w.org_id AND r.resource_id=w.resource_id AND r.principal_id=$2 AND r.can_approve)`
 	if s.Writes != nil && s.Writes.HighRisk != nil {
-		query += ` AND NOT EXISTS(SELECT FROM mcpguard_ra.high_risk_writes h WHERE h.org_id=w.org_id AND h.action_id=w.request_id AND h.reviewer_id<>$2)`
+		query += ` AND NOT EXISTS(SELECT FROM zhiqi_ra.high_risk_writes h WHERE h.org_id=w.org_id AND h.action_id=w.request_id AND h.reviewer_id<>$2)`
 	}
 	rows, e := s.Catalog.Store.Pool.Query(ctx, query+` ORDER BY created_at`, p.OrgID, p.ID)
 	if e != nil {

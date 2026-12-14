@@ -12,8 +12,8 @@ base = context.base
 def prepare():
     context.prepare()
     state, cfg = base.selected()
-    env = os.environ | {'MCPGUARD_MIGRATION_DSN': cfg['MCPGUARD_MIGRATION_DSN']}
-    subprocess.run([str(base.BUILD / 'mcpguard-catalog'), 'grant-read-runtime', 'mcpguard_contexts'],
+    env = os.environ | {'ZHIQI_MIGRATION_DSN': cfg['ZHIQI_MIGRATION_DSN']}
+    subprocess.run([str(base.BUILD / 'zhiqi-catalog'), 'grant-read-runtime', 'zhiqi_contexts'],
                    env=env, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     cfg['raReadPhase'] = True
     base.dev.write_private(state / 'env.json', json.dumps(cfg))

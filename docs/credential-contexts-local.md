@@ -4,7 +4,7 @@
 
 ## 1 身份和失效边界
 
-一个 Context 固定绑定 `orgId + ownerId + clientInstanceId + 当前员工凭证摘要`，另外绑定该客户端的私有交付授权。客户端 ID 由受信服务端登记生成，自报设备名、`clientLabel`、MCP session 或同名缓存目录都不能创建这个身份。Context 令牌为随机 256 bit，服务端仅保存带域隔离的 HMAC 校验值；缓存保存私有令牌，HTTP 请求通过 `X-MCPGuard-Credential-Context: <contextId>.<token>` 携带，同时提供当前员工认证。这个头不能出现在模型可见的工具参数、结果或资源内容中。
+一个 Context 固定绑定 `orgId + ownerId + clientInstanceId + 当前员工凭证摘要`，另外绑定该客户端的私有交付授权。客户端 ID 由受信服务端登记生成，自报设备名、`clientLabel`、MCP session 或同名缓存目录都不能创建这个身份。Context 令牌为随机 256 bit，服务端仅保存带域隔离的 HMAC 校验值；缓存保存私有令牌，HTTP 请求通过 `X-执契-Credential-Context: <contextId>.<token>` 携带，同时提供当前员工认证。这个头不能出现在模型可见的工具参数、结果或资源内容中。
 
 | 独立对象 | 失效后行为 | 恢复条件 |
 |---|---|---|
@@ -33,13 +33,13 @@ Context 续期保持同一个 ID/令牌/主体/客户端，只在绝对期限内
 
 ## 3 私有缓存实现
 
-新组件为 `cmd/mcpguard-session`，核心为 `internal/deliveryclient/session.go`。一个 profile 固定网关 origin、组织、主体、登记客户端和员工 token 摘要。员工 bearer 从环境读取，不写入缓存；私有交付授权文件单独保存。Context 令牌、索引和加密包仅保存在这个私有 profile 中。
+新组件为 `cmd/zhiqi-session`，核心为 `internal/deliveryclient/session.go`。一个 profile 固定网关 origin、组织、主体、登记客户端和员工 token 摘要。员工 bearer 从环境读取，不写入缓存；私有交付授权文件单独保存。Context 令牌、索引和加密包仅保存在这个私有 profile 中。
 
 ```text
 <private-profile>/
-  .mcpguard-cache.lock       内核进程锁，崩溃后自动释放
+  .zhiqi-cache.lock       内核进程锁，崩溃后自动释放
   session.json              私有 Context、身份固定信息、限额、索引和命令请求键
-  files/mcpguard-<id>.mgcred 只有服务端可解密的引用包
+  files/zhiqi-<id>.mgcred 只有服务端可解密的引用包
 ```
 
 默认新 profile 限额为 128 个文件、16 MiB、每页 20 项、每次最多 5 页，Context 剩余 30 秒时可在仍 ACTIVE 且未达绝对期限的前提下续期。CLI 可在初始化时选择更小边界；已存在 profile 使用其持久策略。受保护的旧包文件保留，`selected` 固定每个资源的当前选择，Context 重建不会随机激活历史包。限额达到时拒绝，不通过删除历史文件腾出空间。
@@ -66,18 +66,18 @@ Windows 权限创建和检查使用系统安全描述符 API，语义参考 [Mic
 | POST /api/v2/credential-downloads/{id}/replacements | 不复用已消费响应，创建同包替代 ticket |
 | POST /api/v2/credentials/{id}/renewals | 显式追加后继包、租约及待领取任务 |
 
-在可信服务端，使用只具登记权限的身份运行 `mcpguard-credentials enroll-client <ttl-seconds> <new-private-bootstrap-file>`，通过用户私有渠道交付 bootstrap。安全输出不含交付令牌。Context 运行角色没有登记权限，也没有读取原生秘密或管理账号的权限。
+在可信服务端，使用只具登记权限的身份运行 `zhiqi-credentials enroll-client <ttl-seconds> <new-private-bootstrap-file>`，通过用户私有渠道交付 bootstrap。安全输出不含交付令牌。Context 运行角色没有登记权限，也没有读取原生秘密或管理账号的权限。
 
-本地组件从 `MCPGUARD_TOKEN` 环境读取当前员工凭证。不要把真实 token、Context 令牌或 `.mgcred` 内容贴到模型对话中。以下参数全部为安全路径/ID，bootstrap 和 profile 必须位于仓库外：
+本地组件从 `ZHIQI_TOKEN` 环境读取当前员工凭证。不要把真实 token、Context 令牌或 `.mgcred` 内容贴到模型对话中。以下参数全部为安全路径/ID，bootstrap 和 profile 必须位于仓库外：
 
 ```text
-mcpguard-session init --gateway <https-origin> --auth-file <private-bootstrap> --directory <private-profile>
-mcpguard-session sync --gateway <https-origin> --auth-file <private-bootstrap> --directory <private-profile>
-mcpguard-session status --gateway <https-origin> --auth-file <private-bootstrap> --directory <private-profile>
-mcpguard-session renew-context --gateway <https-origin> --auth-file <private-bootstrap> --directory <private-profile>
-mcpguard-session renew-credential --credential-id <id> --gateway <https-origin> --auth-file <private-bootstrap> --directory <private-profile>
-mcpguard-session init --replace-context --gateway <https-origin> --auth-file <private-bootstrap> --directory <private-profile>
-mcpguard-session close --gateway <https-origin> --auth-file <private-bootstrap> --directory <private-profile>
+zhiqi-session init --gateway <https-origin> --auth-file <private-bootstrap> --directory <private-profile>
+zhiqi-session sync --gateway <https-origin> --auth-file <private-bootstrap> --directory <private-profile>
+zhiqi-session status --gateway <https-origin> --auth-file <private-bootstrap> --directory <private-profile>
+zhiqi-session renew-context --gateway <https-origin> --auth-file <private-bootstrap> --directory <private-profile>
+zhiqi-session renew-credential --credential-id <id> --gateway <https-origin> --auth-file <private-bootstrap> --directory <private-profile>
+zhiqi-session init --replace-context --gateway <https-origin> --auth-file <private-bootstrap> --directory <private-profile>
+zhiqi-session close --gateway <https-origin> --auth-file <private-bootstrap> --directory <private-profile>
 ```
 
 显式私有 `prepare --grant-id <id>` 复用原 POST /api/v2/credential-packages 准备接口。它不申请或审批账号。组件不会向模型输出私有 Context 创建响应；所有成功命令只输出安全标识、状态和计数。
@@ -87,15 +87,15 @@ mcpguard-session close --gateway <https-origin> --auth-file <private-bootstrap> 
 RA-09 默认关闭，需已启用目录、申请、包及下载功能，再显式配置：
 
 ```text
-MCPGUARD_RESOURCE_CONTEXTS=enabled
-MCPGUARD_CONTEXT_DSN=<context-runtime-dsn>
-MCPGUARD_CONTEXT_TTL_SECONDS=<1..900>
-MCPGUARD_CONTEXT_LIFETIME_SECONDS=<TTL..3600>
-MCPGUARD_CONTEXT_MAX_ACTIVATIONS=<1..100>
-MCPGUARD_SYNC_PAGE_LIMIT=<1..20>
+ZHIQI_RESOURCE_CONTEXTS=enabled
+ZHIQI_CONTEXT_DSN=<context-runtime-dsn>
+ZHIQI_CONTEXT_TTL_SECONDS=<1..900>
+ZHIQI_CONTEXT_LIFETIME_SECONDS=<TTL..3600>
+ZHIQI_CONTEXT_MAX_ACTIVATIONS=<1..100>
+ZHIQI_SYNC_PAGE_LIMIT=<1..20>
 ```
 
-新增 `007_credential_contexts.sql`，原资源 001..006、元数据 001..004 和原生 001..002 不改。使用 `mcpguard-catalog grant-context-runtime <role>` 配置独立 Context 运行角色；`grant-context-enrollment <role>` 只用于可信登记端。原下载角色在 schema7 下仅增加新 queue sequence 的使用权限，仍可领取旧手动 ticket。迁移不制造客户端、Context、激活或新原生账号。
+新增 `007_credential_contexts.sql`，原资源 001..006、元数据 001..004 和原生 001..002 不改。使用 `zhiqi-catalog grant-context-runtime <role>` 配置独立 Context 运行角色；`grant-context-enrollment <role>` 只用于可信登记端。原下载角色在 schema7 下仅增加新 queue sequence 的使用权限，仍可领取旧手动 ticket。迁移不制造客户端、Context、激活或新原生账号。
 
 在 WSL 中运行 `python3 scripts/context_fixture.py prepare` 创建新的隔离场景，再顺序执行 `test`、`wire`、`access-smoke`、`provision-smoke`、`credential-smoke`、`download-smoke`、`smoke`、最后 `recovery-smoke`。Go 读取基础会修改测试资源和原生角色，不能与上述流程同时作用于同一个场景。旧场景、失败日志、原报告和固定本地服务均保留。
 

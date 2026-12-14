@@ -9,15 +9,15 @@ import (
 	"testing"
 	"time"
 
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
-	"github.com/xielforever/MCPGuard/internal/runtimeconfig"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/runtimeconfig"
 )
 
 func TestPrivateProviderRejectsAmbiguousAndPublicFiles(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "private.json")
-	valid := `{"endpoints":{"pg":{"host":"127.0.0.1","port":5432,"database":"mcpguard_business","sslMode":"disable"}},"secrets":{"a@1":{"username":"ra_alice","password":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","version":"1"}}}`
+	valid := `{"endpoints":{"pg":{"host":"127.0.0.1","port":5432,"database":"zhiqi_business","sslMode":"disable"}},"secrets":{"a@1":{"username":"ra_alice","password":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","version":"1"}}}`
 	if os.WriteFile(path, []byte(valid), 0600) != nil {
 		t.Fatal("cannot prepare isolated private file")
 	}
@@ -31,7 +31,7 @@ func TestPrivateProviderRejectsAmbiguousAndPublicFiles(t *testing.T) {
 		t.Fatal("world-readable credential file accepted")
 	}
 	_ = os.Chmod(path, 0600)
-	for _, raw := range []string{valid + " {}", strings.Replace(valid, `"version":"1"`, `"version":"1","version":"2"`, 1), strings.Replace(valid, "127.0.0.1", "192.0.2.10", 1), strings.Replace(valid, "mcpguard_business", "mcpguard_meta", 1)} {
+	for _, raw := range []string{valid + " {}", strings.Replace(valid, `"version":"1"`, `"version":"1","version":"2"`, 1), strings.Replace(valid, "127.0.0.1", "192.0.2.10", 1), strings.Replace(valid, "zhiqi_business", "zhiqi_meta", 1)} {
 		_ = os.WriteFile(path, []byte(raw), 0600)
 		if _, e := LoadFileSecrets(path); e == nil {
 			t.Fatal("unsafe private configuration accepted")
@@ -47,7 +47,7 @@ func TestPrivateProviderRejectsAmbiguousAndPublicFiles(t *testing.T) {
 	}
 }
 func TestNativePoolHygieneIntegration(t *testing.T) {
-	if os.Getenv("MCPGUARD_RA_CONFIG") == "" {
+	if os.Getenv("ZHIQI_RA_CONFIG") == "" {
 		t.Skip("fresh RA fixture required")
 	}
 	cfg, e := runtimeconfig.Load()
@@ -68,11 +68,11 @@ func TestNativePoolHygieneIntegration(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	provider, e := LoadFileSecrets(os.Getenv("MCPGUARD_RA_PRIVATE_CONFIG"))
+	provider, e := LoadFileSecrets(os.Getenv("ZHIQI_RA_PRIVATE_CONFIG"))
 	if e != nil {
 		t.Fatal(e)
 	}
-	p, e := store.VerifyToken(ctx, os.Getenv("MCPGUARD_TEST_ALICE_TOKEN"))
+	p, e := store.VerifyToken(ctx, os.Getenv("ZHIQI_TEST_ALICE_TOKEN"))
 	if e != nil {
 		t.Fatal(e)
 	}

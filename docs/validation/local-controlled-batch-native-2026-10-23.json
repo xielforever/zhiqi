@@ -1,10 +1,10 @@
 {
   "capturedAt": "2026-10-23T15:10:21Z",
   "method": "DIRECT_MODEL_VISIBLE_NATIVE_MCP_TOOLS",
-  "connection": "mcpguard_local",
+  "connection": "zhiqi_local",
   "visibleTools": [
-    "mcp__mcpguard_local__audit_list",
-    "mcp__mcpguard_local__pg_get_demo_item"
+    "mcp__zhiqi_local__audit_list",
+    "mcp__zhiqi_local__pg_get_demo_item"
   ],
   "pg": {
     "kind": "FINAL",

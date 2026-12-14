@@ -13,7 +13,7 @@ import (
 	"errors"
 	"os"
 
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
 )
 
 var ErrCredential = errors.New("credential is not usable")
@@ -142,7 +142,7 @@ func LoadPackageKeys(path string, forbidden ...[]byte) (PackageKeyProvider, erro
 }
 
 func credentialAAD(issuer, keyID string) []byte {
-	raw, _ := json.Marshal([]string{"mcpguard-reference", "1", issuer, keyID, "mcpguard-execution"})
+	raw, _ := json.Marshal([]string{"zhiqi-reference", "1", issuer, keyID, "zhiqi-execution"})
 	return raw
 }
 func encodePackage(ctx context.Context, key PackageKey, ref v02.CredentialReference, keyID string, nonce []byte) ([]byte, error) {

@@ -1,12 +1,12 @@
 // Development UI acceptance against the isolated fixture, never native MCP proof.
 const fs=require('node:fs');const path=require('node:path');
-const {chromium}=require(process.env.MCPGUARD_PLAYWRIGHT);
-const root=path.resolve(__dirname,'..');const state=path.join(root,'.dev','controlled-test-v2-2026-10-23');const cfg=JSON.parse(fs.readFileSync(path.join(state,'env.json'),'utf8'));const origin='http://'+cfg.MCPGUARD_LISTEN;
+const {chromium}=require(process.env.ZHIQI_PLAYWRIGHT);
+const root=path.resolve(__dirname,'..');const state=path.join(root,'.dev','controlled-test-v2-2026-10-23');const cfg=JSON.parse(fs.readFileSync(path.join(state,'env.json'),'utf8'));const origin='http://'+cfg.ZHIQI_LISTEN;
 let rpcId=0,session;const checks=[];
 function check(ok,name){if(!ok)throw new Error(name);checks.push(name)}
 async function rpc(method,params){const r=await fetch(origin+'/mcp',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json, text/event-stream',Authorization:'Bearer '+cfg.alice_token,'MCP-Protocol-Version':'2025-11-25',...(session?{'Mcp-Session-Id':session}:{})},body:JSON.stringify({jsonrpc:'2.0',id:++rpcId,method,params})});check(r.ok,'development wire transport: '+method);if(r.headers.get('mcp-session-id'))session=r.headers.get('mcp-session-id');const v=await r.json();check(!v.error,'development fixture RPC: '+method);return v.result}
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:process.env.MCPGUARD_BROWSER,args:['--no-proxy-server']});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.ZHIQI_BROWSER,args:['--no-proxy-server']});
  try{
   const context=await browser.newContext({viewport:{width:1440,height:1100}});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await rpc('initialize',{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'isolated-console-test',version:'1'}});

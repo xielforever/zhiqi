@@ -19,10 +19,10 @@ import read_fixture as read
 
 
 ROOT = Path(__file__).resolve().parents[1]
-STATE_ROOT = Path.home() / '.local/state/mcpguard-ra17'
+STATE_ROOT = Path.home() / '.local/state/zhiqi-ra17'
 BUILD = ROOT / '.dev/ra17-build'
-BINARIES = ('mcpguard', 'mcpguard-catalog', 'mcpguard-provision', 'mcpguard-demo-http',
-            'mcpguard-connect', 'mcpguard-credentials', 'mcpguard-session')
+BINARIES = ('zhiqi', 'zhiqi-catalog', 'zhiqi-provision', 'zhiqi-demo-http',
+            'zhiqi-connect', 'zhiqi-credentials', 'zhiqi-session')
 base = read.base
 container_runner = read.context.download.credential.recovery.provision.original_runner
 CHECKS = []
@@ -54,19 +54,19 @@ def query(cfg, database, sql):
 
 def ledger(cfg, action):
     action = str(UUID(action))
-    return {table: query(cfg, 'mcpguard_meta', f"""
+    return {table: query(cfg, 'zhiqi_meta', f"""
         SELECT jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text)::text
-        FROM mcpguard.{table} t WHERE {column}='{action}';
+        FROM zhiqi.{table} t WHERE {column}='{action}';
         """) for table, column in (('actions', 'id'), ('attempts', 'action_id'),
                                   ('executions', 'action_id'), ('audit_events', 'action_id'))}
 
 
 def demo_digest(cfg):
-    return query(cfg, 'mcpguard_business', 'SELECT md5(jsonb_agg(to_jsonb(t) ORDER BY scope_id,item_id)::text) FROM demo.items t;')
+    return query(cfg, 'zhiqi_business', 'SELECT md5(jsonb_agg(to_jsonb(t) ORDER BY scope_id,item_id)::text) FROM demo.items t;')
 
 
 def wire_module(state):
-    os.environ['MCPGUARD_TEST_STATE'] = str(state)
+    os.environ['ZHIQI_TEST_STATE'] = str(state)
     spec = importlib.util.spec_from_file_location('migration_wire', ROOT / 'tests/e2e.py')
     wire = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(wire)
@@ -76,9 +76,9 @@ def wire_module(state):
 @contextmanager
 def gateway(state, cfg, wire, extra_env):
     port = base.dev.free_port()
-    env = base.dev.runtime_env(cfg) | {'MCPGUARD_LISTEN': f'127.0.0.1:{port}'} | extra_env
+    env = base.dev.runtime_env(cfg) | {'ZHIQI_LISTEN': f'127.0.0.1:{port}'} | extra_env
     with (state / 'ra17-gateway.log').open('a') as log:
-        process = subprocess.Popen([str(BUILD / 'mcpguard')], env=env, stdout=log, stderr=log)
+        process = subprocess.Popen([str(BUILD / 'zhiqi')], env=env, stdout=log, stderr=log)
         try:
             def ready():
                 if process.poll() is not None:
@@ -120,35 +120,35 @@ def before_catalog(state, cfg):
     base.dev.write_private(state / 'ra17-baseline.json', json.dumps({
         'action': action, 'ledger': baseline, 'demo': demo_digest(cfg), 'tools': names,
     }))
-    backup = base.dev.docker('exec', cfg['container'], 'pg_dump', '-U', 'postgres', '-d', 'mcpguard_meta',
-                             '--schema=mcpguard', capture_output=True, text=True).stdout
+    backup = base.dev.docker('exec', cfg['container'], 'pg_dump', '-U', 'postgres', '-d', 'zhiqi_meta',
+                             '--schema=zhiqi', capture_output=True, text=True).stdout
     base.dev.write_private(state / 'ra17-legacy-backup.sql', backup)
 
-    env = base.dev.runtime_env(cfg) | {'MCPGUARD_MIGRATION_DSN': readonly(cfg['MCPGUARD_MIGRATION_DSN'])}
-    metadata_plan = json.loads(invoke(state, 'mcpguard', ['migrate', '--dry-run'], env).stdout)
+    env = base.dev.runtime_env(cfg) | {'ZHIQI_MIGRATION_DSN': readonly(cfg['ZHIQI_MIGRATION_DSN'])}
+    metadata_plan = json.loads(invoke(state, 'zhiqi', ['migrate', '--dry-run'], env).stdout)
     check(metadata_plan['currentVersion'] == 7 and metadata_plan['pendingVersions'] == [], 'metadata migration preflight verifies versions 1–7')
-    catalog_plan = json.loads(invoke(state, 'mcpguard-catalog', ['migrate', '--dry-run'], env).stdout)
+    catalog_plan = json.loads(invoke(state, 'zhiqi-catalog', ['migrate', '--dry-run'], env).stdout)
     check(catalog_plan['currentVersion'] == 0 and catalog_plan['pendingVersions'] == list(range(1, 15)), 'catalog preflight lists the pending changes on the legacy database')
-    invoke(state, 'mcpguard-catalog', ['migrate'], env, expected=1)
-    check(query(cfg, 'mcpguard_meta', "SELECT to_regnamespace('mcpguard_ra') IS NULL;") == 't'
+    invoke(state, 'zhiqi-catalog', ['migrate'], env, expected=1)
+    check(query(cfg, 'zhiqi_meta', "SELECT to_regnamespace('zhiqi_ra') IS NULL;") == 't'
           and ledger(cfg, action) == baseline, 'preflight and rejected apply preserve schema and legacy ledger')
 
 
 def provider_upgrade(state, cfg):
     # The provider deliberately supports a fixed database name. Use a separate
     # PostgreSQL instance to keep the live v4 fixtures intact.
-    pg = {'container': 'mcpguard-ra17-provider-' + cfg['runId']}
+    pg = {'container': 'zhiqi-ra17-provider-' + cfg['runId']}
     password = secrets.token_hex(24)
     envfile = state / 'ra17-provider-postgres.env'
     base.dev.write_private(envfile, 'POSTGRES_PASSWORD=' + password + '\n')
-    base.dev.docker('run', '-d', '--name', pg['container'], '--label', 'mcpguard.fixture=ra17',
-                    '--label', 'mcpguard.run=' + cfg['runId'], '--env-file', str(envfile),
+    base.dev.docker('run', '-d', '--name', pg['container'], '--label', 'zhiqi.fixture=ra17',
+                    '--label', 'zhiqi.run=' + cfg['runId'], '--env-file', str(envfile),
                     '-p', '127.0.0.1::5432', base.dev.IMAGE, capture_output=True)
     base.wait_pg(pg['container'])
     port = base.dev.inspect(pg['container'])['NetworkSettings']['Ports']['5432/tcp'][0]['HostPort']
-    database = 'mcpguard_business'
+    database = 'zhiqi_business'
     query(pg, 'postgres', f'CREATE DATABASE {database};')
-    query(pg, 'postgres', 'CREATE ROLE mcpguard_account_manager NOLOGIN;')
+    query(pg, 'postgres', 'CREATE ROLE zhiqi_account_manager NOLOGIN;')
     schema = base.dev.docker('exec', cfg['raPgAdmins'][0]['container'], 'pg_dump', '-U', 'postgres', '-d', database,
                              '--schema=resource_demo', '--schema-only', '--no-owner', '--no-privileges',
                              capture_output=True, text=True).stdout
@@ -158,34 +158,34 @@ def provider_upgrade(state, cfg):
         sql = path.read_text(encoding='utf-8')
         # Emulate the byte checksum written by an earlier Windows checkout.
         previous = hashlib.sha256(sql.replace('\n', '\r\n').encode()).hexdigest()
-        query(pg, database, sql + f"\nINSERT INTO mcpguard_provision.schema_versions VALUES ({version},'{previous}');")
-    before = query(pg, database, 'SELECT checksum FROM mcpguard_provision.schema_versions ORDER BY version;')
+        query(pg, database, sql + f"\nINSERT INTO zhiqi_provision.schema_versions VALUES ({version},'{previous}');")
+    before = query(pg, database, 'SELECT checksum FROM zhiqi_provision.schema_versions ORDER BY version;')
     provider = state / 'ra17-provider.json'
     base.dev.write_private(provider, json.dumps({'schemaVersion': '0.2', 'targets': [], 'existingAccounts': []}))
     dsn = f'postgres://postgres:{password}@127.0.0.1:{port}/{database}?sslmode=disable'
-    env = base.dev.runtime_env(cfg) | {'MCPGUARD_PROVIDER_ADMIN_DSN': readonly(dsn),
-                                     'MCPGUARD_PROVIDER_MANAGER_ROLE': 'mcpguard_account_manager'}
+    env = base.dev.runtime_env(cfg) | {'ZHIQI_PROVIDER_ADMIN_DSN': readonly(dsn),
+                                     'ZHIQI_PROVIDER_MANAGER_ROLE': 'zhiqi_account_manager'}
     args = ['install-provider', str(provider)]
-    plan = json.loads(invoke(state, 'mcpguard-provision', args + ['--dry-run'], env).stdout)
+    plan = json.loads(invoke(state, 'zhiqi-provision', args + ['--dry-run'], env).stdout)
     check(plan['currentVersion'] == 3 and plan['pendingVersions'] == [4, 5], 'native provider preflight recognizes installed v3 and historical CRLF checksums')
-    check(query(pg, database, "SELECT to_regclass('mcpguard_provision.fence_state') IS NULL;") == 't',
+    check(query(pg, database, "SELECT to_regclass('zhiqi_provision.fence_state') IS NULL;") == 't',
           'native preflight does not create the recovery fence')
-    env['MCPGUARD_PROVIDER_ADMIN_DSN'] = dsn
+    env['ZHIQI_PROVIDER_ADMIN_DSN'] = dsn
     for _ in range(2):
-        invoke(state, 'mcpguard-provision', args, env)
-    plan = json.loads(invoke(state, 'mcpguard-provision', args + ['--dry-run'], env).stdout)
+        invoke(state, 'zhiqi-provision', args, env)
+    plan = json.loads(invoke(state, 'zhiqi-provision', args + ['--dry-run'], env).stdout)
     check(plan['currentVersion'] == 5 and plan['pendingVersions'] == []
-          and before == query(pg, database, 'SELECT checksum FROM mcpguard_provision.schema_versions WHERE version<=3 ORDER BY version;'),
+          and before == query(pg, database, 'SELECT checksum FROM zhiqi_provision.schema_versions WHERE version<=3 ORDER BY version;'),
           'native upgrade is idempotent and preserves all installed checksums')
-    query(pg, database, "UPDATE mcpguard_provision.schema_versions SET checksum='bad' WHERE version=3;")
-    invoke(state, 'mcpguard-provision', args + ['--dry-run'], env, expected=1)
-    invoke(state, 'mcpguard-provision', args, env, expected=1)
-    check(query(pg, database, 'SELECT max(version) FROM mcpguard_provision.schema_versions;') == '5',
+    query(pg, database, "UPDATE zhiqi_provision.schema_versions SET checksum='bad' WHERE version=3;")
+    invoke(state, 'zhiqi-provision', args + ['--dry-run'], env, expected=1)
+    invoke(state, 'zhiqi-provision', args, env, expected=1)
+    check(query(pg, database, 'SELECT max(version) FROM zhiqi_provision.schema_versions;') == '5',
           'native preflight and apply both reject a changed checksum')
 
 
 def v2_digest(cfg):
-    return {table: query(cfg, 'mcpguard_meta', f'SELECT md5(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text)::text) FROM mcpguard_ra.{table} t;')
+    return {table: query(cfg, 'zhiqi_meta', f'SELECT md5(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text)::text) FROM zhiqi_ra.{table} t;')
             for table in ('schema_versions', 'access_grant_heads', 'credential_packages',
                           'credential_leases', 'credential_contexts', 'read_plans', 'read_audit',
                           'recovery_fence', 'revocation_audit', 'revocation_cleanup')}
@@ -196,13 +196,13 @@ def verify_rollback(state, cfg):
     before = json.loads((state / 'ra17-baseline.json').read_text())
     v2_before = v2_digest(cfg)
     disabled = {
-        'MCPGUARD_RESOURCE_CATALOG': 'disabled',
-        'MCPGUARD_RESOURCE_ACCESS': 'enabled',
-        'MCPGUARD_RESOURCE_CREDENTIALS': 'enabled',
-        'MCPGUARD_RESOURCE_DOWNLOADS': 'enabled',
-        'MCPGUARD_RESOURCE_CONTEXTS': 'enabled',
-        'MCPGUARD_RESOURCE_READS': 'enabled',
-        'MCPGUARD_RECOVERY_FENCE_DSN': 'stale-config-must-not-be-opened',
+        'ZHIQI_RESOURCE_CATALOG': 'disabled',
+        'ZHIQI_RESOURCE_ACCESS': 'enabled',
+        'ZHIQI_RESOURCE_CREDENTIALS': 'enabled',
+        'ZHIQI_RESOURCE_DOWNLOADS': 'enabled',
+        'ZHIQI_RESOURCE_CONTEXTS': 'enabled',
+        'ZHIQI_RESOURCE_READS': 'enabled',
+        'ZHIQI_RECOVERY_FENCE_DSN': 'stale-config-must-not-be-opened',
     }
     with gateway(state, cfg, wire, disabled) as port:
         client = wire.HTTPMCP(port, 'alice')
@@ -213,30 +213,30 @@ def verify_rollback(state, cfg):
         history = client.call('tools/call', {'name': 'history.get_result', 'arguments': {'actionId': before['action']}})
         check(not history.get('isError', False) and history['structuredContent']['result'] is not None, 'rollback still decrypts the original legacy result')
         check(client.read()['structuredContent']['requestStatus'] == 'SUCCEEDED', 'legacy input still reads the isolated demo data')
-        query(cfg, 'mcpguard_business', 'CREATE SCHEMA resource_demo;')
+        query(cfg, 'zhiqi_business', 'CREATE SCHEMA resource_demo;')
         blocked = client.read()['structuredContent']
         check(blocked['dispatchState'] == 'NOT_DISPATCHED' and blocked['requestStatus'] == 'FAILED',
               'a running legacy gateway refuses a database that becomes a protected target')
     env = base.dev.runtime_env(cfg) | disabled
-    failure = invoke(state, 'mcpguard', [], env, expected=1)
+    failure = invoke(state, 'zhiqi', [], env, expected=1)
     check('legacy PG startup check failed' in failure.stderr, 'legacy restart refuses the protected database after rollback')
     check(v2_digest(cfg) == v2_before and ledger(cfg, before['action']) == before['ledger'] and demo_digest(cfg) == before['demo'],
           'rollback preserves v2 state, legacy audit and ledger, and demo rows')
 
 
 def verify_restore_check(state, cfg):
-    env = base.dev.runtime_env(cfg) | {'MCPGUARD_MIGRATION_DSN': cfg['MCPGUARD_MIGRATION_DSN'],
-                                     'MCPGUARD_PROVIDER_CONFIG': str(state / 'provider-private.json')}
+    env = base.dev.runtime_env(cfg) | {'ZHIQI_MIGRATION_DSN': cfg['ZHIQI_MIGRATION_DSN'],
+                                     'ZHIQI_PROVIDER_CONFIG': str(state / 'provider-private.json')}
     org = base.dev.ORG
     args = ['restore-check', org]
-    check(not json.loads(invoke(state, 'mcpguard-catalog', args, env).stdout)['suspect'],
+    check(not json.loads(invoke(state, 'zhiqi-catalog', args, env).stdout)['suspect'],
           'restore check verifies a matching recovery point')
-    query(cfg['raPgAdmins'][0], 'mcpguard_business', f"SELECT mcpguard_provision.advance_fence('{org}');")
+    query(cfg['raPgAdmins'][0], 'zhiqi_business', f"SELECT zhiqi_provision.advance_fence('{org}');")
     before = v2_digest(cfg)
-    rejected = invoke(state, 'mcpguard-catalog', args, env, expected=1)
+    rejected = invoke(state, 'zhiqi-catalog', args, env, expected=1)
     check(json.loads(rejected.stdout)['suspect'] and v2_digest(cfg) == before,
           'restore check flags an older metadata generation without changing state')
-    accepted = invoke(state, 'mcpguard-catalog', ['restore-accept', org, base.dev.IDS['visitor']], env)
+    accepted = invoke(state, 'zhiqi-catalog', ['restore-accept', org, base.dev.IDS['visitor']], env)
     check(not json.loads(accepted.stdout)['suspect'], 'explicit operator acceptance records the verified recovery point')
 
 
@@ -254,13 +254,13 @@ def configure_fixture(regression):
         if state and env:
             cfg = json.loads((state / 'env.json').read_text())
             env = env | {
-                'MCPGUARD_TEST_CATALOG_BINARY': '/work/' + (BUILD / 'mcpguard-catalog').relative_to(ROOT).as_posix(),
-                'MCPGUARD_RA_PACKAGE_KEYS': '/fixture/package-keys.json',
-                'MCPGUARD_RA_PROVISION_CONFIG': '/fixture/provider-private.json',
-                'MCPGUARD_TEST_PROVISIONER_DSN': cfg['provisionerDsn'],
-                'MCPGUARD_TEST_CREDENTIAL_DSN': cfg['credentialDsn'],
-                'MCPGUARD_TEST_DELIVERY_DSN': cfg['deliveryDsn'],
-                'MCPGUARD_TEST_CONTEXT_DSN': cfg['contextDsn'],
+                'ZHIQI_TEST_CATALOG_BINARY': '/work/' + (BUILD / 'zhiqi-catalog').relative_to(ROOT).as_posix(),
+                'ZHIQI_RA_PACKAGE_KEYS': '/fixture/package-keys.json',
+                'ZHIQI_RA_PROVISION_CONFIG': '/fixture/provider-private.json',
+                'ZHIQI_TEST_PROVISIONER_DSN': cfg['provisionerDsn'],
+                'ZHIQI_TEST_CREDENTIAL_DSN': cfg['credentialDsn'],
+                'ZHIQI_TEST_DELIVERY_DSN': cfg['deliveryDsn'],
+                'ZHIQI_TEST_CONTEXT_DSN': cfg['contextDsn'],
             }
         return container_runner(args, state, env, **kwargs)
 
@@ -278,15 +278,15 @@ def main(regression):
     read.prepare()
     state, cfg = base.selected()
     before = json.loads((state / 'ra17-baseline.json').read_text())
-    env = base.dev.runtime_env(cfg) | {'MCPGUARD_MIGRATION_DSN': cfg['MCPGUARD_MIGRATION_DSN']}
-    plan = json.loads(invoke(state, 'mcpguard-catalog', ['migrate', '--dry-run'], env).stdout)
+    env = base.dev.runtime_env(cfg) | {'ZHIQI_MIGRATION_DSN': cfg['ZHIQI_MIGRATION_DSN']}
+    plan = json.loads(invoke(state, 'zhiqi-catalog', ['migrate', '--dry-run'], env).stdout)
     check(plan['currentVersion'] == 14 and plan['pendingVersions'] == [], 'incremental catalog migration reaches v14 and reruns cleanly')
     check(ledger(cfg, before['action']) == before['ledger'] and demo_digest(cfg) == before['demo'], 'catalog migration preserves seeded legacy data and ledger byte for byte')
     provider_upgrade(state, cfg)
 
-    wire_env = {f'MCPGUARD_TEST_{kind}_BINARY': str(BUILD / name) for kind, name in (
-        ('PROVISION', 'mcpguard-provision'), ('CREDENTIAL', 'mcpguard-credentials'), ('SESSION', 'mcpguard-session'))}
-    wire_env.update(MCPGUARD_TEST_STATE=str(state), MCPGUARD_TEST_BINARY=str(BUILD / 'mcpguard'), MCPGUARD_TEST_READ_ROLLOUT='1')
+    wire_env = {f'ZHIQI_TEST_{kind}_BINARY': str(BUILD / name) for kind, name in (
+        ('PROVISION', 'zhiqi-provision'), ('CREDENTIAL', 'zhiqi-credentials'), ('SESSION', 'zhiqi-session'))}
+    wire_env.update(ZHIQI_TEST_STATE=str(state), ZHIQI_TEST_BINARY=str(BUILD / 'zhiqi'), ZHIQI_TEST_READ_ROLLOUT='1')
     result = subprocess.run([sys.executable, '-B', 'tests/context_e2e.py'], cwd=ROOT,
                             env=base.dev.runtime_env(cfg) | wire_env, capture_output=True, text=True, timeout=150)
     base.dev.write_private(state / 'ra17-read-rollout.log', result.stdout + result.stderr)

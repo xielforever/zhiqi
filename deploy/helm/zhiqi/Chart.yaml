@@ -1,5 +1,5 @@
 apiVersion: v2
 name: zhiqi
-description: MCPGuard (执契) Kubernetes Helm Chart
+description: zhiqi (执契) Kubernetes Helm Chart
 type: application
 version: 0.3.0

@@ -1,5 +1,5 @@
-CREATE TABLE IF NOT EXISTS mcpguard.notification_channels (
-  org_id uuid NOT NULL REFERENCES mcpguard.organizations(id),
+CREATE TABLE IF NOT EXISTS zhiqi.notification_channels (
+  org_id uuid NOT NULL REFERENCES zhiqi.organizations(id),
   id uuid NOT NULL,
   name text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 100),
   kind text NOT NULL CHECK (kind IN ('feishu','wecom','dingtalk','telegram','webhook')),
@@ -14,5 +14,5 @@ CREATE TABLE IF NOT EXISTS mcpguard.notification_channels (
   UNIQUE (org_id, name)
 );
 
-ALTER TABLE mcpguard.notification_outbox
+ALTER TABLE zhiqi.notification_outbox
   ADD COLUMN IF NOT EXISTS last_error text NOT NULL DEFAULT '';

@@ -10,12 +10,12 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
 )
 
 func publicRecovery(ctx context.Context, tx pgx.Tx, org string, job *v02.ProvisioningJob) error {
 	var present bool
-	if tx.QueryRow(ctx, "SELECT to_regclass('mcpguard_ra.provision_recovery') IS NOT NULL").Scan(&present) != nil {
+	if tx.QueryRow(ctx, "SELECT to_regclass('zhiqi_ra.provision_recovery') IS NOT NULL").Scan(&present) != nil {
 		return ErrUnavailable
 	}
 	if !present {
@@ -25,7 +25,7 @@ func publicRecovery(ctx context.Context, tx pgx.Tx, org string, job *v02.Provisi
 	var owner, outcome *string
 	var until, next time.Time
 	r := &v02.ProvisioningRecovery{}
-	e := tx.QueryRow(ctx, `SELECT generation,attempts,cleanup_attempts,operation,cleanup_state,last_outcome,owner_id::text,lease_until,next_attempt_at FROM mcpguard_ra.provision_recovery WHERE org_id=$1 AND job_id=$2`, org, job.JobID).Scan(&generation, &r.Attempts, &r.CleanupAttempts, &r.Operation, &r.CleanupState, &outcome, &owner, &until, &next)
+	e := tx.QueryRow(ctx, `SELECT generation,attempts,cleanup_attempts,operation,cleanup_state,last_outcome,owner_id::text,lease_until,next_attempt_at FROM zhiqi_ra.provision_recovery WHERE org_id=$1 AND job_id=$2`, org, job.JobID).Scan(&generation, &r.Attempts, &r.CleanupAttempts, &r.Operation, &r.CleanupState, &outcome, &owner, &until, &next)
 	if errors.Is(e, pgx.ErrNoRows) || (e == nil && generation == 0) {
 		return nil
 	}
@@ -47,7 +47,7 @@ func publicRecovery(ctx context.Context, tx pgx.Tx, org string, job *v02.Provisi
 func (w *Provisioner) initialLease(ctx context.Context, tx pgx.Tx, work *provisionWork) error {
 	work.LeaseOwner = uuid.NewString()
 	work.Generation = 1
-	_, e := tx.Exec(ctx, `INSERT INTO mcpguard_ra.provision_recovery(org_id,job_id,generation,owner_id,lease_until,operation) VALUES($1,$2,1,$3,clock_timestamp()+make_interval(secs=>$4),'DISPATCH')`, work.Plan.OrgID, work.Plan.JobID, work.LeaseOwner, v02.ProvisioningLeaseSeconds)
+	_, e := tx.Exec(ctx, `INSERT INTO zhiqi_ra.provision_recovery(org_id,job_id,generation,owner_id,lease_until,operation) VALUES($1,$2,1,$3,clock_timestamp()+make_interval(secs=>$4),'DISPATCH')`, work.Plan.OrgID, work.Plan.JobID, work.LeaseOwner, v02.ProvisioningLeaseSeconds)
 	if e != nil {
 		return e
 	}
@@ -61,18 +61,18 @@ func (w *Provisioner) leaseContext(ctx context.Context, tx pgx.Tx, work *provisi
 		return nil
 	}
 	var current bool
-	e := tx.QueryRow(ctx, `SELECT owner_id=$3::uuid AND generation=$4 AND lease_until>clock_timestamp() FROM mcpguard_ra.provision_recovery WHERE org_id=$1 AND job_id=$2 FOR UPDATE`, work.Plan.OrgID, work.Plan.JobID, work.LeaseOwner, work.Generation).Scan(&current)
+	e := tx.QueryRow(ctx, `SELECT owner_id=$3::uuid AND generation=$4 AND lease_until>clock_timestamp() FROM zhiqi_ra.provision_recovery WHERE org_id=$1 AND job_id=$2 FOR UPDATE`, work.Plan.OrgID, work.Plan.JobID, work.LeaseOwner, work.Generation).Scan(&current)
 	if e != nil || !current {
 		return ErrConflict
 	}
-	_, e = tx.Exec(ctx, "SELECT set_config('mcpguard.provision_owner',$1,true),set_config('mcpguard.provision_generation',$2,true)", work.LeaseOwner, strconv.FormatInt(work.Generation, 10))
+	_, e = tx.Exec(ctx, "SELECT set_config('zhiqi.provision_owner',$1,true),set_config('zhiqi.provision_generation',$2,true)", work.LeaseOwner, strconv.FormatInt(work.Generation, 10))
 	return e
 }
 func (w *Provisioner) attemptEvent(ctx context.Context, tx pgx.Tx, work *provisionWork, event string) error {
 	if w.Access.Catalog.SchemaVersion < 4 {
 		return nil
 	}
-	_, e := tx.Exec(ctx, `INSERT INTO mcpguard_ra.provision_attempt_events(org_id,job_id,generation,event_type,operation) SELECT org_id,job_id,generation,$3,operation FROM mcpguard_ra.provision_recovery WHERE org_id=$1 AND job_id=$2`, work.Plan.OrgID, work.Plan.JobID, event)
+	_, e := tx.Exec(ctx, `INSERT INTO zhiqi_ra.provision_attempt_events(org_id,job_id,generation,event_type,operation) SELECT org_id,job_id,generation,$3,operation FROM zhiqi_ra.provision_recovery WHERE org_id=$1 AND job_id=$2`, work.Plan.OrgID, work.Plan.JobID, event)
 	return e
 }
 func (w *Provisioner) saveReceipt(ctx context.Context, tx pgx.Tx, work *provisionWork) error {
@@ -80,7 +80,7 @@ func (w *Provisioner) saveReceipt(ctx context.Context, tx pgx.Tx, work *provisio
 		return nil
 	}
 	raw, _ := json.Marshal(work.Receipt)
-	_, e := tx.Exec(ctx, "UPDATE mcpguard_ra.provision_recovery SET native_receipt=$3 WHERE org_id=$1 AND job_id=$2", work.Plan.OrgID, work.Plan.JobID, raw)
+	_, e := tx.Exec(ctx, "UPDATE zhiqi_ra.provision_recovery SET native_receipt=$3 WHERE org_id=$1 AND job_id=$2", work.Plan.OrgID, work.Plan.JobID, raw)
 	return e
 }
 func (w *Provisioner) releaseLease(ctx context.Context, tx pgx.Tx, work *provisionWork, code, cleanup string, delay time.Duration) error {
@@ -90,7 +90,7 @@ func (w *Provisioner) releaseLease(ctx context.Context, tx pgx.Tx, work *provisi
 	if e := w.attemptEvent(ctx, tx, work, code); e != nil {
 		return e
 	}
-	_, e := tx.Exec(ctx, `UPDATE mcpguard_ra.provision_recovery SET owner_id=NULL,lease_until=clock_timestamp(),next_attempt_at=clock_timestamp()+make_interval(secs=>$3),last_outcome=$4,cleanup_state=$5 WHERE org_id=$1 AND job_id=$2`, work.Plan.OrgID, work.Plan.JobID, delay.Seconds(), code, cleanup)
+	_, e := tx.Exec(ctx, `UPDATE zhiqi_ra.provision_recovery SET owner_id=NULL,lease_until=clock_timestamp(),next_attempt_at=clock_timestamp()+make_interval(secs=>$3),last_outcome=$4,cleanup_state=$5 WHERE org_id=$1 AND job_id=$2`, work.Plan.OrgID, work.Plan.JobID, delay.Seconds(), code, cleanup)
 	return e
 }
 func (w *Provisioner) loadFrozenWork(ctx context.Context, tx pgx.Tx, work *provisionWork, cipher []byte) error {
@@ -105,7 +105,7 @@ func (w *Provisioner) loadFrozenWork(ctx context.Context, tx pgx.Tx, work *provi
 		return ErrDenied
 	}
 	var targetRaw []byte
-	e = tx.QueryRow(ctx, `SELECT definition FROM mcpguard_ra.provision_config_history WHERE org_id=$1 AND kind='provision_targets' AND version=$2 AND definition->>'targetId'=$3 AND definition->>'resourceId'=$4 AND definition->>'resourceVersion'=$5 AND definition->>'profileId'=$6 AND definition->>'profileVersion'=$7`, plan.OrgID, plan.TargetVersion, plan.TargetID, plan.ResourceID, plan.ResourceVersion, plan.ProfileID, plan.ProfileVersion).Scan(&targetRaw)
+	e = tx.QueryRow(ctx, `SELECT definition FROM zhiqi_ra.provision_config_history WHERE org_id=$1 AND kind='provision_targets' AND version=$2 AND definition->>'targetId'=$3 AND definition->>'resourceId'=$4 AND definition->>'resourceVersion'=$5 AND definition->>'profileId'=$6 AND definition->>'profileVersion'=$7`, plan.OrgID, plan.TargetVersion, plan.TargetID, plan.ResourceID, plan.ResourceVersion, plan.ProfileID, plan.ProfileVersion).Scan(&targetRaw)
 	var target v02.ProvisioningTarget
 	if e != nil || v02.Decode("ProvisioningTarget", targetRaw, &target) != nil || target.TargetFingerprint != plan.TargetFingerprint || target.EndpointConfigRef != plan.EndpointConfigRef {
 		return ErrDenied
@@ -115,7 +115,7 @@ func (w *Provisioner) loadFrozenWork(ctx context.Context, tx pgx.Tx, work *provi
 		return ErrDenied
 	}
 	var secretCipher []byte
-	e = tx.QueryRow(ctx, "SELECT ciphertext FROM mcpguard_ra.native_secrets WHERE org_id=$1 AND account_id=$2 AND secret_ref=$3 AND version=$4", plan.OrgID, plan.AccountID, plan.SecretRef, plan.SecretVersion).Scan(&secretCipher)
+	e = tx.QueryRow(ctx, "SELECT ciphertext FROM zhiqi_ra.native_secrets WHERE org_id=$1 AND account_id=$2 AND secret_ref=$3 AND version=$4", plan.OrgID, plan.AccountID, plan.SecretRef, plan.SecretVersion).Scan(&secretCipher)
 	if e != nil {
 		return ErrDenied
 	}
@@ -157,7 +157,7 @@ func (w *Provisioner) claimRecovery(ctx context.Context, org, grant string) (*re
 	var generation int64
 	var until, next, now time.Time
 	var attempts, cleanups int
-	e = tx.QueryRow(ctx, `SELECT j.job_id::text,j.account_id::text,j.plan_hash,j.plan_ciphertext,j.state,l.generation,l.lease_until,l.next_attempt_at,l.attempts,l.cleanup_attempts,clock_timestamp() FROM mcpguard_ra.provisioning_jobs j JOIN mcpguard_ra.provision_recovery l USING(org_id,job_id) WHERE j.org_id=$1 AND j.grant_id=$2 FOR UPDATE OF l`, org, grant).Scan(&job, &account, &hash, &cipher, &state, &generation, &until, &next, &attempts, &cleanups, &now)
+	e = tx.QueryRow(ctx, `SELECT j.job_id::text,j.account_id::text,j.plan_hash,j.plan_ciphertext,j.state,l.generation,l.lease_until,l.next_attempt_at,l.attempts,l.cleanup_attempts,clock_timestamp() FROM zhiqi_ra.provisioning_jobs j JOIN zhiqi_ra.provision_recovery l USING(org_id,job_id) WHERE j.org_id=$1 AND j.grant_id=$2 FOR UPDATE OF l`, org, grant).Scan(&job, &account, &hash, &cipher, &state, &generation, &until, &next, &attempts, &cleanups, &now)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return nil, ErrDenied
 	}
@@ -185,7 +185,7 @@ func (w *Provisioner) claimRecovery(ctx context.Context, org, grant string) (*re
 	}
 	work := &provisionWork{Plan: v02.ProvisioningPlan{OrgID: org, GrantID: grant, JobID: job, AccountID: account}, Hash: hash, LeaseOwner: uuid.NewString(), Generation: generation + 1, Recovered: true}
 	invalid := w.loadFrozenWork(ctx, tx, work, cipher) != nil
-	_, e = tx.Exec(ctx, `UPDATE mcpguard_ra.provision_recovery SET generation=generation+1,owner_id=$3,lease_until=clock_timestamp()+make_interval(secs=>$4),operation=$5,attempts=attempts+CASE WHEN $5='RECONCILE' THEN 1 ELSE 0 END,cleanup_attempts=cleanup_attempts+CASE WHEN $5='CLEANUP' THEN 1 ELSE 0 END,native_receipt=NULL WHERE org_id=$1 AND job_id=$2`, org, job, work.LeaseOwner, v02.ProvisioningLeaseSeconds, operation)
+	_, e = tx.Exec(ctx, `UPDATE zhiqi_ra.provision_recovery SET generation=generation+1,owner_id=$3,lease_until=clock_timestamp()+make_interval(secs=>$4),operation=$5,attempts=attempts+CASE WHEN $5='RECONCILE' THEN 1 ELSE 0 END,cleanup_attempts=cleanup_attempts+CASE WHEN $5='CLEANUP' THEN 1 ELSE 0 END,native_receipt=NULL WHERE org_id=$1 AND job_id=$2`, org, job, work.LeaseOwner, v02.ProvisioningLeaseSeconds, operation)
 	if e != nil {
 		return nil, e
 	}
@@ -269,10 +269,10 @@ func (w *Provisioner) recoveryGrantState(ctx context.Context, tx pgx.Tx, work *p
 		return nil
 	}
 	var epoch int64
-	if e = tx.QueryRow(ctx, "SELECT mcpguard_ra.advance_access_epoch($1)", work.Plan.OrgID).Scan(&epoch); e != nil {
+	if e = tx.QueryRow(ctx, "SELECT zhiqi_ra.advance_access_epoch($1)", work.Plan.OrgID).Scan(&epoch); e != nil {
 		return e
 	}
-	_, e = tx.Exec(ctx, "UPDATE mcpguard_ra.access_grant_heads SET state=$3,revision=revision+1,auth_epoch=$4 WHERE org_id=$1 AND grant_id=$2", work.Plan.OrgID, work.Plan.GrantID, wanted, epoch)
+	_, e = tx.Exec(ctx, "UPDATE zhiqi_ra.access_grant_heads SET state=$3,revision=revision+1,auth_epoch=$4 WHERE org_id=$1 AND grant_id=$2", work.Plan.OrgID, work.Plan.GrantID, wanted, epoch)
 	return e
 }
 func (w *Provisioner) recoveryResult(ctx context.Context, work *provisionWork, state, grant, code, cleanup string, delay time.Duration) error {
@@ -287,7 +287,7 @@ func (w *Provisioner) recoveryResult(ctx context.Context, work *provisionWork, s
 	if e = w.saveReceipt(ctx, tx, work); e != nil {
 		return e
 	}
-	if _, e = tx.Exec(ctx, "UPDATE mcpguard_ra.provisioning_jobs SET state=$3,failure_code=$4 WHERE org_id=$1 AND job_id=$2", work.Plan.OrgID, work.Plan.JobID, state, code); e != nil {
+	if _, e = tx.Exec(ctx, "UPDATE zhiqi_ra.provisioning_jobs SET state=$3,failure_code=$4 WHERE org_id=$1 AND job_id=$2", work.Plan.OrgID, work.Plan.JobID, state, code); e != nil {
 		return e
 	}
 	if e = w.recoveryGrantState(ctx, tx, work, grant); e != nil {
@@ -454,7 +454,7 @@ func (w *Provisioner) RecoverOnce(ctx context.Context) ([]v02.ProvisioningJob, e
 	if w.Access.Catalog.SchemaVersion < 4 {
 		return nil, ErrUnavailable
 	}
-	rows, e := w.Access.Catalog.Store.Pool.Query(ctx, `SELECT j.org_id::text,j.grant_id::text FROM mcpguard_ra.provisioning_jobs j JOIN mcpguard_ra.provision_recovery l USING(org_id,job_id) WHERE j.state IN ('EXECUTING','OUTCOME_UNKNOWN','CLEANUP_PENDING') AND l.lease_until<=clock_timestamp() AND l.next_attempt_at<=clock_timestamp() ORDER BY l.next_attempt_at,j.org_id,j.job_id LIMIT $1`, v02.MaxRecoveryBatch)
+	rows, e := w.Access.Catalog.Store.Pool.Query(ctx, `SELECT j.org_id::text,j.grant_id::text FROM zhiqi_ra.provisioning_jobs j JOIN zhiqi_ra.provision_recovery l USING(org_id,job_id) WHERE j.state IN ('EXECUTING','OUTCOME_UNKNOWN','CLEANUP_PENDING') AND l.lease_until<=clock_timestamp() AND l.next_attempt_at<=clock_timestamp() ORDER BY l.next_attempt_at,j.org_id,j.job_id LIMIT $1`, v02.MaxRecoveryBatch)
 	if e != nil {
 		return nil, ErrUnavailable
 	}

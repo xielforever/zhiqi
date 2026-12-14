@@ -13,7 +13,7 @@
 | migration-draft.sql | 未来申请/账号/授权/密文生命周期的 SQL 草案，仅离线语法验证 |
 | validate.py | 新契约、样例、OpenAPI 和 SQL 的离线检查，不访问数据库 |
 
-实际 RA-02 迁移为 [独立 catalog 迁移](../../../internal/resources/migrations/001_catalog.sql)，与原 mcpguard 的 1..4 迁移分开并显式执行。目录和原生绑定使用 PostgreSQL 权威状态，私有秘密仅由服务端提供方解析。
+实际 RA-02 迁移为 [独立 catalog 迁移](../../../internal/resources/migrations/001_catalog.sql)，与原 zhiqi 的 1..4 迁移分开并显式执行。目录和原生绑定使用 PostgreSQL 权威状态，私有秘密仅由服务端提供方解析。
 
 RA-03 是先于账号申请及密文阶段的读取基础。预先配置的个人原生账号只在隔离集成测试探针 fixture.pg_read_item 中使用；探针定义仅存在于 *_test.go。生产入口仅可选发布 resource.list/get，不注册正式 pg.get_item、账号/凭据工具或无包读取接口。RA-11 接通授权与密文链后才能发布正式业务读取。
 

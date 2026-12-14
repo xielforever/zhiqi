@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	connector "github.com/xielforever/MCPGuard/pkg/connectors"
+	connector "github.com/xielforever/zhiqi/pkg/connectors"
 )
 
 var (

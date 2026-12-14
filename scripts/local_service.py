@@ -24,15 +24,15 @@ import local_credentials
 
 ROOT = dev.ROOT
 STATE = ROOT / ".dev/local-service"
-GATEWAY = "mcpguard-local-gateway"
-DB = "mcpguard-local-verified-postgres"
-LABEL = "mcpguard.local-service"
+GATEWAY = "zhiqi-local-gateway"
+DB = "zhiqi-local-verified-postgres"
+LABEL = "zhiqi.local-service"
 HEALTH = "http://127.0.0.1:18080/healthz"
 RUNTIME_KEYS = (
-    "MCPGUARD_LISTEN", "MCPGUARD_AUTH_MODE", "MCPGUARD_METADATA_DSN",
-    "MCPGUARD_BUSINESS_DSN", "MCPGUARD_ENCRYPTION_KEY", "MCPGUARD_PLAN_KEY",
+    "ZHIQI_LISTEN", "ZHIQI_AUTH_MODE", "ZHIQI_METADATA_DSN",
+    "ZHIQI_BUSINESS_DSN", "ZHIQI_ENCRYPTION_KEY", "ZHIQI_PLAN_KEY",
 )
-OPTIONAL_RUNTIME_KEYS = ("MCPGUARD_NATIVE_CONFIG", "MCPGUARD_CONSOLE_CONFIG", "MCPGUARD_NOTIFICATION_CONFIG")
+OPTIONAL_RUNTIME_KEYS = ("ZHIQI_NATIVE_CONFIG", "ZHIQI_CONSOLE_CONFIG", "ZHIQI_NOTIFICATION_CONFIG")
 
 
 def managed_containers():
@@ -40,8 +40,8 @@ def managed_containers():
     manifest = STATE / "controlled-services.json"
     if manifest.exists():
         selected = json.loads(manifest.read_text()).get("containers")
-        expected = [{"name": "mcpguard-local-redis", "kind": "redis"},
-                    {"name": "mcpguard-local-demo-http", "kind": "demo-http"}]
+        expected = [{"name": "zhiqi-local-redis", "kind": "redis"},
+                    {"name": "zhiqi-local-demo-http", "kind": "demo-http"}]
         if selected != expected:
             raise RuntimeError("Controlled service manifest is not an approved local fixture")
         result.extend((item["name"], item["kind"]) for item in selected)
@@ -68,12 +68,12 @@ def owned(info, kind):
             raise RuntimeError("Controlled service ownership mismatch")
         return
     expected = "read-slice" if kind == "database" else "local-runtime"
-    if labels.get(LABEL) != kind and labels.get("mcpguard.fixture") != expected:
+    if labels.get(LABEL) != kind and labels.get("zhiqi.fixture") != expected:
         raise RuntimeError("Container ownership mismatch; refusing to change it")
 
 
 def validate_fixture(cfg):
-    if cfg.get("container") != DB or cfg.get("MCPGUARD_LISTEN") != "127.0.0.1:18080" or cfg.get("MCPGUARD_AUTH_MODE") != "dev-tokens":
+    if cfg.get("container") != DB or cfg.get("ZHIQI_LISTEN") != "127.0.0.1:18080" or cfg.get("ZHIQI_AUTH_MODE") != "dev-tokens":
         raise RuntimeError("This launcher requires the existing local dev-tokens fixture")
 
 
@@ -115,8 +115,8 @@ def health():
 
 
 def counts():
-    sql = "SELECT json_build_object('actions',(SELECT count(*) FROM mcpguard.actions),'attempts',(SELECT count(*) FROM mcpguard.attempts),'executions',(SELECT count(*) FROM mcpguard.executions),'auditEvents',(SELECT count(*) FROM mcpguard.audit_events),'maxAuditSeq',(SELECT coalesce(max(seq),0) FROM mcpguard.audit_events));"
-    return json.loads(docker("exec", DB, "psql", "-X", "-U", "postgres", "-d", "mcpguard_meta", "-At", "-c", sql))
+    sql = "SELECT json_build_object('actions',(SELECT count(*) FROM zhiqi.actions),'attempts',(SELECT count(*) FROM zhiqi.attempts),'executions',(SELECT count(*) FROM zhiqi.executions),'auditEvents',(SELECT count(*) FROM zhiqi.audit_events),'maxAuditSeq',(SELECT coalesce(max(seq),0) FROM zhiqi.audit_events));"
+    return json.loads(docker("exec", DB, "psql", "-X", "-U", "postgres", "-d", "zhiqi_meta", "-At", "-c", sql))
 
 
 @contextmanager
@@ -182,7 +182,7 @@ def setup(port):
     cfg = dev.load()
     validate_fixture(cfg)
     fixed_cfg = dict(cfg)
-    for key in ("MCPGUARD_METADATA_DSN", "MCPGUARD_BUSINESS_DSN", "MCPGUARD_MIGRATION_DSN", "MCPGUARD_TEST_BUSINESS_ADMIN_DSN"):
+    for key in ("ZHIQI_METADATA_DSN", "ZHIQI_BUSINESS_DSN", "ZHIQI_MIGRATION_DSN", "ZHIQI_TEST_BUSINESS_ADMIN_DSN"):
         fixed_cfg[key] = fixed_dsn(cfg[key], port)
     old_db, old_gateway = dev.inspect(DB), dev.inspect(GATEWAY)
     if not old_db or not old_gateway:
@@ -192,7 +192,7 @@ def setup(port):
     volumes = [v for v in old_db["Mounts"] if v["Destination"] == "/var/lib/postgresql/data"]
     if len(volumes) != 1 or volumes[0]["Type"] != "volume":
         raise RuntimeError("Expected one existing PostgreSQL data volume")
-    if not (ROOT / "bin/mcpguard").is_file():
+    if not (ROOT / "bin/zhiqi").is_file():
         raise RuntimeError("Build the gateway before installing its local service")
     # A busy fixed port is an error; never stop the service which owns it.
     with socket.socket() as probe:
@@ -218,7 +218,7 @@ def setup(port):
     cfg = fixed_cfg
     dev.write_private(STATE / "postgres.env", "POSTGRES_PASSWORD=" + cfg["admin_password"] + "\n")
     docker("run", "-d", "--name", DB, "--restart", "unless-stopped",
-           "--label", "mcpguard.fixture=read-slice", "--label", LABEL + "=database",
+           "--label", "zhiqi.fixture=read-slice", "--label", LABEL + "=database",
            "--env-file", str(STATE / "postgres.env"), "-p", f"127.0.0.1:{port}:5432",
            "--mount", "type=volume,src=" + volumes[0]["Name"] + ",dst=/var/lib/postgresql/data",
            old_db["Config"]["Image"])
@@ -228,11 +228,11 @@ def setup(port):
     save(ROOT / ".dev/env.json", cfg)
     dev.write_private(STATE / "runtime.env", runtime_text(cfg))
     docker("run", "-d", "--name", GATEWAY, "--restart", "unless-stopped", "--network", "host",
-           "--label", LABEL + "=gateway", "--label", "mcpguard.fixture=local-runtime",
+           "--label", LABEL + "=gateway", "--label", "zhiqi.fixture=local-runtime",
            "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
            "--env-file", str(STATE / "runtime.env"),
-           "--mount", "type=bind,src=" + str(ROOT / "bin/mcpguard") + ",dst=/usr/local/bin/mcpguard,readonly",
-           old_gateway["Image"], "/usr/local/bin/mcpguard")
+           "--mount", "type=bind,src=" + str(ROOT / "bin/zhiqi") + ",dst=/usr/local/bin/zhiqi,readonly",
+           old_gateway["Image"], "/usr/local/bin/zhiqi")
     deployment = {"installedAt": stamp(), "endpoint": "http://127.0.0.1:18080/mcp", "databasePort": port,
                   "dataVolume": volumes[0]["Name"], "gatewayImage": old_gateway["Image"],
                   "archivedContainers": [archived_db, archived_gateway], "backupDirectory": str(backup),

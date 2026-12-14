@@ -89,7 +89,7 @@ ChatGPT的共享应用工具快照是另一层目录，网关缓存/通知不能
 
 ## 6 stdio Connector 启动与登录
 
-拟议程序名 `mcpguard-connect`；以下 run/login/logout 均为待实现接口，不是当前可执行命令。
+拟议程序名 `zhiqi-connect`；以下 run/login/logout 均为待实现接口，不是当前可执行命令。
 建议先显式 `login --gateway <HTTPS入口>`，完成员工浏览器授权，再由 IDE 按生成配置启动 `run`。
 run 不向 stdin 请求人类输入；stdin 已被 IDE 用于 MCP。无登录态或刷新失效时在 stderr 给出登录指引并明确退出。
 交互式 login 可启动受限 loopback 回调与浏览器；回调地址、客户端注册及跨平台支持随 IdP 和目标 IDE 实测确定。

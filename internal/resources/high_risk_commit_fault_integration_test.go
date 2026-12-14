@@ -129,7 +129,7 @@ func TestHighRiskFaultCommitOutcomeUnknownNeverRetries(t *testing.T) {
 		var targetAmount, targetVersion, otherAmount, otherVersion int
 		err := f.nativeAdmin.QueryRow(f.ctx, `
 SELECT a.amount,a.version,b.amount,b.version
-FROM mcpguard_w2_fixture.orders a CROSS JOIN mcpguard_w2_fixture.orders b
+FROM zhiqi_w2_fixture.orders a CROSS JOIN zhiqi_w2_fixture.orders b
 WHERE a.tenant_id='tenant_a' AND a.order_id=$1 AND b.tenant_id='tenant_b' AND b.order_id=$1`, HighRiskUpdateOrderID).
 			Scan(&targetAmount, &targetVersion, &otherAmount, &otherVersion)
 		if err != nil || targetAmount != amount || targetVersion != version || otherAmount != 100 || otherVersion != 1 {

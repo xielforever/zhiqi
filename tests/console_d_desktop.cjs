@@ -2,17 +2,17 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const {chromium} = require(process.env.MCPGUARD_PLAYWRIGHT);
+const {chromium} = require(process.env.ZHIQI_PLAYWRIGHT);
 const root = path.resolve(__dirname, '..');
 const cfg = JSON.parse(fs.readFileSync(path.join(root, '.dev/console-d-ui-2026-10-29/private-browser.json'), 'utf8'));
-const origin = 'http://' + cfg.MCPGUARD_LISTEN;
+const origin = 'http://' + cfg.ZHIQI_LISTEN;
 const out = path.join(root, '.dev/console-d-ui-2026-10-29/desktop-runs', new Date().toISOString().replaceAll(/[:.]/g, '-'));
 fs.mkdirSync(out, {recursive: true});
 const checks = [], screenshots = [], errors = [];
 let browser;
 function check(value, label) { assert.ok(value, label); checks.push(label); }
 (async () => {
-  browser = await chromium.launch({headless: true, executablePath: process.env.MCPGUARD_BROWSER, args: ['--no-proxy-server']});
+  browser = await chromium.launch({headless: true, executablePath: process.env.ZHIQI_BROWSER, args: ['--no-proxy-server']});
   const context = await browser.newContext({viewport: {width: 1600, height: 1100}, reducedMotion: 'reduce'});
   const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message));
   await page.goto(origin + '/web/'); await page.locator('#login').waitFor({state: 'visible'});

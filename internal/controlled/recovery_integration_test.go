@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/xielforever/MCPGuard/internal/controlled"
+	"github.com/xielforever/zhiqi/internal/controlled"
 )
 
 type blocked struct {
@@ -61,16 +61,16 @@ func TestControlledCrashRecovery(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer tx.Rollback(f.ctx)
-	if _, e = tx.Exec(f.ctx, `ALTER TABLE mcpguard.managed_executions DISABLE TRIGGER managed_execution_guard`); e != nil {
+	if _, e = tx.Exec(f.ctx, `ALTER TABLE zhiqi.managed_executions DISABLE TRIGGER managed_execution_guard`); e != nil {
 		t.Fatal(e)
 	}
-	if _, e = tx.Exec(f.ctx, `UPDATE mcpguard.managed_executions SET hard_deadline=clock_timestamp()-interval '30 seconds' WHERE org_id=$1 AND action_id=$2`, f.p.OrgID, id); e != nil {
+	if _, e = tx.Exec(f.ctx, `UPDATE zhiqi.managed_executions SET hard_deadline=clock_timestamp()-interval '30 seconds' WHERE org_id=$1 AND action_id=$2`, f.p.OrgID, id); e != nil {
 		t.Fatal(e)
 	}
 	if _, e = tx.Exec(f.ctx, `SET CONSTRAINTS ALL IMMEDIATE`); e != nil {
 		t.Fatal(e)
 	}
-	if _, e = tx.Exec(f.ctx, `ALTER TABLE mcpguard.managed_executions ENABLE TRIGGER managed_execution_guard`); e != nil {
+	if _, e = tx.Exec(f.ctx, `ALTER TABLE zhiqi.managed_executions ENABLE TRIGGER managed_execution_guard`); e != nil {
 		t.Fatal(e)
 	}
 	if e = tx.Commit(f.ctx); e != nil {
@@ -95,7 +95,7 @@ func TestControlledCrashRecovery(t *testing.T) {
 	if native.calls.Load() != 1 {
 		t.Fatal("recovery replayed write")
 	}
-	if _, e = f.store.Pool.Exec(f.ctx, `DELETE FROM mcpguard.managed_executions WHERE org_id=$1 AND action_id=$2`, f.p.OrgID, id); e == nil {
+	if _, e = f.store.Pool.Exec(f.ctx, `DELETE FROM zhiqi.managed_executions WHERE org_id=$1 AND action_id=$2`, f.p.OrgID, id); e == nil {
 		t.Fatal("permanent qualification deleted")
 	}
 }
@@ -145,7 +145,7 @@ func TestGroupAuthorization(t *testing.T) {
 	save(map[string]any{"kind": "group", "id": gid, "name": "Local readers", "enabled": false})
 	save(map[string]any{"kind": "groupMember", "groupId": gid, "principalId": f.p.ID, "allowed": true})
 	save(map[string]any{"kind": "groupGrant", "groupId": gid, "toolName": "redis.get_demo_note", "allowed": true})
-	if _, e := f.admin.Exec(f.ctx, `DELETE FROM mcpguard.tool_grants WHERE org_id=$1 AND principal_id=$2 AND tool_name='redis.get_demo_note'`, f.p.OrgID, f.p.ID); e != nil {
+	if _, e := f.admin.Exec(f.ctx, `DELETE FROM zhiqi.tool_grants WHERE org_id=$1 AND principal_id=$2 AND tool_name='redis.get_demo_note'`, f.p.OrgID, f.p.ID); e != nil {
 		t.Fatal(e)
 	}
 	if _, e := f.s.Create(f.ctx, f.p, "redis.get_demo_note", []byte(`{"noteId":"welcome"}`)); !errors.Is(e, controlled.ErrDenied) {

@@ -14,13 +14,13 @@ Cloudflare 必须已能管理该域名的 DNS；在更改现有记录前检查�
 
 1. 确认完整子域名及所在 Cloudflare zone。核对 DNS 记录和现有隧道，避免覆盖其他服务。
 2. 使用 `cloudflared tunnel login` 完成账户授权，或由用户提供已有隧道的本机私有凭据文件。凭据不经聊天传输。账户管理证书与运行凭据分开保存。
-3. 创建或复用专用命名隧道 `mcpguard-local-read`，保留 Tunnel UUID 及对应的单隧道凭据。只有初次创建时执行 `tunnel create`。
+3. 创建或复用专用命名隧道 `zhiqi-local-read`，保留 Tunnel UUID 及对应的单隧道凭据。只有初次创建时执行 `tunnel create`。
 4. 将新子域名 CNAME 路由到该 UUID。使用 [Cloudflare 官方 CLI 流程](https://developers.cloudflare.com/tunnel/features/locally-managed-tunnels/create-local-tunnel/)；`tunnel route dns` 不带覆盖现有 DNS 的选项。
 5. 在忽略提交、权限受限的 `.dev/https-fixed/` 保存实际配置与 `tunnel.json`，替换模板中的示例域名和 UUID；使用 `cloudflared tunnel --config <config> ingress validate` 和 `ingress rule` 检查选路。
-6. 运行专用 `mcpguard-https-fixed` 连接容器，使用 `--restart unless-stopped`、只读凭据和现有已核验的 cloudflared 二进制；不触碰其他项目的网关、数据库或服务。
+6. 运行专用 `zhiqi-https-fixed` 连接容器，使用 `--restart unless-stopped`、只读凭据和现有已核验的 cloudflared 二进制；不触碰其他项目的网关、数据库或服务。
 7. 固定 HTTPS 健康检查正常后，备份 OAuth 配置，将 `public_origin` 一次性切换为固定 HTTPS origin，保留原测试客户端、主体、精确回调及权限。重启 OAuth 网关使该配置生效。
 8. 完成 HTTPS/OAuth/PG/审计检查，再创建指向固定地址的插件并连接一次。现有平台不支持直接修改已注册 MCP server 的 URL，因此这次从临时域名迁移到固定域名需要一次替代连接；保留旧连接及其历史证据。[平台限制](https://developers.openai.com/plugins/deploy/submission)
-9. 使用实际已注册的固定地址插件调用 `pg.get_demo_item`，核对真实 PG 结果及对应审计。随后只重启 `mcpguard-https-fixed`，再次使用同一个插件调用并核对审计，验证无需更换地址或重新授权。记录两次原生结果、Tunnel UUID、DNS/HTTPS 与网关进程状态。
+9. 使用实际已注册的固定地址插件调用 `pg.get_demo_item`，核对真实 PG 结果及对应审计。随后只重启 `zhiqi-https-fixed`，再次使用同一个插件调用并核对审计，验证无需更换地址或重新授权。记录两次原生结果、Tunnel UUID、DNS/HTTPS 与网关进程状态。
 10. 固定入口验收通过后，停止原 Quick Tunnel 容器，保留其配置、容器、失败记录和验证证据。
 
 ## 重启边界

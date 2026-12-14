@@ -18,8 +18,8 @@ import (
 	"strings"
 	"time"
 
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/privatefile"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/privatefile"
 )
 
 var ErrDelivery = errors.New("private download failed; inspect safe ticket status before retrying")
@@ -105,9 +105,9 @@ func (c *Client) request(ctx context.Context, method, id, suffix string) (*http.
 		return nil, ErrDelivery
 	}
 	r.Header.Set("Authorization", "Bearer "+c.caller)
-	r.Header.Set("X-MCPGuard-Delivery-Token", c.proof)
+	r.Header.Set("X-zhiqi-Delivery-Token", c.proof)
 	if c.contextProof != "" {
-		r.Header.Set("X-MCPGuard-Credential-Context", c.contextProof)
+		r.Header.Set("X-zhiqi-Credential-Context", c.contextProof)
 	}
 	r.Header.Set("Accept", "application/octet-stream, application/json")
 	if method == http.MethodPost {
@@ -165,7 +165,7 @@ func (c *Client) Claim(ctx context.Context, id, dir string) (Receipt, error) {
 	if e != nil || status.State != "READY" {
 		return out, ErrDelivery
 	}
-	name := "mcpguard-" + status.CredentialID + ".mgcred"
+	name := "zhiqi-" + status.CredentialID + ".mgcred"
 	if privatefile.CheckNew(dir, name) != nil {
 		return out, ErrDelivery
 	}
@@ -182,7 +182,7 @@ func (c *Client) Claim(ctx context.Context, id, dir string) (Receipt, error) {
 		return out, ErrDelivery
 	}
 	digest := sha256.Sum256(raw)
-	if hex.EncodeToString(digest[:]) != response.Header.Get("X-MCPGuard-Package-SHA256") {
+	if hex.EncodeToString(digest[:]) != response.Header.Get("X-zhiqi-Package-SHA256") {
 		return out, ErrDelivery
 	}
 	if privatefile.WriteNew(dir, name, raw) != nil {

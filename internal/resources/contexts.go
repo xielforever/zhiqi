@@ -9,14 +9,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 	"strconv"
 	"strings"
 	"time"
 )
 
-const ContextHeader = "X-MCPGuard-Credential-Context"
+const ContextHeader = "X-zhiqi-Credential-Context"
 
 type ContextProof struct{ id, secret string }
 
@@ -68,7 +68,7 @@ func (s *ContextService) audit(ctx context.Context, tx pgx.Tx, p metadata.Princi
 	if did != "" {
 		d = did
 	}
-	_, e := tx.Exec(ctx, "INSERT INTO mcpguard_ra.context_audit(org_id,subject_id,client_id,context_id,resource_id,credential_id,download_id,event_type) VALUES($1,$2,$3,$4,$5,$6,$7,$8)", p.OrgID, p.ID, client, x, r, c, d, event)
+	_, e := tx.Exec(ctx, "INSERT INTO zhiqi_ra.context_audit(org_id,subject_id,client_id,context_id,resource_id,credential_id,download_id,event_type) VALUES($1,$2,$3,$4,$5,$6,$7,$8)", p.OrgID, p.ID, client, x, r, c, d, event)
 	if e != nil {
 		return ErrUnavailable
 	}
@@ -86,7 +86,7 @@ func (s *ContextService) EnrollClient(ctx context.Context, p metadata.Principal,
 	}
 	defer rollback(tx)
 	id := uuid.NewString()
-	if _, e = tx.Exec(ctx, "INSERT INTO mcpguard_ra.credential_clients(org_id,client_id,subject_id,authorization_id,state,revision) VALUES($1,$2,$3,$4,'ACTIVE',1)", p.OrgID, id, p.ID, info.AuthorizationID); e != nil {
+	if _, e = tx.Exec(ctx, "INSERT INTO zhiqi_ra.credential_clients(org_id,client_id,subject_id,authorization_id,state,revision) VALUES($1,$2,$3,$4,'ACTIVE',1)", p.OrgID, id, p.ID, info.AuthorizationID); e != nil {
 		return client, info, "", ErrUnavailable
 	}
 	if e = s.audit(ctx, tx, p, id, "", "", "", "", "CLIENT_ENROLLED"); e != nil {
@@ -114,7 +114,7 @@ func (s *ContextService) Create(ctx context.Context, p metadata.Principal, deliv
 	}
 	var client string
 	var authExpiry, personExpiry time.Time
-	e = tx.QueryRow(ctx, "SELECT c.client_id::text,a.expires_at,p.expires_at FROM mcpguard_ra.credential_clients c JOIN mcpguard_ra.delivery_authorizations a USING(org_id,authorization_id) JOIN mcpguard.principals p ON (p.org_id,p.id)=(c.org_id,c.subject_id) WHERE c.org_id=$1 AND c.subject_id=$2 AND c.authorization_id=$3 AND c.state='ACTIVE'", p.OrgID, p.ID, aid).Scan(&client, &authExpiry, &personExpiry)
+	e = tx.QueryRow(ctx, "SELECT c.client_id::text,a.expires_at,p.expires_at FROM zhiqi_ra.credential_clients c JOIN zhiqi_ra.delivery_authorizations a USING(org_id,authorization_id) JOIN zhiqi.principals p ON (p.org_id,p.id)=(c.org_id,c.subject_id) WHERE c.org_id=$1 AND c.subject_id=$2 AND c.authorization_id=$3 AND c.state='ACTIVE'", p.OrgID, p.ID, aid).Scan(&client, &authExpiry, &personExpiry)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return out, ErrDenied
 	}
@@ -134,7 +134,7 @@ func (s *ContextService) Create(ctx context.Context, p metadata.Principal, deliv
 		return out, ErrUnavailable
 	}
 	now = now.UTC().Truncate(time.Microsecond)
-	rows, e := tx.Query(ctx, "SELECT context_id::text FROM mcpguard_ra.credential_contexts WHERE org_id=$1 AND client_id=$2 AND state='ACTIVE' FOR UPDATE", p.OrgID, client)
+	rows, e := tx.Query(ctx, "SELECT context_id::text FROM zhiqi_ra.credential_contexts WHERE org_id=$1 AND client_id=$2 AND state='ACTIVE' FOR UPDATE", p.OrgID, client)
 	if e != nil {
 		return out, ErrUnavailable
 	}
@@ -147,7 +147,7 @@ func (s *ContextService) Create(ctx context.Context, p metadata.Principal, deliv
 	rows.Close()
 	for _, id := range old {
 		var terminal string
-		if e = tx.QueryRow(ctx, "UPDATE mcpguard_ra.credential_contexts SET state=CASE WHEN expires_at<=clock_timestamp() THEN 'EXPIRED' ELSE 'REVOKED' END,revision=revision+1 WHERE org_id=$1 AND context_id=$2 RETURNING state", p.OrgID, id).Scan(&terminal); e != nil {
+		if e = tx.QueryRow(ctx, "UPDATE zhiqi_ra.credential_contexts SET state=CASE WHEN expires_at<=clock_timestamp() THEN 'EXPIRED' ELSE 'REVOKED' END,revision=revision+1 WHERE org_id=$1 AND context_id=$2 RETURNING state", p.OrgID, id).Scan(&terminal); e != nil {
 			return out, ErrUnavailable
 		}
 		if e = s.audit(ctx, tx, p, client, id, "", "", "", "CONTEXT_"+terminal); e != nil {
@@ -175,7 +175,7 @@ func (s *ContextService) Create(ctx context.Context, p metadata.Principal, deliv
 	token := base64.RawURLEncoding.EncodeToString(random)
 	id := uuid.NewString()
 	hash := s.Downloads.Credentials.Access.Catalog.Store.Vault.Hash([]byte("credential-context/" + token))
-	if _, e = tx.Exec(ctx, "INSERT INTO mcpguard_ra.credential_contexts VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'ACTIVE',1)", p.OrgID, id, p.ID, client, p.TokenHash, hash, now, expiry, absolute); e != nil {
+	if _, e = tx.Exec(ctx, "INSERT INTO zhiqi_ra.credential_contexts VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'ACTIVE',1)", p.OrgID, id, p.ID, client, p.TokenHash, hash, now, expiry, absolute); e != nil {
 		return out, ErrUnavailable
 	}
 	if e = s.recordCommand(ctx, tx, p, client, "CREATE", "", in.RequestKey, payload, id); e != nil {
@@ -193,7 +193,7 @@ func (s *ContextService) current(ctx context.Context, tx pgx.Tx, p metadata.Prin
 		return out, ErrDenied
 	}
 	var expiry, absolute time.Time
-	e := tx.QueryRow(ctx, "SELECT context_id::text,client_id::text,expires_at,absolute_expires_at,state,revision::text FROM mcpguard_ra.credential_contexts WHERE org_id=$1 AND subject_id=$2 AND context_id=$3 AND verifier_hash=$4 FOR UPDATE", p.OrgID, p.ID, proof.id, s.Downloads.Credentials.Access.Catalog.Store.Vault.Hash([]byte("credential-context/"+proof.secret))).Scan(&out.view.ContextID, &out.view.ClientInstanceID, &expiry, &absolute, &out.view.State, &out.view.Revision)
+	e := tx.QueryRow(ctx, "SELECT context_id::text,client_id::text,expires_at,absolute_expires_at,state,revision::text FROM zhiqi_ra.credential_contexts WHERE org_id=$1 AND subject_id=$2 AND context_id=$3 AND verifier_hash=$4 FOR UPDATE", p.OrgID, p.ID, proof.id, s.Downloads.Credentials.Access.Catalog.Store.Vault.Hash([]byte("credential-context/"+proof.secret))).Scan(&out.view.ContextID, &out.view.ClientInstanceID, &expiry, &absolute, &out.view.State, &out.view.Revision)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return out, ErrDenied
 	}
@@ -205,7 +205,7 @@ func (s *ContextService) current(ctx context.Context, tx pgx.Tx, p metadata.Prin
 	out.view.ExpiresAt = expiry.UTC().Format(time.RFC3339Nano)
 	out.view.AbsoluteExpiresAt = absolute.UTC().Format(time.RFC3339Nano)
 	var authorized bool
-	e = tx.QueryRow(ctx, `SELECT c.authorization_id::text,c.state='ACTIVE' AND a.state='ACTIVE' AND a.expires_at>clock_timestamp() AND a.principal_token_hash=$3 AND x.principal_token_hash=$3 AND a.subject_id=$2 AND a.expires_at>=x.absolute_expires_at AND p.expires_at>=x.absolute_expires_at FROM mcpguard_ra.credential_clients c JOIN mcpguard_ra.delivery_authorizations a USING(org_id,authorization_id) JOIN mcpguard_ra.credential_contexts x USING(org_id,client_id) JOIN mcpguard.principals p ON (p.org_id,p.id)=(c.org_id,c.subject_id) WHERE c.org_id=$1 AND c.subject_id=$2 AND x.context_id=$4`, p.OrgID, p.ID, p.TokenHash, proof.id).Scan(&out.authorization, &authorized)
+	e = tx.QueryRow(ctx, `SELECT c.authorization_id::text,c.state='ACTIVE' AND a.state='ACTIVE' AND a.expires_at>clock_timestamp() AND a.principal_token_hash=$3 AND x.principal_token_hash=$3 AND a.subject_id=$2 AND a.expires_at>=x.absolute_expires_at AND p.expires_at>=x.absolute_expires_at FROM zhiqi_ra.credential_clients c JOIN zhiqi_ra.delivery_authorizations a USING(org_id,authorization_id) JOIN zhiqi_ra.credential_contexts x USING(org_id,client_id) JOIN zhiqi.principals p ON (p.org_id,p.id)=(c.org_id,c.subject_id) WHERE c.org_id=$1 AND c.subject_id=$2 AND x.context_id=$4`, p.OrgID, p.ID, p.TokenHash, proof.id).Scan(&out.authorization, &authorized)
 	if e != nil {
 		return out, ErrUnavailable
 	}
@@ -222,7 +222,7 @@ func (s *ContextService) current(ctx context.Context, tx pgx.Tx, p metadata.Prin
 		}
 	}
 	if state != "" {
-		if _, e = tx.Exec(ctx, "UPDATE mcpguard_ra.credential_contexts SET state=$3,revision=revision+1 WHERE org_id=$1 AND context_id=$2", p.OrgID, proof.id, state); e != nil {
+		if _, e = tx.Exec(ctx, "UPDATE zhiqi_ra.credential_contexts SET state=$3,revision=revision+1 WHERE org_id=$1 AND context_id=$2", p.OrgID, proof.id, state); e != nil {
 			return out, ErrUnavailable
 		}
 		out.view.State = state
@@ -272,7 +272,7 @@ func (s *ContextService) VerifyDelivery(ctx context.Context, p metadata.Principa
 func (s *ContextService) command(ctx context.Context, tx pgx.Tx, p metadata.Principal, client, operation, target, key string, payload []byte) (string, error) {
 	var id, hash string
 	vault := s.Downloads.Credentials.Access.Catalog.Store.Vault
-	e := tx.QueryRow(ctx, "SELECT context_id::text,payload_hash FROM mcpguard_ra.context_commands WHERE org_id=$1 AND subject_id=$2 AND client_id=$3 AND command=$4 AND target=$5 AND request_hash=$6", p.OrgID, p.ID, client, operation, target, vault.Hash([]byte("context-request/"+key))).Scan(&id, &hash)
+	e := tx.QueryRow(ctx, "SELECT context_id::text,payload_hash FROM zhiqi_ra.context_commands WHERE org_id=$1 AND subject_id=$2 AND client_id=$3 AND command=$4 AND target=$5 AND request_hash=$6", p.OrgID, p.ID, client, operation, target, vault.Hash([]byte("context-request/"+key))).Scan(&id, &hash)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return "", nil
 	}
@@ -286,7 +286,7 @@ func (s *ContextService) command(ctx context.Context, tx pgx.Tx, p metadata.Prin
 }
 func (s *ContextService) recordCommand(ctx context.Context, tx pgx.Tx, p metadata.Principal, client, operation, target, key string, payload []byte, id string) error {
 	vault := s.Downloads.Credentials.Access.Catalog.Store.Vault
-	_, e := tx.Exec(ctx, "INSERT INTO mcpguard_ra.context_commands VALUES($1,$2,$3,$4,$5,$6,$7,$8)", p.OrgID, p.ID, client, operation, target, vault.Hash([]byte("context-request/"+key)), vault.Hash(payload), id)
+	_, e := tx.Exec(ctx, "INSERT INTO zhiqi_ra.context_commands VALUES($1,$2,$3,$4,$5,$6,$7,$8)", p.OrgID, p.ID, client, operation, target, vault.Hash([]byte("context-request/"+key)), vault.Hash(payload), id)
 	if e != nil {
 		return ErrUnavailable
 	}
@@ -337,7 +337,7 @@ func (s *ContextService) Renew(ctx context.Context, p metadata.Principal, proof 
 			}
 			out.ExpiresAt = expiry.Format(time.RFC3339Nano)
 		}
-		if _, e = tx.Exec(ctx, "UPDATE mcpguard_ra.credential_contexts SET state=$3,expires_at=$4,revision=revision+1 WHERE org_id=$1 AND context_id=$2", p.OrgID, out.ContextID, out.State, out.ExpiresAt); e != nil {
+		if _, e = tx.Exec(ctx, "UPDATE zhiqi_ra.credential_contexts SET state=$3,expires_at=$4,revision=revision+1 WHERE org_id=$1 AND context_id=$2", p.OrgID, out.ContextID, out.State, out.ExpiresAt); e != nil {
 			return out, ErrUnavailable
 		}
 		out.Revision = strconv.FormatInt(number(out.Revision)+1, 10)
@@ -356,7 +356,7 @@ func (s *ContextService) Renew(ctx context.Context, p metadata.Principal, proof 
 }
 func (s *ContextService) activation(ctx context.Context, tx pgx.Tx, p metadata.Principal, id, rid string) (*v02.ContextActivation, error) {
 	var raw []byte
-	e := tx.QueryRow(ctx, "SELECT v.definition FROM mcpguard_ra.context_activation_heads h JOIN mcpguard_ra.context_activation_versions v USING(org_id,context_id,resource_id,revision) WHERE h.org_id=$1 AND h.context_id=$2 AND h.resource_id=$3 FOR UPDATE OF h", p.OrgID, id, rid).Scan(&raw)
+	e := tx.QueryRow(ctx, "SELECT v.definition FROM zhiqi_ra.context_activation_heads h JOIN zhiqi_ra.context_activation_versions v USING(org_id,context_id,resource_id,revision) WHERE h.org_id=$1 AND h.context_id=$2 AND h.resource_id=$3 FOR UPDATE OF h", p.OrgID, id, rid).Scan(&raw)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -371,15 +371,15 @@ func (s *ContextService) activation(ctx context.Context, tx pgx.Tx, p metadata.P
 }
 func (s *ContextService) putActivation(ctx context.Context, tx pgx.Tx, p metadata.Principal, client string, out *v02.ContextActivation, event string) error {
 	raw, _ := json.Marshal(out)
-	_, e := tx.Exec(ctx, "INSERT INTO mcpguard_ra.context_activation_versions VALUES($1,$2,$3,$4,$5,$6,$7,$8)", p.OrgID, out.ContextID, out.ResourceID, out.Revision, out.CredentialID, out.LeaseID, out.State, raw)
+	_, e := tx.Exec(ctx, "INSERT INTO zhiqi_ra.context_activation_versions VALUES($1,$2,$3,$4,$5,$6,$7,$8)", p.OrgID, out.ContextID, out.ResourceID, out.Revision, out.CredentialID, out.LeaseID, out.State, raw)
 	if e != nil {
 		return ErrUnavailable
 	}
 	if out.Revision == "1" {
-		_, e = tx.Exec(ctx, "INSERT INTO mcpguard_ra.context_activation_heads VALUES($1,$2,$3,$4)", p.OrgID, out.ContextID, out.ResourceID, out.Revision)
+		_, e = tx.Exec(ctx, "INSERT INTO zhiqi_ra.context_activation_heads VALUES($1,$2,$3,$4)", p.OrgID, out.ContextID, out.ResourceID, out.Revision)
 	} else {
 		var n pgconn.CommandTag
-		n, e = tx.Exec(ctx, "UPDATE mcpguard_ra.context_activation_heads SET revision=$4 WHERE org_id=$1 AND context_id=$2 AND resource_id=$3 AND revision=$5", p.OrgID, out.ContextID, out.ResourceID, out.Revision, number(out.Revision)-1)
+		n, e = tx.Exec(ctx, "UPDATE zhiqi_ra.context_activation_heads SET revision=$4 WHERE org_id=$1 AND context_id=$2 AND resource_id=$3 AND revision=$5", p.OrgID, out.ContextID, out.ResourceID, out.Revision, number(out.Revision)-1)
 		if e == nil && n.RowsAffected() != 1 {
 			e = ErrConflict
 		}
@@ -424,7 +424,7 @@ func (s *ContextService) Status(ctx context.Context, p metadata.Principal, proof
 	defer rollback(tx)
 	out.Context = row.view
 	out.Activations = []v02.ContextActivation{}
-	rows, e := tx.Query(ctx, "SELECT resource_id::text FROM mcpguard_ra.context_activation_heads WHERE org_id=$1 AND context_id=$2 ORDER BY resource_id LIMIT $3", p.OrgID, proof.id, s.MaxActivations+1)
+	rows, e := tx.Query(ctx, "SELECT resource_id::text FROM zhiqi_ra.context_activation_heads WHERE org_id=$1 AND context_id=$2 ORDER BY resource_id LIMIT $3", p.OrgID, proof.id, s.MaxActivations+1)
 	if e != nil {
 		return out, ErrUnavailable
 	}
@@ -522,7 +522,7 @@ func (s *ContextService) Activate(ctx context.Context, p metadata.Principal, pro
 			revision = number(old.Revision) + 1
 		} else {
 			var count int
-			if final.QueryRow(ctx, "SELECT count(*) FROM mcpguard_ra.context_activation_heads WHERE org_id=$1 AND context_id=$2", p.OrgID, proof.id).Scan(&count) != nil {
+			if final.QueryRow(ctx, "SELECT count(*) FROM zhiqi_ra.context_activation_heads WHERE org_id=$1 AND context_id=$2", p.OrgID, proof.id).Scan(&count) != nil {
 				return out, ErrUnavailable
 			}
 			if count >= s.MaxActivations {

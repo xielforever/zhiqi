@@ -9,7 +9,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/xielforever/MCPGuard/pkg/connectors"
+	"github.com/xielforever/zhiqi/pkg/connectors"
 )
 
 func TestExecutionDefinitionJSONOmitsPrivateFields(t *testing.T) {

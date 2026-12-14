@@ -1,13 +1,13 @@
 # 控制台四类连接器本地验收
 
-2026-11-21（新加坡时间）在独立网关与测试后端完成验收。工作项为 [W4-RA01（#29）](https://github.com/xielforever/MCPGuard/issues/29)，源码以 Jenkins PR #28 的 `1fce288ee4b985fd1c9e7948c1abfb0dc0c06556` 为基线，包含本地连接器管理变更。
+2026-11-21（新加坡时间）在独立网关与测试后端完成验收。工作项为 [W4-RA01（#29）](https://github.com/xielforever/zhiqi/issues/29)，源码以 Jenkins PR #28 的 `1fce288ee4b985fd1c9e7948c1abfb0dc0c06556` 为基线，包含本地连接器管理变更。
 
 完整运行 `966f9720ff83` 由 Windows Chrome 实际提交四类连接器。四个页面表单均完成新增、连通测试与启用，页面审计逐一出现对应事件。随后用另一个获准的身份通过 MCP Streamable HTTP 读取后端。
 
 | 类型 | 原生后端实际读取 |
 | --- | --- |
 | PostgreSQL 16.14 | 在 `commerce` Schema 查询表目录，得到 `orders`。 |
-| Redis | 在允许前缀内读取测试键。越界键被 MCPGuard 拒绝。 |
+| Redis | 在允许前缀内读取测试键。越界键被 执契 拒绝。 |
 | Jenkins 2.580.2 | 返回 `inventory-verification` 和 `orders-validation`，读取后者的 `GIT_REF` 和 `RUN_TESTS` 参数定义。 |
 | K3s | 在 `orders-verification` 命名空间读取 `orders-validation` Deployment。额外传入其他命名空间被拒绝。 |
 

@@ -25,9 +25,9 @@ python3 scripts/dev.py connect --employee alice
 ```json
 {
   "mcpServers": {
-    "mcpguard": {
+    "zhiqi": {
       "command": "python3",
-      "args": ["/absolute/path/to/MCPGuard/scripts/dev.py", "connect", "--employee", "alice"]
+      "args": ["/absolute/path/to/执契/scripts/dev.py", "connect", "--employee", "alice"]
     }
   }
 }
@@ -57,7 +57,7 @@ PG 工具只接受 `{"itemId":"item_demo_1"}`。同一个 ID 在 A、B 范围返
 
 ## 持久状态和审计
 
-运行迁移是 [001_read_slice.sql](../internal/metadata/migrations/001_read_slice.sql) 和 [002_authorization_lock.sql](../internal/metadata/migrations/002_authorization_lock.sql)，通过 `mcpguard migrate` 显式执行，管理员凭据只用于迁移。它是读取闭环的六张业务表与版本表，不是直接执行完整设计模型 [metadata-model.sql](specs/metadata-model.sql)。002 用固定 search_path 的受限 SECURITY DEFINER 函数取得授权头共享锁，运行账号不获得授权表 UPDATE 权限。尚未引入写入决策、完整版本目录、Outbox、管理命令幂等与通用受保护 payload 生命周期。
+运行迁移是 [001_read_slice.sql](../internal/metadata/migrations/001_read_slice.sql) 和 [002_authorization_lock.sql](../internal/metadata/migrations/002_authorization_lock.sql)，通过 `zhiqi migrate` 显式执行，管理员凭据只用于迁移。它是读取闭环的六张业务表与版本表，不是直接执行完整设计模型 [metadata-model.sql](specs/metadata-model.sql)。002 用固定 search_path 的受限 SECURITY DEFINER 函数取得授权头共享锁，运行账号不获得授权表 UPDATE 权限。尚未引入写入决策、完整版本目录、Outbox、管理命令幂等与通用受保护 payload 生命周期。
 
 Action 固定完整计划；一个 MCP 业务请求建立独立 Attempt；`UNIQUE(org_id,action_id)` 永久限制一个 Execution。Action、Attempt、Execution 意图和审计在同一个短事务提交；提交失败或结果不明都不进入原生适配器。数据库触发器禁止计划、审计、终态和资格删除/改写，并在提交时检查三者状态一致。
 
@@ -77,18 +77,18 @@ SDK v1.8.0 的 JSON-RPC 解码会先把数字 ID 转成 float64。独立客户�
 
 | 环境变量 | 用途 |
 |---|---|
-| MCPGUARD_AUTH_MODE | 必须显式为 dev-tokens |
-| MCPGUARD_LISTEN | 默认 127.0.0.1:8080；只接受 loopback IP |
-| MCPGUARD_METADATA_DSN | 非管理员元数据账号 |
-| MCPGUARD_BUSINESS_DSN | 原生 PG SELECT-only 账号 |
-| MCPGUARD_ENCRYPTION_KEY | 独立随机 32 字节的 Base64 |
-| MCPGUARD_PLAN_KEY | 另一把独立随机 32 字节的 Base64 |
-| MCPGUARD_MIGRATION_DSN | 仅 migrate 子命令使用 |
-| MCPGUARD_TOKEN | 仅连接器使用的员工测试 token |
+| ZHIQI_AUTH_MODE | 必须显式为 dev-tokens |
+| ZHIQI_LISTEN | 默认 127.0.0.1:8080；只接受 loopback IP |
+| ZHIQI_METADATA_DSN | 非管理员元数据账号 |
+| ZHIQI_BUSINESS_DSN | 原生 PG SELECT-only 账号 |
+| ZHIQI_ENCRYPTION_KEY | 独立随机 32 字节的 Base64 |
+| ZHIQI_PLAN_KEY | 另一把独立随机 32 字节的 Base64 |
+| ZHIQI_MIGRATION_DSN | 仅 migrate 子命令使用 |
+| ZHIQI_TOKEN | 仅连接器使用的员工测试 token |
 
-原 configs/mcpguard.yaml、internal/proxy、确认码、Gin 管理接口和 Vue 页面仍是旧脚手架，新入口不挂载它们。原配置缺失不会触发匿名或旧代理回退。旧包暂保留在仓库，后续单独清理。
+原 configs/zhiqi.yaml、internal/proxy、确认码、Gin 管理接口和 Vue 页面仍是旧脚手架，新入口不挂载它们。原配置缺失不会触发匿名或旧代理回退。旧包暂保留在仓库，后续单独清理。
 
-连接器独立使用时：`mcpguard-connect -gateway https://gateway.example/mcp`；token 通过环境提供。测试 HTTP 例外须显式 `-allow-loopback-http`，且主机必须是 loopback IP。禁止 URL 用户信息、查询参数和重定向，stdout 只输出协议帧。浏览器 Origin、HTTP 64 KiB 请求上限、会话员工绑定及逐请求认证均在网关处理。
+连接器独立使用时：`zhiqi-connect -gateway https://gateway.example/mcp`；token 通过环境提供。测试 HTTP 例外须显式 `-allow-loopback-http`，且主机必须是 loopback IP。禁止 URL 用户信息、查询参数和重定向，stdout 只输出协议帧。浏览器 Origin、HTTP 64 KiB 请求上限、会话员工绑定及逐请求认证均在网关处理。
 
 ## 验证和剩余工作
 

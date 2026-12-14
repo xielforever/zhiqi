@@ -16,14 +16,14 @@ import dev
 STATE = dev.ROOT / ".dev/local-service"
 POLICY = "credential-policy.json"
 STATUS = "credential-status.json"
-DB = "mcpguard-local-verified-postgres"
+DB = "zhiqi-local-verified-postgres"
 _next_check = 0.0
 _last_status = None
 
 
 def token_digest(cfg):
-    if (cfg.get("container") != DB or cfg.get("MCPGUARD_AUTH_MODE") != "dev-tokens"
-            or cfg.get("MCPGUARD_LISTEN") != "127.0.0.1:18080"):
+    if (cfg.get("container") != DB or cfg.get("ZHIQI_AUTH_MODE") != "dev-tokens"
+            or cfg.get("ZHIQI_LISTEN") != "127.0.0.1:18080"):
         raise RuntimeError("Credential renewal requires the owned loopback dev-tokens fixture")
     token = cfg.get("alice_token")
     if not isinstance(token, str) or not 32 <= len(token) <= 256:
@@ -75,13 +75,13 @@ def query(policy, extend=True):
 SET LOCAL lock_timeout='2s';
 SET LOCAL statement_timeout='5s';
 DO $$ BEGIN
-  PERFORM 1 FROM mcpguard.authorization_heads WHERE org_id='{policy['orgId']}' FOR UPDATE;
+  PERFORM 1 FROM zhiqi.authorization_heads WHERE org_id='{policy['orgId']}' FOR UPDATE;
 END $$;
 WITH candidate AS MATERIALIZED (
-  SELECT * FROM mcpguard.principals
+  SELECT * FROM zhiqi.principals
   WHERE org_id='{policy['orgId']}' AND id='{policy['principalId']}' FOR UPDATE
 ), extended AS (
-  UPDATE mcpguard.principals p
+  UPDATE zhiqi.principals p
   SET expires_at=clock_timestamp()+interval '{policy['lifetimeHours']} hours'
   FROM candidate c
   WHERE p.org_id=c.org_id AND p.id=c.id AND c.enabled AND c.can_read
@@ -107,7 +107,7 @@ SELECT json_build_object(
 COMMIT;
 """
     result = dev.docker("exec", "-i", DB, "psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1",
-                        "-U", "postgres", "-d", "mcpguard_meta", input=sql,
+                        "-U", "postgres", "-d", "zhiqi_meta", input=sql,
                         capture_output=True, text=True, timeout=15)
     try:
         return json.loads(result.stdout)

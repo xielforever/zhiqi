@@ -13,7 +13,7 @@ import (
 func setNacosMetadataEnv(t *testing.T, endpoint string) {
 	t.Helper()
 	t.Setenv("ZHIQI_METADATA_SOURCE", "nacos")
-	t.Setenv("MCPGUARD_METADATA_DSN", "")
+	t.Setenv("ZHIQI_METADATA_DSN", "")
 	t.Setenv("ZHIQI_NACOS_URL", endpoint)
 	t.Setenv("ZHIQI_NACOS_NAMESPACE_ID", "zhiqi-acceptance")
 	t.Setenv("ZHIQI_NACOS_GROUP", "ZHIQI")
@@ -174,7 +174,7 @@ func TestNacosLoginDoesNotFollowRedirect(t *testing.T) {
 }
 
 func TestMetadataSourceDoesNotSilentlyFallBack(t *testing.T) {
-	t.Setenv("MCPGUARD_METADATA_DSN", "existing-local-dsn")
+	t.Setenv("ZHIQI_METADATA_DSN", "existing-local-dsn")
 	t.Setenv("ZHIQI_METADATA_SOURCE", "")
 	if dsn, err := loadMetadataDSN(context.Background()); dsn != "existing-local-dsn" || err != nil {
 		t.Fatal("local metadata configuration changed")

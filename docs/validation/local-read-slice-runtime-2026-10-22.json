@@ -15,7 +15,7 @@
   "endpoint": "http://127.0.0.1:18080/mcp",
   "containers": [
     {
-      "name": "mcpguard-local-verified-postgres",
+      "name": "zhiqi-local-verified-postgres",
       "id": "6a787070cd69615469a247494b9c3574c81b7926594c25f826a0d2330eb37eb3",
       "image": "postgres:16.14-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777",
       "imageId": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777",
@@ -33,19 +33,19 @@
       ]
     },
     {
-      "name": "mcpguard-local-runner",
+      "name": "zhiqi-local-runner",
       "id": "6072b861793564a38893435e661a00c446dfa391842aec121728c8b9ab0fe81c",
       "image": "dbhub-local/golang:1.26.9-bookworm",
       "imageId": "sha256:bcef992b77b1e2031aaaa51da75cebc32da8e9c182e12e633ea79023c79d9eff",
       "status": "running",
       "ports": {},
       "volumes": [
-        "mcpguard-local-gomodcache",
-        "mcpguard-local-gobuildcache"
+        "zhiqi-local-gomodcache",
+        "zhiqi-local-gobuildcache"
       ]
     },
     {
-      "name": "mcpguard-local-gateway",
+      "name": "zhiqi-local-gateway",
       "id": "82e2af410316be5b63f5b5b570725d58d24c6b628b4d4b0e7c9efa71f38b22a1",
       "image": "dbhub-local/golang:1.26.9-bookworm",
       "imageId": "sha256:bcef992b77b1e2031aaaa51da75cebc32da8e9c182e12e633ea79023c79d9eff",
@@ -54,7 +54,7 @@
       "volumes": []
     },
     {
-      "name": "mcpguard-dev-postgres",
+      "name": "zhiqi-dev-postgres",
       "id": "29e9392f22d6ff3e49828bb95b83bd5c5217a23319cba3b41243a2e151986bc1",
       "image": "postgres:16.14-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777",
       "imageId": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777",

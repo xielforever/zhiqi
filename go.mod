@@ -1,4 +1,4 @@
-module github.com/xielforever/MCPGuard
+module github.com/xielforever/zhiqi
 
 go 1.25.0
 

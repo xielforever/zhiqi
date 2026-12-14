@@ -1,14 +1,14 @@
 # 连接器运行模块与双项目本地验收
 
-2026-11-21（新加坡时间），在 [W4-RA01（#29）](https://github.com/xielforever/MCPGuard/issues/29) 工作树提取 `pkg/connectors`。MCPGuard 在同一进程调用该包，继续管理配置、凭据、身份授权、审计和 MCP 工具。
+2026-11-21（新加坡时间），在 [W4-RA01（#29）](https://github.com/xielforever/zhiqi/issues/29) 工作树提取 `pkg/connectors`。执契 在同一进程调用该包，继续管理配置、凭据、身份授权、审计和 MCP 工具。
 
 ## 运行模块
 
-使用另一个有独立 `go.mod` 的 Go 消费模块，在 Go 1.26.9 离线容器内导入 `github.com/xielforever/MCPGuard/pkg/connectors`。消费者取得限定命名空间的类型化 Deployment 结果。验证执行定义序列化省略凭据，调用未支持的操作被拒绝。
+使用另一个有独立 `go.mod` 的 Go 消费模块，在 Go 1.26.9 离线容器内导入 `github.com/xielforever/zhiqi/pkg/connectors`。消费者取得限定命名空间的类型化 Deployment 结果。验证执行定义序列化省略凭据，调用未支持的操作被拒绝。
 
 ## 两个真实项目
 
-运行 `2c543f39809a` 从两个实际 Git 工作目录启动已安装的 DeepSeek Harness `0.2.2-rc.3`。两个客户端进程使用各自的隔离配置和测试身份，经 `mcpguard-connect` stdio 调用同一个 Streamable HTTP 网关。网关连接真实的隔离 PostgreSQL 16.14，验收数据在专用测试 Schema 中。验收后再次读取两个项目的 Git HEAD，与启动前记录一致。
+运行 `2c543f39809a` 从两个实际 Git 工作目录启动已安装的 DeepSeek Harness `0.2.2-rc.3`。两个客户端进程使用各自的隔离配置和测试身份，经 `zhiqi-connect` stdio 调用同一个 Streamable HTTP 网关。网关连接真实的隔离 PostgreSQL 16.14，验收数据在专用测试 Schema 中。验收后再次读取两个项目的 Git HEAD，与启动前记录一致。
 
 | 项目 | 授权范围 | 停用共享连接器后 |
 | --- | --- | --- |
@@ -29,6 +29,6 @@
 
 ## PR 合并前复核
 
-[PR #28](https://github.com/xielforever/MCPGuard/pull/28) 已合入 `main`，合并提交为 `5ec803645996a1f1f7312f704b98d87502003705`。已确认合并树与此前验收的 Jenkins 提交内容完全一致。#29 的变更以该合并提交为基线。
+[PR #28](https://github.com/xielforever/zhiqi/pull/28) 已合入 `main`，合并提交为 `5ec803645996a1f1f7312f704b98d87502003705`。已确认合并树与此前验收的 Jenkins 提交内容完全一致。#29 的变更以该合并提交为基线。
 
 复核发现 Redis 测试键接受的长度大于 MCP 读取上限。两条路径已共用 1024 字节上限。隔离运行 `a864917ff779` 退出码为 0，真实 Redis 的 1024 字节键通过连通测试并由 MCP 读回，1025 字节请求被拒绝。四后端复验脚本已加入这个边界，原有验收记录保留。

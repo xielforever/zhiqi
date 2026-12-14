@@ -1,6 +1,6 @@
 # Jenkins 接入本地验收
 
-验收日期为 2026-11-21（新加坡时间）。使用已安装的 DeepSeek Harness 0.2.2.0，通过 MCP Streamable HTTP 调用隔离的 MCPGuard。审批使用独立审批人账号和控制台接口。Jenkins 2.580.2 运行于固定摘要的官方镜像，PostgreSQL 元数据使用独立测试数据库。
+验收日期为 2026-11-21（新加坡时间）。使用已安装的 DeepSeek Harness 0.2.2.0，通过 MCP Streamable HTTP 调用隔离的 执契。审批使用独立审批人账号和控制台接口。Jenkins 2.580.2 运行于固定摘要的官方镜像，PostgreSQL 元数据使用独立测试数据库。
 
 完整运行 `43097831b7c0` 退出码为 0。Jenkins 收到三笔构建 POST，实际完成三次构建。
 

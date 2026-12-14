@@ -3,7 +3,7 @@ package gateway
 import (
 	"encoding/json"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/metadata"
 	"time"
 )
 

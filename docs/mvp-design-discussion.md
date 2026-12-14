@@ -30,7 +30,7 @@ HTTP 与 stdio 两条路径可以先后开发，但均属于产品目标，各�
 ```mermaid
 flowchart TB
     RemoteIDE["支持远程 MCP 的 IDE"] -->|HTTPS MCP| MCP
-    LocalIDE["仅支持 stdio 的 IDE"] -->|stdio MCP| Connector["本地 mcpguard-connect"]
+    LocalIDE["仅支持 stdio 的 IDE"] -->|stdio MCP| Connector["本地 zhiqi-connect"]
     Connector -->|HTTPS MCP| MCP
     IdP["企业身份与授权服务（待选）"] -. 签发并验证访问身份 .-> MCP
 
@@ -65,7 +65,7 @@ flowchart TB
 
 | 组件 | 职责与边界 |
 |---|---|
-| mcpguard-connect | stdio/HTTP 传输适配、员工登录、令牌保管、流与取消映射；不拥有资源凭据或审批权 |
+| zhiqi-connect | stdio/HTTP 传输适配、员工登录、令牌保管、流与取消映射；不拥有资源凭据或审批权 |
 | MCP Server | 协议版本、能力、认证上下文、工具发现与调用、进度、取消和结果编码 |
 | 资源与工具注册表 | 管理资源、凭据引用、工具 Schema、原生 operation、版本和访问范围 |
 | 权限与策略 | 逐次检查主体、目标、操作与数据范围，输出允许、阻止或需人类授权 |

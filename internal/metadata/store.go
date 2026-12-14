@@ -37,7 +37,7 @@ func Open(ctx context.Context, dsn string, vault *Vault) (*Store, error) {
 	c.MaxConns = 8
 	c.MinConns = 0
 	c.ConnConfig.ConnectTimeout = 3 * time.Second
-	c.ConnConfig.RuntimeParams["application_name"] = "mcpguard-metadata"
+	c.ConnConfig.RuntimeParams["application_name"] = "zhiqi-metadata"
 	c.ConnConfig.RuntimeParams["statement_timeout"] = "5000"
 	c.ConnConfig.RuntimeParams["lock_timeout"] = "1000"
 	c.ConnConfig.RuntimeParams["idle_in_transaction_session_timeout"] = "5000"
@@ -47,13 +47,13 @@ func Open(ctx context.Context, dsn string, vault *Vault) (*Store, error) {
 	}
 	s := &Store{p, vault, uuid.NewString()}
 	var unsafe bool
-	e = p.QueryRow(ctx, `SELECT rolsuper OR rolcreatedb OR rolcreaterole OR has_schema_privilege(current_user,'mcpguard','CREATE') OR has_table_privilege(current_user,'mcpguard.audit_events','UPDATE,DELETE,TRUNCATE') FROM pg_roles WHERE rolname=current_user`).Scan(&unsafe)
+	e = p.QueryRow(ctx, `SELECT rolsuper OR rolcreatedb OR rolcreaterole OR has_schema_privilege(current_user,'zhiqi','CREATE') OR has_table_privilege(current_user,'zhiqi.audit_events','UPDATE,DELETE,TRUNCATE') FROM pg_roles WHERE rolname=current_user`).Scan(&unsafe)
 	if e == nil && unsafe {
 		e = errors.New("metadata runtime role must be unprivileged")
 	}
 	if e == nil {
 		var version int
-		e = p.QueryRow(ctx, "SELECT max(version) FROM mcpguard.schema_versions").Scan(&version)
+		e = p.QueryRow(ctx, "SELECT max(version) FROM zhiqi.schema_versions").Scan(&version)
 		if e == nil && (version < 4 || version > 11) {
 			e = errors.New("unsupported metadata schema")
 		}
@@ -78,7 +78,7 @@ func (s *Store) VerifyToken(ctx context.Context, token string) (Principal, error
 		return Principal{}, ErrInvalidToken
 	}
 	h := sha256.Sum256([]byte(token))
-	p, e := scanPrincipal(s.Pool.QueryRow(ctx, `SELECT `+principalColumns+` FROM mcpguard.principals WHERE token_hash=$1 AND enabled AND expires_at>clock_timestamp()`, h[:]))
+	p, e := scanPrincipal(s.Pool.QueryRow(ctx, `SELECT `+principalColumns+` FROM zhiqi.principals WHERE token_hash=$1 AND enabled AND expires_at>clock_timestamp()`, h[:]))
 	if errors.Is(e, pgx.ErrNoRows) {
 		return p, ErrInvalidToken
 	}
@@ -86,7 +86,7 @@ func (s *Store) VerifyToken(ctx context.Context, token string) (Principal, error
 }
 
 func (s *Store) Current(ctx context.Context, p Principal) (Principal, error) {
-	v, e := scanPrincipal(s.Pool.QueryRow(ctx, `SELECT `+principalColumns+` FROM mcpguard.principals WHERE org_id=$1 AND id=$2 AND token_hash=$3 AND enabled AND expires_at>clock_timestamp()`, p.OrgID, p.ID, p.TokenHash))
+	v, e := scanPrincipal(s.Pool.QueryRow(ctx, `SELECT `+principalColumns+` FROM zhiqi.principals WHERE org_id=$1 AND id=$2 AND token_hash=$3 AND enabled AND expires_at>clock_timestamp()`, p.OrgID, p.ID, p.TokenHash))
 	if errors.Is(e, pgx.ErrNoRows) {
 		return v, ErrDenied
 	}
@@ -97,7 +97,7 @@ func (s *Store) Current(ctx context.Context, p Principal) (Principal, error) {
 // Scope, permissions and the credential epoch are always loaded from metadata;
 // neither OAuth request parameters nor MCP arguments can choose them.
 func (s *Store) OAuthPrincipal(ctx context.Context, orgID, id string) (Principal, error) {
-	p, e := scanPrincipal(s.Pool.QueryRow(ctx, `SELECT `+principalColumns+` FROM mcpguard.principals WHERE org_id=$1 AND id=$2 AND enabled AND expires_at>clock_timestamp()`, orgID, id))
+	p, e := scanPrincipal(s.Pool.QueryRow(ctx, `SELECT `+principalColumns+` FROM zhiqi.principals WHERE org_id=$1 AND id=$2 AND enabled AND expires_at>clock_timestamp()`, orgID, id))
 	if errors.Is(e, pgx.ErrNoRows) {
 		return p, ErrInvalidToken
 	}
@@ -124,10 +124,10 @@ func (s *Store) Claim(ctx context.Context, p Principal, item string) (t Ticket, 
 	}
 	defer rollback(tx)
 	var epoch int64
-	if e = tx.QueryRow(ctx, `SELECT mcpguard.lock_auth_epoch($1)`, p.OrgID).Scan(&epoch); e != nil {
+	if e = tx.QueryRow(ctx, `SELECT zhiqi.lock_auth_epoch($1)`, p.OrgID).Scan(&epoch); e != nil {
 		return t, e
 	}
-	cur, e := scanPrincipal(tx.QueryRow(ctx, `SELECT `+principalColumns+` FROM mcpguard.principals WHERE org_id=$1 AND id=$2 AND token_hash=$3 AND enabled AND expires_at>clock_timestamp()`, p.OrgID, p.ID, p.TokenHash))
+	cur, e := scanPrincipal(tx.QueryRow(ctx, `SELECT `+principalColumns+` FROM zhiqi.principals WHERE org_id=$1 AND id=$2 AND token_hash=$3 AND enabled AND expires_at>clock_timestamp()`, p.OrgID, p.ID, p.TokenHash))
 	if errors.Is(e, pgx.ErrNoRows) || e == nil && !cur.CanRead {
 		return t, ErrDenied
 	}
@@ -137,12 +137,12 @@ func (s *Store) Claim(ctx context.Context, p Principal, item string) (t Ticket, 
 	// The old read ledger retains its original immutable contract. Once this
 	// organization has a managed PG resource, its disable switch also gates reads.
 	var configRevision int64
-	e = tx.QueryRow(ctx, `SELECT revision FROM mcpguard.control_heads WHERE org_id=$1 FOR SHARE`, p.OrgID).Scan(&configRevision)
+	e = tx.QueryRow(ctx, `SELECT revision FROM zhiqi.control_heads WHERE org_id=$1 FOR SHARE`, p.OrgID).Scan(&configRevision)
 	if e != nil && !errors.Is(e, pgx.ErrNoRows) {
 		return t, e
 	}
 	var enabled bool
-	if e = tx.QueryRow(ctx, `SELECT coalesce((SELECT enabled FROM mcpguard.control_resources WHERE org_id=$1 AND name='demo.pg'),true)`, p.OrgID).Scan(&enabled); e != nil {
+	if e = tx.QueryRow(ctx, `SELECT coalesce((SELECT enabled FROM zhiqi.control_resources WHERE org_id=$1 AND name='demo.pg'),true)`, p.OrgID).Scan(&enabled); e != nil {
 		return t, e
 	}
 	if !enabled {
@@ -156,15 +156,15 @@ func (s *Store) Claim(ctx context.Context, p Principal, item string) (t Ticket, 
 	}
 	t.PlanHash = s.Vault.Hash(plan)
 	t.PlanCiphertext = s.Vault.Seal(plan, t.binding("PLAN"))
-	_, e = tx.Exec(ctx, `INSERT INTO mcpguard.actions(org_id,id,principal_id,tool_name,tool_version,scope_id,auth_epoch,plan_hash,plan_ciphertext,key_version,authorization_source,state) VALUES($1,$2,$3,'pg.get_demo_item','1',$4,$5,$6,$7,'local-v1','POLICY','EXECUTING')`, p.OrgID, t.ActionID, p.ID, cur.ScopeID, epoch, t.PlanHash, t.PlanCiphertext)
+	_, e = tx.Exec(ctx, `INSERT INTO zhiqi.actions(org_id,id,principal_id,tool_name,tool_version,scope_id,auth_epoch,plan_hash,plan_ciphertext,key_version,authorization_source,state) VALUES($1,$2,$3,'pg.get_demo_item','1',$4,$5,$6,$7,'local-v1','POLICY','EXECUTING')`, p.OrgID, t.ActionID, p.ID, cur.ScopeID, epoch, t.PlanHash, t.PlanCiphertext)
 	if e != nil {
 		return t, e
 	}
-	_, e = tx.Exec(ctx, `INSERT INTO mcpguard.attempts VALUES($1,$2,$3,'2025-11-25','RUNNING')`, p.OrgID, t.AttemptID, t.ActionID)
+	_, e = tx.Exec(ctx, `INSERT INTO zhiqi.attempts VALUES($1,$2,$3,'2025-11-25','RUNNING')`, p.OrgID, t.AttemptID, t.ActionID)
 	if e != nil {
 		return t, e
 	}
-	_, e = tx.Exec(ctx, `INSERT INTO mcpguard.executions(org_id,id,action_id,attempt_id,owner_instance,hard_deadline,dispatch_state,request_status) VALUES($1,$2,$3,$4,$5,$6,'INTENT_RECORDED','RUNNING')`, p.OrgID, t.ExecutionID, t.ActionID, t.AttemptID, s.Instance, t.Deadline)
+	_, e = tx.Exec(ctx, `INSERT INTO zhiqi.executions(org_id,id,action_id,attempt_id,owner_instance,hard_deadline,dispatch_state,request_status) VALUES($1,$2,$3,$4,$5,$6,'INTENT_RECORDED','RUNNING')`, p.OrgID, t.ExecutionID, t.ActionID, t.AttemptID, s.Instance, t.Deadline)
 	if e != nil {
 		return t, e
 	}
@@ -194,7 +194,7 @@ func (s *Store) ReadPlan(t Ticket) (scope, item string, err error) {
 }
 
 func (s *Store) audit(ctx context.Context, tx pgx.Tx, t Ticket, kind string) error {
-	_, e := tx.Exec(ctx, `INSERT INTO mcpguard.audit_events(id,org_id,principal_id,action_id,attempt_id,execution_id,event_type) VALUES($1,$2,$3,$4,$5,$6,$7)`, uuid.NewString(), t.OrgID, t.PrincipalID, t.ActionID, t.AttemptID, t.ExecutionID, kind)
+	_, e := tx.Exec(ctx, `INSERT INTO zhiqi.audit_events(id,org_id,principal_id,action_id,attempt_id,execution_id,event_type) VALUES($1,$2,$3,$4,$5,$6,$7)`, uuid.NewString(), t.OrgID, t.PrincipalID, t.ActionID, t.AttemptID, t.ExecutionID, kind)
 	return e
 }
 
@@ -204,17 +204,17 @@ func (s *Store) Finish(ctx context.Context, t Ticket, status, dispatch string, r
 		return e
 	}
 	defer rollback(tx)
-	ct, e := tx.Exec(ctx, `UPDATE mcpguard.executions SET request_status=$3,dispatch_state=$4,result_ciphertext=$5 WHERE org_id=$1 AND id=$2 AND request_status='RUNNING' AND owner_instance=$6`, t.OrgID, t.ExecutionID, status, dispatch, s.Vault.Seal(result, t.binding("RESULT")), s.Instance)
+	ct, e := tx.Exec(ctx, `UPDATE zhiqi.executions SET request_status=$3,dispatch_state=$4,result_ciphertext=$5 WHERE org_id=$1 AND id=$2 AND request_status='RUNNING' AND owner_instance=$6`, t.OrgID, t.ExecutionID, status, dispatch, s.Vault.Seal(result, t.binding("RESULT")), s.Instance)
 	if e != nil {
 		return e
 	}
 	if ct.RowsAffected() != 1 {
 		return errors.New("qualification already terminal or not owned")
 	}
-	if _, e = tx.Exec(ctx, `UPDATE mcpguard.actions SET state=$3 WHERE org_id=$1 AND id=$2`, t.OrgID, t.ActionID, status); e != nil {
+	if _, e = tx.Exec(ctx, `UPDATE zhiqi.actions SET state=$3 WHERE org_id=$1 AND id=$2`, t.OrgID, t.ActionID, status); e != nil {
 		return e
 	}
-	if _, e = tx.Exec(ctx, `UPDATE mcpguard.attempts SET state=$3 WHERE org_id=$1 AND id=$2`, t.OrgID, t.AttemptID, status); e != nil {
+	if _, e = tx.Exec(ctx, `UPDATE zhiqi.attempts SET state=$3 WHERE org_id=$1 AND id=$2`, t.OrgID, t.AttemptID, status); e != nil {
 		return e
 	}
 	if e = s.audit(ctx, tx, t, status); e != nil {
@@ -234,7 +234,7 @@ type AuditEvent struct {
 }
 
 func (s *Store) Rejection(ctx context.Context, p Principal, kind string) error {
-	_, e := s.Pool.Exec(ctx, `INSERT INTO mcpguard.audit_events(id,org_id,principal_id,event_type) VALUES($1,$2,$3,$4)`, uuid.NewString(), p.OrgID, p.ID, kind)
+	_, e := s.Pool.Exec(ctx, `INSERT INTO zhiqi.audit_events(id,org_id,principal_id,event_type) VALUES($1,$2,$3,$4)`, uuid.NewString(), p.OrgID, p.ID, kind)
 	return e
 }
 
@@ -243,7 +243,7 @@ func (s *Store) Audit(ctx context.Context, p Principal, after int64, limit int) 
 	if _, e := s.Current(ctx, p); e != nil {
 		return nil, e
 	}
-	rows, e := s.Pool.Query(ctx, `SELECT seq,id::text,action_id::text,attempt_id::text,execution_id::text,event_type,created_at FROM (SELECT * FROM mcpguard.audit_events WHERE org_id=$1 AND principal_id=$2 AND seq>$3 UNION ALL SELECT * FROM mcpguard.managed_audit WHERE org_id=$1 AND principal_id=$2 AND seq>$3) events ORDER BY seq LIMIT $4`, p.OrgID, p.ID, after, limit)
+	rows, e := s.Pool.Query(ctx, `SELECT seq,id::text,action_id::text,attempt_id::text,execution_id::text,event_type,created_at FROM (SELECT * FROM zhiqi.audit_events WHERE org_id=$1 AND principal_id=$2 AND seq>$3 UNION ALL SELECT * FROM zhiqi.managed_audit WHERE org_id=$1 AND principal_id=$2 AND seq>$3) events ORDER BY seq LIMIT $4`, p.OrgID, p.ID, after, limit)
 	if e != nil {
 		return nil, e
 	}
@@ -261,7 +261,7 @@ func (s *Store) Audit(ctx context.Context, p Principal, after int64, limit int) 
 
 // Stale returns facts to terminalize conservatively. It never grants dispatch.
 func (s *Store) Stale(ctx context.Context) ([]Ticket, error) {
-	rows, e := s.Pool.Query(ctx, `SELECT e.org_id::text,a.principal_id::text,e.action_id::text,e.attempt_id::text,e.id::text FROM mcpguard.executions e JOIN mcpguard.actions a ON (a.org_id,a.id)=(e.org_id,e.action_id) WHERE e.request_status='RUNNING' AND e.hard_deadline < clock_timestamp()-interval '15 seconds' LIMIT 100`)
+	rows, e := s.Pool.Query(ctx, `SELECT e.org_id::text,a.principal_id::text,e.action_id::text,e.attempt_id::text,e.id::text FROM zhiqi.executions e JOIN zhiqi.actions a ON (a.org_id,a.id)=(e.org_id,e.action_id) WHERE e.request_status='RUNNING' AND e.hard_deadline < clock_timestamp()-interval '15 seconds' LIMIT 100`)
 	if e != nil {
 		return nil, e
 	}
@@ -283,17 +283,17 @@ func (s *Store) Recover(ctx context.Context, t Ticket, result []byte) error {
 		return e
 	}
 	defer rollback(tx)
-	ct, e := tx.Exec(ctx, `UPDATE mcpguard.executions SET request_status='OUTCOME_UNKNOWN',dispatch_state='DISPATCH_UNKNOWN',result_ciphertext=$3 WHERE org_id=$1 AND id=$2 AND request_status='RUNNING' AND dispatch_state='INTENT_RECORDED' AND hard_deadline<clock_timestamp()-interval '15 seconds'`, t.OrgID, t.ExecutionID, s.Vault.Seal(result, t.binding("RESULT")))
+	ct, e := tx.Exec(ctx, `UPDATE zhiqi.executions SET request_status='OUTCOME_UNKNOWN',dispatch_state='DISPATCH_UNKNOWN',result_ciphertext=$3 WHERE org_id=$1 AND id=$2 AND request_status='RUNNING' AND dispatch_state='INTENT_RECORDED' AND hard_deadline<clock_timestamp()-interval '15 seconds'`, t.OrgID, t.ExecutionID, s.Vault.Seal(result, t.binding("RESULT")))
 	if e != nil {
 		return e
 	}
 	if ct.RowsAffected() == 0 {
 		return nil
 	}
-	if _, e = tx.Exec(ctx, `UPDATE mcpguard.actions SET state='OUTCOME_UNKNOWN' WHERE org_id=$1 AND id=$2`, t.OrgID, t.ActionID); e != nil {
+	if _, e = tx.Exec(ctx, `UPDATE zhiqi.actions SET state='OUTCOME_UNKNOWN' WHERE org_id=$1 AND id=$2`, t.OrgID, t.ActionID); e != nil {
 		return e
 	}
-	if _, e = tx.Exec(ctx, `UPDATE mcpguard.attempts SET state='OUTCOME_UNKNOWN' WHERE org_id=$1 AND id=$2`, t.OrgID, t.AttemptID); e != nil {
+	if _, e = tx.Exec(ctx, `UPDATE zhiqi.attempts SET state='OUTCOME_UNKNOWN' WHERE org_id=$1 AND id=$2`, t.OrgID, t.AttemptID); e != nil {
 		return e
 	}
 	if e = s.audit(ctx, tx, t, "OUTCOME_UNKNOWN"); e != nil {

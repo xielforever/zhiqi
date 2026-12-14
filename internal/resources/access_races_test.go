@@ -6,8 +6,8 @@ import (
 	"errors"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 	"net/url"
 	"os"
 	"strings"
@@ -79,11 +79,11 @@ func TestAccessOrganizationAndPolicyIsolationIntegration(t *testing.T) {
 		t.Fatal("identical policy import failed")
 	}
 	var before, after int64
-	_ = a.admin.QueryRow(a.ctx, "SELECT auth_epoch FROM mcpguard.authorization_heads WHERE org_id=$1", r.OrgID).Scan(&before)
+	_ = a.admin.QueryRow(a.ctx, "SELECT auth_epoch FROM zhiqi.authorization_heads WHERE org_id=$1", r.OrgID).Scan(&before)
 	if e := ImportAccess(a.ctx, a.dsn, raw); e != nil {
 		t.Fatal(e)
 	}
-	_ = a.admin.QueryRow(a.ctx, "SELECT auth_epoch FROM mcpguard.authorization_heads WHERE org_id=$1", r.OrgID).Scan(&after)
+	_ = a.admin.QueryRow(a.ctx, "SELECT auth_epoch FROM zhiqi.authorization_heads WHERE org_id=$1", r.OrgID).Scan(&after)
 	if before != after {
 		t.Fatal("idempotent policy import changed epoch")
 	}
@@ -102,7 +102,7 @@ func TestAccessV1CatalogUpgradeIntegration(t *testing.T) {
 	if _, e := f.admin.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{db}.Sanitize()); e != nil {
 		t.Fatal(e)
 	}
-	cfg, e := pgx.ParseConfig(os.Getenv("MCPGUARD_TEST_METADATA_ADMIN_DSN"))
+	cfg, e := pgx.ParseConfig(os.Getenv("ZHIQI_TEST_METADATA_ADMIN_DSN"))
 	if e != nil {
 		t.Fatal("private metadata config invalid")
 	}
@@ -112,7 +112,7 @@ func TestAccessV1CatalogUpgradeIntegration(t *testing.T) {
 		t.Fatal("isolated upgrade database unavailable")
 	}
 	defer target.Close(ctx)
-	targetURL, e := url.Parse(os.Getenv("MCPGUARD_TEST_METADATA_ADMIN_DSN"))
+	targetURL, e := url.Parse(os.Getenv("ZHIQI_TEST_METADATA_ADMIN_DSN"))
 	if e != nil {
 		t.Fatal("invalid private upgrade target")
 	}
@@ -124,14 +124,14 @@ func TestAccessV1CatalogUpgradeIntegration(t *testing.T) {
 	if _, e = target.Exec(ctx, string(migrationBytes(1))); e != nil {
 		t.Fatal(e)
 	}
-	if _, e = target.Exec(ctx, "INSERT INTO mcpguard_ra.schema_versions VALUES(1,$1)", migrationChecksum(1)); e != nil {
+	if _, e = target.Exec(ctx, "INSERT INTO zhiqi_ra.schema_versions VALUES(1,$1)", migrationChecksum(1)); e != nil {
 		t.Fatal(e)
 	}
 	org, principal := uuid.NewString(), uuid.NewString()
-	if _, e = target.Exec(ctx, "INSERT INTO mcpguard.authorization_heads(org_id) VALUES($1)", org); e != nil {
+	if _, e = target.Exec(ctx, "INSERT INTO zhiqi.authorization_heads(org_id) VALUES($1)", org); e != nil {
 		t.Fatal(e)
 	}
-	if _, e = target.Exec(ctx, `INSERT INTO mcpguard.principals(org_id,id,display_name,token_hash,expires_at,scope_id) VALUES($1,$2,'existing v1 identity',decode(repeat('ab',32),'hex'),clock_timestamp()+interval '1 day','upgrade_test')`, org, principal); e != nil {
+	if _, e = target.Exec(ctx, `INSERT INTO zhiqi.principals(org_id,id,display_name,token_hash,expires_at,scope_id) VALUES($1,$2,'existing v1 identity',decode(repeat('ab',32),'hex'),clock_timestamp()+interval '1 day','upgrade_test')`, org, principal); e != nil {
 		t.Fatal(e)
 	}
 	var preservedDefinition []byte
@@ -155,7 +155,7 @@ func TestAccessV1CatalogUpgradeIntegration(t *testing.T) {
 	if e = Import(ctx, dsn, raw); e != nil {
 		t.Fatal(e)
 	}
-	if e = target.QueryRow(ctx, "SELECT convert_to(definition::text,'UTF8') FROM mcpguard_ra.resource_versions WHERE org_id=$1 AND resource_id=$2", org, bundle.Resources[0].ResourceID).Scan(&preservedDefinition); e != nil {
+	if e = target.QueryRow(ctx, "SELECT convert_to(definition::text,'UTF8') FROM zhiqi_ra.resource_versions WHERE org_id=$1 AND resource_id=$2", org, bundle.Resources[0].ResourceID).Scan(&preservedDefinition); e != nil {
 		t.Fatal(e)
 	}
 	if version, e := schemaVersion(ctx, target); e != nil || version != 1 {
@@ -171,7 +171,7 @@ func TestAccessV1CatalogUpgradeIntegration(t *testing.T) {
 		t.Fatal("upgrade version invalid")
 	}
 	var unchanged bool
-	e = target.QueryRow(ctx, `SELECT convert_to(v.definition::text,'UTF8')=$3 AND a.can_discover AND a.can_request AND a.revision=1 AND s.revision=1 FROM mcpguard_ra.resource_versions v JOIN mcpguard_ra.resource_access a ON (a.org_id,a.resource_id)=(v.org_id,v.resource_id) JOIN mcpguard_ra.subject_revisions s ON (s.org_id,s.principal_id)=(a.org_id,a.principal_id) WHERE v.org_id=$1 AND v.resource_id=$2`, org, bundle.Resources[0].ResourceID, preservedDefinition).Scan(&unchanged)
+	e = target.QueryRow(ctx, `SELECT convert_to(v.definition::text,'UTF8')=$3 AND a.can_discover AND a.can_request AND a.revision=1 AND s.revision=1 FROM zhiqi_ra.resource_versions v JOIN zhiqi_ra.resource_access a ON (a.org_id,a.resource_id)=(v.org_id,v.resource_id) JOIN zhiqi_ra.subject_revisions s ON (s.org_id,s.principal_id)=(a.org_id,a.principal_id) WHERE v.org_id=$1 AND v.resource_id=$2`, org, bundle.Resources[0].ResourceID, preservedDefinition).Scan(&unchanged)
 	if e != nil || !unchanged {
 		t.Fatal("v1 rows changed during upgrade")
 	}

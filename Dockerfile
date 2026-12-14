@@ -10,10 +10,10 @@ COPY pkg/ ./pkg/
 RUN --mount=type=secret,id=proxy_ca \
     if [ -f /run/secrets/proxy_ca ]; then export SSL_CERT_FILE=/run/secrets/proxy_ca; fi; \
     go mod download && \
-    CGO_ENABLED=0 go build -trimpath -o /out/mcpguard ./cmd/mcpguard && \
-    CGO_ENABLED=0 go build -trimpath -o /out/mcpguard-connect ./cmd/mcpguard-connect
+    CGO_ENABLED=0 go build -trimpath -o /out/zhiqi ./cmd/zhiqi && \
+    CGO_ENABLED=0 go build -trimpath -o /out/zhiqi-connect ./cmd/zhiqi-connect
 
 FROM gcr.io/distroless/static-debian12:nonroot
-COPY --from=build /out/mcpguard /usr/local/bin/mcpguard
-COPY --from=build /out/mcpguard-connect /usr/local/bin/mcpguard-connect
-ENTRYPOINT ["/usr/local/bin/mcpguard"]
+COPY --from=build /out/zhiqi /usr/local/bin/zhiqi
+COPY --from=build /out/zhiqi-connect /usr/local/bin/zhiqi-connect
+ENTRYPOINT ["/usr/local/bin/zhiqi"]

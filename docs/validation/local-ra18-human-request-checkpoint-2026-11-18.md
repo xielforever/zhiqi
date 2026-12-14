@@ -11,7 +11,7 @@
 
 原 stdio 窗口的两次调用返回 `remote result unavailable`，当时 stdio 网关的申请和提交审计均为零。网关的 HTTP 会话空闲期限为两分钟。修复前的同一回归用例在上游会话空闲结束后返回 `session not found`，工具派发次数为零。修复后的连接器在转发前探测和重建上游会话，并保持每次工具请求只派发一次。针对连接器、私有适配器和网关的本地竞态回归各执行两次并通过。真人在修复版窗口取得了上表中的 stdio 回执。
 
-验收使用隔离数据库及测试身份。网关来自已合入 `main` 的 PR #23，stdio 重连修复来自本地工作区。21:58 核对时，HTTP 台账中的请求期限已过，stdio 请求的期限为 22:06:52。两条记录作为真人申请与编号关联的证据保留。[RA-18（#21）](https://github.com/xielforever/MCPGuard/issues/21) · [PR #23](https://github.com/xielforever/MCPGuard/pull/23)
+验收使用隔离数据库及测试身份。网关来自已合入 `main` 的 PR #23，stdio 重连修复来自本地工作区。21:58 核对时，HTTP 台账中的请求期限已过，stdio 请求的期限为 22:06:52。两条记录作为真人申请与编号关联的证据保留。[RA-18（#21）](https://github.com/xielforever/zhiqi/issues/21) · [PR #23](https://github.com/xielforever/zhiqi/pull/23)
 
 ## 领取凭据与只读访问
 
@@ -83,4 +83,4 @@
 
 撤权自动化验收已通过。此前的真人申请、读取、独立批准和显式写入见本记录上文。[脱敏撤权回执、客户端结果及网关审计](local-ra18-revocation-automation-2026-11-18.json)
 
-[RA-18 #21](https://github.com/xielforever/MCPGuard/issues/21) 保持开放，[项目看板](https://github.com/users/xielforever/projects/6) 读回为 Review。
+[RA-18 #21](https://github.com/xielforever/zhiqi/issues/21) 保持开放，[项目看板](https://github.com/users/xielforever/projects/6) 读回为 Review。

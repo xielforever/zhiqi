@@ -39,7 +39,7 @@ spec:
           securityContext:
             {{- include "zhiqi.containerSecurityContext" $ | nindent 12 }}
           env:
-            - name: MCPGUARD_MIGRATION_DSN
+            - name: ZHIQI_MIGRATION_DSN
               valueFrom:
                 secretKeyRef:
                   name: {{ required "migration.dsnSecret is required" $.Values.migration.dsnSecret | quote }}

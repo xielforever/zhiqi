@@ -4,9 +4,9 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/xielforever/MCPGuard/internal/auth"
-	"github.com/xielforever/MCPGuard/internal/rules"
-	"github.com/xielforever/MCPGuard/internal/store"
+	"github.com/xielforever/zhiqi/internal/auth"
+	"github.com/xielforever/zhiqi/internal/rules"
+	"github.com/xielforever/zhiqi/internal/store"
 )
 
 func SetupRouter(store *store.Store, ruleEngine *rules.Engine, authService *auth.ConfirmService) *gin.Engine {

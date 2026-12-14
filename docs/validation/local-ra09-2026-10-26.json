@@ -4,7 +4,7 @@
   "status": "LOCAL_PASS",
   "fixture": {
     "runId": "cdc8adcaca",
-    "privateState": "/home/dzz/.local/state/mcpguard-ra09/mcpguard-ra01-03-cdc8adcaca",
+    "privateState": "/home/dzz/.local/state/zhiqi-ra09/zhiqi-ra01-03-cdc8adcaca",
     "go": "1.26.9",
     "postgres": "16.14",
     "databaseFacts": {
@@ -79,13 +79,13 @@
         "ownedAccounts": 105,
         "permanentFences": 14,
         "providerVersion": 2,
-        "cluster": "mcpguard-ra-pg1-cdc8adcaca"
+        "cluster": "zhiqi-ra-pg1-cdc8adcaca"
       },
       {
         "ownedAccounts": 19,
         "permanentFences": 4,
         "providerVersion": 2,
-        "cluster": "mcpguard-ra-pg2-cdc8adcaca"
+        "cluster": "zhiqi-ra-pg2-cdc8adcaca"
       }
     ],
     "rawStatesAreNotCurrentEligibility": true
@@ -99,1131 +99,1131 @@
     "rawSha256": "6eadef1323a0c822a1e55b711cb86f0cdb63fc43b4bf7cfebcbf97b626282eb9",
     "passedTests": [
       {
-        "package": "github.com/xielforever/MCPGuard/internal/contracts/v02",
+        "package": "github.com/xielforever/zhiqi/internal/contracts/v02",
         "test": "TestCanonicalExamples"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/contracts/v02",
+        "package": "github.com/xielforever/zhiqi/internal/contracts/v02",
         "test": "TestRejectAmbiguousOrOversizedInput"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestCatalogContracts/pg.get_demo_item"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestCatalogContracts/pg.update_demo_note"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestCatalogContracts/redis.get_demo_note"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestCatalogContracts/redis.set_demo_note"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestCatalogContracts/directory.get_demo_office"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestCatalogContracts/inventory.reserve_demo"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestCatalogContracts"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestStrictObjects"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestControlledIntegration/approval-authentication-and-single-execution"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestControlledIntegration/optimistic-version"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestControlledIntegration/redis-fixed-namespace-and-ttl"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestControlledIntegration/http-fixed-operations"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestControlledIntegration/reject-cancel-expire"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestControlledIntegration/config-and-grant-revocation"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestControlledIntegration/deny-wins-and-allow-never-skips-write-approval"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestControlledIntegration/configuration-idempotency-before-revision"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestControlledIntegration/owner-audit-and-history"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestControlledIntegration/database-guards"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestControlledIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestUnknownNeverReplays"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestConsoleAuthentication"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestTelegramOutbox"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestControlledMCPIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestControlledCrashRecovery"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestControlledCancellation"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/controlled",
+        "package": "github.com/xielforever/zhiqi/internal/controlled",
         "test": "TestGroupAuthorization"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/deliveryclient",
+        "package": "github.com/xielforever/zhiqi/internal/deliveryclient",
         "test": "TestPrivateDeliveryClient/save_complete_response_with_private_atomic_file"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/deliveryclient",
+        "package": "github.com/xielforever/zhiqi/internal/deliveryclient",
         "test": "TestPrivateDeliveryClient/truncated"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/deliveryclient",
+        "package": "github.com/xielforever/zhiqi/internal/deliveryclient",
         "test": "TestPrivateDeliveryClient/oversized"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/deliveryclient",
+        "package": "github.com/xielforever/zhiqi/internal/deliveryclient",
         "test": "TestPrivateDeliveryClient/bad_digest"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/deliveryclient",
+        "package": "github.com/xielforever/zhiqi/internal/deliveryclient",
         "test": "TestPrivateDeliveryClient/unexpected_filename"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/deliveryclient",
+        "package": "github.com/xielforever/zhiqi/internal/deliveryclient",
         "test": "TestPrivateDeliveryClient/redirect"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/deliveryclient",
+        "package": "github.com/xielforever/zhiqi/internal/deliveryclient",
         "test": "TestPrivateDeliveryClient/unknown_field"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/deliveryclient",
+        "package": "github.com/xielforever/zhiqi/internal/deliveryclient",
         "test": "TestPrivateDeliveryClient/existing_private_file_not_overwritten_or_claimed"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/deliveryclient",
+        "package": "github.com/xielforever/zhiqi/internal/deliveryclient",
         "test": "TestPrivateDeliveryClient/nonprivate_destination_rejected_before_claim"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/deliveryclient",
+        "package": "github.com/xielforever/zhiqi/internal/deliveryclient",
         "test": "TestPrivateDeliveryClient/symlink_destination_rejected"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/deliveryclient",
+        "package": "github.com/xielforever/zhiqi/internal/deliveryclient",
         "test": "TestPrivateDeliveryClient/git_working_tree_destination_rejected"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/deliveryclient",
+        "package": "github.com/xielforever/zhiqi/internal/deliveryclient",
         "test": "TestPrivateDeliveryClient"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/deliveryclient",
+        "package": "github.com/xielforever/zhiqi/internal/deliveryclient",
         "test": "TestDeliveryClientConfiguration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/deliveryclient",
+        "package": "github.com/xielforever/zhiqi/internal/deliveryclient",
         "test": "TestPrivateSessionScopeLockAndRedaction"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/deliveryclient",
+        "package": "github.com/xielforever/zhiqi/internal/deliveryclient",
         "test": "TestSessionSyncWorkBound"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/deliveryclient",
+        "package": "github.com/xielforever/zhiqi/internal/deliveryclient",
         "test": "TestSessionRejectsUnsafeStateAndQuota"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestAuditQueryBoundariesAndIdentitySelectors"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestAuditPageContract"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestControlledOutputContracts/PENDING_APPROVAL"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestControlledOutputContracts/READY"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestControlledOutputContracts/EXECUTING"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestControlledOutputContracts/SUCCEEDED"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestControlledOutputContracts/FAILED"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestControlledOutputContracts/DENIED"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestControlledOutputContracts/EXPIRED"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestControlledOutputContracts/CANCELLED"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestControlledOutputContracts/OUTCOME_UNKNOWN"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestControlledOutputContracts"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestStrictArgumentsAndContract"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestHealthArgumentsAndSafeOutput"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestHealthProbesRunConcurrentlyAndRespectDeadline"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestHealthzIsOnlyLivenessWithoutDependencies"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestReadSliceIntegration/two_employee_scopes_and_exact_versions"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestReadSliceIntegration/hidden_tools_direct_denial_and_tampering"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestReadSliceIntegration/permissions_rechecked_in_existing_session"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestReadSliceIntegration/health_separates_liveness_readiness_and_checks_runtime_dependencies"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestReadSliceIntegration/native_role_is_select_only_even_without_readonly_setting"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestReadSliceIntegration/atomic_qualification_immutable_plan_and_consistent_states"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestReadSliceIntegration/audit_failure_rolls_back_qualification_before_native_access"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestReadSliceIntegration/explicit_mcp_cancel_reaches_real_blocked_query"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestReadSliceIntegration/bounded_native_timeout"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestReadSliceIntegration/audit_owner_filter_pagination_and_safe_fields"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestReadSliceIntegration/mcp_audit_identity_isolation_pagination_and_revocation"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestReadSliceIntegration/crash_left_claim_becomes_unknown_without_native_replay"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestReadSliceIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestResourceReadIntegration/discovery_requestability_and_safe_views"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestResourceReadIntegration/two_clusters_two_users_distinct_native_roles"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestResourceReadIntegration/cursor_authentication_filter_and_epoch"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestResourceReadIntegration/hidden_request_only_and_unsupported_routes"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestResourceReadIntegration/rest_mcp_parity_and_input_rejection"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestResourceReadIntegration/disabled_resource_and_no_binding_fallback"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestResourceReadIntegration/postgres_role_drift_and_cancellation"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestResourceReadIntegration/runtime_role_cannot_mutate_catalog_history"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestResourceReadIntegration/catalog_opt_in_keeps_legacy_default"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/gateway",
+        "package": "github.com/xielforever/zhiqi/internal/gateway",
         "test": "TestResourceReadIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/metadata",
+        "package": "github.com/xielforever/zhiqi/internal/metadata",
         "test": "TestProtectedPayloadBinding"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestAuthorizationBindings/response_type"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestAuthorizationBindings/redirect_uri"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestAuthorizationBindings/client_id"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestAuthorizationBindings/resource"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestAuthorizationBindings/scope"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestAuthorizationBindings/code_challenge_method"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestAuthorizationBindings/code_challenge"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestAuthorizationBindings/state"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestAuthorizationBindings"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestConsentCSRFAndCredentials"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestCodeExchangeAndCurrentPrincipal"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestGrantRejections/client_secret"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestGrantRejections/client_id"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestGrantRejections/code_verifier"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestGrantRejections/redirect_uri"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestGrantRejections/resource"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestGrantRejections"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestCodeReplayRevokesFamily"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestRefreshRotationReplayAndRevocation"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestMetadataAndInvalidConfiguration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestBasicClientAndDuplicateParameters"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/oauthfixture",
+        "package": "github.com/xielforever/zhiqi/internal/oauthfixture",
         "test": "TestExpiredConsentRefreshAndRestart"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/privatefile",
+        "package": "github.com/xielforever/zhiqi/internal/privatefile",
         "test": "TestPrivateAtomicFilesAndLock"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/privatefile",
+        "package": "github.com/xielforever/zhiqi/internal/privatefile",
         "test": "TestLockReleasedByProcessExit"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/privatefile",
+        "package": "github.com/xielforever/zhiqi/internal/privatefile",
         "test": "TestWorkspaceAndLinkRefusal"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/privatefile",
+        "package": "github.com/xielforever/zhiqi/internal/privatefile",
         "test": "TestBroadPermissionsRejected"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestAccessWorkflowIntegration/approve_is_atomic_and_never_active"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestAccessWorkflowIntegration/self_other_resource_scope_hash_and_expiry_denied"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestAccessWorkflowIntegration/request_idempotency_concurrency_and_current_authorization"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestAccessWorkflowIntegration/decision_concurrency_has_one_winner"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestAccessWorkflowIntegration/decision_replay_and_reviewer_removal"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestAccessWorkflowIntegration/rejection_and_cancel_are_terminal"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestAccessWorkflowIntegration/frozen_qualification_resource"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestAccessWorkflowIntegration/frozen_qualification_policy"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestAccessWorkflowIntegration/frozen_qualification_request-right"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestAccessWorkflowIntegration/frozen_qualification_principal"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestAccessWorkflowIntegration/review_deadline_and_grant_expiry_persist"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestAccessWorkflowIntegration/grant_invalidates_without_rewriting_decision"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestAccessWorkflowIntegration/review_queue_and_grant_cursor_scope"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestAccessWorkflowIntegration/audit_failure_rolls_back_decision_grant_and_command"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestAccessWorkflowIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestAccessCancelDecisionRaceIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestAccessOrganizationAndPolicyIsolationIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestAccessV1CatalogUpgradeIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCatalogVersioningIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestContextSecurityEdgesIntegration/deactivation_replay_cannot_close_new_activation"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestContextSecurityEdgesIntegration/concurrent_activation_appends_once_and_completes_task"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestContextSecurityEdgesIntegration/activation_audit_failure_rolls_back_activation_receipt_and_command"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestContextSecurityEdgesIntegration/policy_changes_deny_renewal_and_copied_file"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestContextSecurityEdgesIntegration/commands_audit_store_verifiers_and_typed_metadata_only"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestContextSecurityEdgesIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestContextV6UpgradeIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialContextsIntegration/two_people_two_resources_online_native_foundation"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialContextsIntegration/copied_tokens_and_files_cannot_cross_people"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialContextsIntegration/enrollment_required_and_create_secret_not_replayed"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialContextsIntegration/context_renewal_preserves_identity_and_absolute_bound"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialContextsIntegration/expired_context_requires_new_private_context_and_file_submission"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialContextsIntegration/bounded_client_queue_cursor_and_receipts"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialContextsIntegration/manual_fallback_and_other_client_claim_denied"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialContextsIntegration/file_revocation_not_reversed_by_context_or_package_renewal"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialContextsIntegration/expired_file_can_append_new_package_without_account_or_lease_extension"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialContextsIntegration/employee_replaced"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialContextsIntegration/employee_disabled"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialContextsIntegration/employee_expired"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialContextsIntegration/client_revoked"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialContextsIntegration/delivery_revoked"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialContextsIntegration/concurrent_package_renewal_one_successor_no_account"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialContextsIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestContextLateValidationIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialAdditionalBoundariesIntegration/grant_expiry_caps_lease"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialAdditionalBoundariesIntegration/cross_org_and_malformed_packages"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialAdditionalBoundariesIntegration/reference_is_not_a_native_password"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialAdditionalBoundariesIntegration/key_usage_limit_fails_before_encryption"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialAdditionalBoundariesIntegration/immutable_key_mapping_and_config_versions"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialAdditionalBoundariesIntegration/critical_audit_LEASE_REVOKED"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialAdditionalBoundariesIntegration/critical_audit_PACKAGE_VALIDATED"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialAdditionalBoundariesIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialV4UpgradeIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestReferenceEnvelopeCryptography/tampered_issuer"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestReferenceEnvelopeCryptography/tampered_keyId"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestReferenceEnvelopeCryptography/tampered_nonce"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestReferenceEnvelopeCryptography/tampered_ciphertext"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestReferenceEnvelopeCryptography/tampered_authenticationTag"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestReferenceEnvelopeCryptography/tampered_formatVersion"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestReferenceEnvelopeCryptography/wrong_key"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestReferenceEnvelopeCryptography/ambiguous_and_noncanonical_encoding"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestReferenceEnvelopeCryptography/forbidden_plaintext_fields"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestReferenceEnvelopeCryptography"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPackageKeyProviderBoundaries"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialPackagesIntegration/two_resources_two_people_server_only_references"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialPackagesIntegration/nonactive_and_cross_owner_grants_do_not_issue"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialPackagesIntegration/concurrent_idempotency_commits_one_package"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialPackagesIntegration/revoke_is_terminal_and_does_not_affect_other_package"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialPackagesIntegration/expiry_is_bounded_by_policy_and_grant"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialPackagesIntegration/grant_revoked"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialPackagesIntegration/resource_disabled"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialPackagesIntegration/access_removed"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialPackagesIntegration/binding_disabled"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialPackagesIntegration/issuer_epoch_changed"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialPackagesIntegration/policy_disabled"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialPackagesIntegration/subject_disabled"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialPackagesIntegration/subject_expired"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialPackagesIntegration/token_replaced"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialPackagesIntegration/server_runtime_has_no_native_account_or_secret_privileges"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialPackagesIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialFailureAndRaceIntegration/unavailable_keys_burn_nonce_without_package"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialFailureAndRaceIntegration/revocation_during_encryption_prevents_commit"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialFailureAndRaceIntegration/revocation_during_decryption_prevents_validation"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialFailureAndRaceIntegration/nonce_collision_does_not_encrypt_or_commit"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialFailureAndRaceIntegration/critical_issuance_audit_failure_is_atomic"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestCredentialFailureAndRaceIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadV5UpgradeIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadsIntegration/idempotency_payload_conflict_and_command_redaction"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadsIntegration/copied_ticket_cannot_cross_organization"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadsIntegration/two_resources_two_people_private_claim"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadsIntegration/prepare_replay_then_new_ticket_same_package_no_account"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadsIntegration/concurrent_prepare_one_package_and_one_ticket"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadsIntegration/concurrent_claim_one_delivery_across_service_instances"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadsIntegration/independent_private_authorization_required"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadsIntegration/expired_authorization_does_not_consume_ticket"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadsIntegration/expired_ticket_can_only_be_replaced_with_new_id"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadsIntegration/ready_ticket_bound_and_subject_cap"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadsIntegration/lease_revoked"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadsIntegration/resource_disabled"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadsIntegration/subject_disabled"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadsIntegration/subject_expired"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadsIntegration/token_replaced"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadsIntegration/delivery_authorization_revoked"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadsIntegration/runtime_has_no_native_management_or_enrollment_rights"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadsIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadFailureIntegration/prepare_audit_failure_rolls_back_package_lease_ticket"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadFailureIntegration/claim_audit_failure_sends_nothing_and_does_not_consume"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadFailureIntegration/partial_write_is_terminal_and_audit_drops_error_text"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadFailureIntegration/request_cancel_after_commit_keeps_claim_and_records_outcome"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadFailureIntegration/post_write_audit_failure_is_unknown_not_replayable"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadFailureIntegration/qualification_changes_during_crypto_no_late_ticket"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateDownloadFailureIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestPrivateProviderRejectsAmbiguousAndPublicFiles"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativePoolHygieneIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativeProvisioningIntegration/verified_receipt_activation_transaction"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativeProvisioningIntegration/two_targets_two_people_and_read_loop"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativeProvisioningIntegration/management_credentials_are_separate_and_restricted"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativeProvisioningIntegration/registered_preexisting_account_is_verified_without_password_change"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativeProvisioningIntegration/reject_existing_bypassrls"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativeProvisioningIntegration/reject_existing_role_membership"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativeProvisioningIntegration/reject_existing_column_write"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativeProvisioningIntegration/reject_existing_schema_create"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativeProvisioningIntegration/reject_existing_management_execute"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativeProvisioningIntegration/reject_existing_wrong_password"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativeProvisioningIntegration/physical_identity_cannot_be_shared"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativeProvisioningIntegration/concurrent_worker_dispatches_once"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativeProvisioningIntegration/lost_native_receipt_is_unknown_and_never_recreated"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativeProvisioningIntegration/late_access_removed"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativeProvisioningIntegration/late_target_version_changed"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativeProvisioningIntegration/late_expiry_passed"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativeProvisioningIntegration/late_critical_audit_failed"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativeProvisioningIntegration/configuration_versions_preserve_history_and_stale_approval_denies"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativeProvisioningIntegration/active_grant_loses_server_secret_on_eligibility_change"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestNativeProvisioningIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProviderPrivateBoundary"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionV2PendingGrantUpgradeIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestRecoveryNativeAndPlanFencesIntegration/last_attempt_crash_inspection"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestRecoveryNativeAndPlanFencesIntegration/last_attempt_crash_cleanup"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestRecoveryNativeAndPlanFencesIntegration/native_creation_commit_wins_before_inspection"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestRecoveryNativeAndPlanFencesIntegration/corrupted_plan"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestRecoveryNativeAndPlanFencesIntegration/changed_private_endpoint"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestRecoveryNativeAndPlanFencesIntegration/due_batch_is_bounded_and_terminal_work_is_not_claimed"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestRecoveryNativeAndPlanFencesIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestRecoveryV3UnknownUpgradeIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestRecoveryCrashProcessHelper"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/process_killed_before_dispatch"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/process_killed_after_create"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/process_killed_after_verify"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/lost_create_receipt_recovers_same_account"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/stale_dispatch_cannot_disable_recovered_active_account"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/concurrent_recovery_claims_one_generation"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/cleanup_unavailable"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/cleanup_receipt_lost"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/crash_after_cleanup"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/late_access_removed"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/late_target_changed"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/late_subject_disabled"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/late_expired"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/revocation_between_native_inspection_and_finish"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/preexisting_account_untouched_valid"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/preexisting_account_untouched_revoked"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/bounded_cleanup_retries"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/bounded_inspection_retries"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/unmanaged_identity_collision_is_never_disabled"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/same_name_different_oid_is_never_adopted"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration/critical_recovery_audit_failure_rolls_back_result"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/resources",
+        "package": "github.com/xielforever/zhiqi/internal/resources",
         "test": "TestProvisionRecoveryIntegration"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/runtimeconfig",
+        "package": "github.com/xielforever/zhiqi/internal/runtimeconfig",
         "test": "TestLocalOnlyAndFailClosed"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/runtimeconfig",
+        "package": "github.com/xielforever/zhiqi/internal/runtimeconfig",
         "test": "TestContextRequiresExplicitBoundedPolicy"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/runtimeconfig",
+        "package": "github.com/xielforever/zhiqi/internal/runtimeconfig",
         "test": "TestCredentialsRequireAccessAndPrivateKeys"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/runtimeconfig",
+        "package": "github.com/xielforever/zhiqi/internal/runtimeconfig",
         "test": "TestDownloadsRequireExplicitPrivatePolicy"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/runtimeconfig",
+        "package": "github.com/xielforever/zhiqi/internal/runtimeconfig",
         "test": "TestResourceCatalogRequiresExplicitOptIn"
       },
       {
-        "package": "github.com/xielforever/MCPGuard/internal/wireids",
+        "package": "github.com/xielforever/zhiqi/internal/wireids",
         "test": "TestTypedExactRoundTripAndCancellation"
       }
     ]
@@ -2056,25 +2056,25 @@
   },
   "existingServicesAfterVerification": [
     {
-      "name": "mcpguard-local-gateway",
+      "name": "zhiqi-local-gateway",
       "running": true,
       "startedAt": "2026-10-26T01:34:32.809249147Z",
       "image": "sha256:bcef992b77b1e2031aaaa51da75cebc32da8e9c182e12e633ea79023c79d9eff"
     },
     {
-      "name": "mcpguard-local-demo-http",
+      "name": "zhiqi-local-demo-http",
       "running": true,
       "startedAt": "2026-10-26T01:34:32.811641085Z",
       "image": "sha256:bcef992b77b1e2031aaaa51da75cebc32da8e9c182e12e633ea79023c79d9eff"
     },
     {
-      "name": "mcpguard-local-redis",
+      "name": "zhiqi-local-redis",
       "running": true,
       "startedAt": "2026-10-26T01:34:32.804217782Z",
       "image": "sha256:57e4255cc971b1c8d6f8a6ca283ac01bc3ecdd914273ef6bfaede87aaecd6541"
     },
     {
-      "name": "mcpguard-local-verified-postgres",
+      "name": "zhiqi-local-verified-postgres",
       "running": true,
       "startedAt": "2026-10-26T01:34:32.813054279Z",
       "image": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777"
@@ -2082,42 +2082,42 @@
   ],
   "binaries": [
     {
-      "name": "mcpguard",
+      "name": "zhiqi",
       "sha256": "c9ed9d5f4305b1ec43b34cac6588ec05cf84485872ce5dabf6009848119c5601",
       "testOnly": false
     },
     {
-      "name": "mcpguard-catalog",
+      "name": "zhiqi-catalog",
       "sha256": "76643d641ec124a1114917552bfa4ef6854cbf73afe228f88efed7a8e363cf8c",
       "testOnly": false
     },
     {
-      "name": "mcpguard-connect",
+      "name": "zhiqi-connect",
       "sha256": "e35fb12c0263e39c8400a013f5e6e6f962fe0f0b2bc8f6b84ff55310f1ae6414",
       "testOnly": false
     },
     {
-      "name": "mcpguard-demo-http",
+      "name": "zhiqi-demo-http",
       "sha256": "185b49fc27facaed61b5acfb05196a6918599dfcc87d3e970efb35c64b56a7a2",
       "testOnly": false
     },
     {
-      "name": "mcpguard-provision",
+      "name": "zhiqi-provision",
       "sha256": "043f3c41fe88ffedfc521c5e424f2dfdfb7a583c6efd57ea6b48b8ad04c41d16",
       "testOnly": false
     },
     {
-      "name": "mcpguard-credentials",
+      "name": "zhiqi-credentials",
       "sha256": "83c2aabfd61c19e9698252367a6dd7dbf58b10eeaac68da21f9f80207c6f1f1e",
       "testOnly": false
     },
     {
-      "name": "mcpguard-download",
+      "name": "zhiqi-download",
       "sha256": "abd1f89f87ff38abc07e1415f069e1e876d48815b36709dc78e4f5c68a445072",
       "testOnly": false
     },
     {
-      "name": "mcpguard-session",
+      "name": "zhiqi-session",
       "sha256": "fe4990e12cc667b7382c8ed0455977992aec7503c08e735ea8a5ddcaa738d8ae",
       "testOnly": false
     },
@@ -2137,7 +2137,7 @@
       "testOnly": true
     },
     {
-      "name": "mcpguard-session.exe",
+      "name": "zhiqi-session.exe",
       "sha256": "b0ad095c2afb0c6fdb2500fec95b8e8a22e263bc1f2509a7fc60fd8503e4e1e5",
       "testOnly": false
     }
@@ -2145,155 +2145,155 @@
   "retention": {
     "ownedFixtures": [
       {
-        "name": "mcpguard-ra-meta-02afc88ad9",
+        "name": "zhiqi-ra-meta-02afc88ad9",
         "run": "02afc88ad9",
         "running": false,
         "retained": true,
-        "privateLog": "/home/dzz/.local/state/mcpguard-ra09/retention/02afc88ad9/mcpguard-ra-meta-02afc88ad9.log",
+        "privateLog": "/home/dzz/.local/state/zhiqi-ra09/retention/02afc88ad9/zhiqi-ra-meta-02afc88ad9.log",
         "image": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777"
       },
       {
-        "name": "mcpguard-ra-redis-02afc88ad9",
+        "name": "zhiqi-ra-redis-02afc88ad9",
         "run": "02afc88ad9",
         "running": false,
         "retained": true,
-        "privateLog": "/home/dzz/.local/state/mcpguard-ra09/retention/02afc88ad9/mcpguard-ra-redis-02afc88ad9.log",
+        "privateLog": "/home/dzz/.local/state/zhiqi-ra09/retention/02afc88ad9/zhiqi-ra-redis-02afc88ad9.log",
         "image": "sha256:57e4255cc971b1c8d6f8a6ca283ac01bc3ecdd914273ef6bfaede87aaecd6541"
       },
       {
-        "name": "mcpguard-ra-pg1-02afc88ad9",
+        "name": "zhiqi-ra-pg1-02afc88ad9",
         "run": "02afc88ad9",
         "running": false,
         "retained": true,
-        "privateLog": "/home/dzz/.local/state/mcpguard-ra09/retention/02afc88ad9/mcpguard-ra-pg1-02afc88ad9.log",
+        "privateLog": "/home/dzz/.local/state/zhiqi-ra09/retention/02afc88ad9/zhiqi-ra-pg1-02afc88ad9.log",
         "image": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777"
       },
       {
-        "name": "mcpguard-ra-pg2-02afc88ad9",
+        "name": "zhiqi-ra-pg2-02afc88ad9",
         "run": "02afc88ad9",
         "running": false,
         "retained": true,
-        "privateLog": "/home/dzz/.local/state/mcpguard-ra09/retention/02afc88ad9/mcpguard-ra-pg2-02afc88ad9.log",
+        "privateLog": "/home/dzz/.local/state/zhiqi-ra09/retention/02afc88ad9/zhiqi-ra-pg2-02afc88ad9.log",
         "image": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777"
       },
       {
-        "name": "mcpguard-ra-meta-3a63fc19aa",
+        "name": "zhiqi-ra-meta-3a63fc19aa",
         "run": "3a63fc19aa",
         "running": false,
         "retained": true,
-        "privateLog": "/home/dzz/.local/state/mcpguard-ra09/retention/3a63fc19aa/mcpguard-ra-meta-3a63fc19aa.log",
+        "privateLog": "/home/dzz/.local/state/zhiqi-ra09/retention/3a63fc19aa/zhiqi-ra-meta-3a63fc19aa.log",
         "image": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777"
       },
       {
-        "name": "mcpguard-ra-redis-3a63fc19aa",
+        "name": "zhiqi-ra-redis-3a63fc19aa",
         "run": "3a63fc19aa",
         "running": false,
         "retained": true,
-        "privateLog": "/home/dzz/.local/state/mcpguard-ra09/retention/3a63fc19aa/mcpguard-ra-redis-3a63fc19aa.log",
+        "privateLog": "/home/dzz/.local/state/zhiqi-ra09/retention/3a63fc19aa/zhiqi-ra-redis-3a63fc19aa.log",
         "image": "sha256:57e4255cc971b1c8d6f8a6ca283ac01bc3ecdd914273ef6bfaede87aaecd6541"
       },
       {
-        "name": "mcpguard-ra-pg1-3a63fc19aa",
+        "name": "zhiqi-ra-pg1-3a63fc19aa",
         "run": "3a63fc19aa",
         "running": false,
         "retained": true,
-        "privateLog": "/home/dzz/.local/state/mcpguard-ra09/retention/3a63fc19aa/mcpguard-ra-pg1-3a63fc19aa.log",
+        "privateLog": "/home/dzz/.local/state/zhiqi-ra09/retention/3a63fc19aa/zhiqi-ra-pg1-3a63fc19aa.log",
         "image": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777"
       },
       {
-        "name": "mcpguard-ra-pg2-3a63fc19aa",
+        "name": "zhiqi-ra-pg2-3a63fc19aa",
         "run": "3a63fc19aa",
         "running": false,
         "retained": true,
-        "privateLog": "/home/dzz/.local/state/mcpguard-ra09/retention/3a63fc19aa/mcpguard-ra-pg2-3a63fc19aa.log",
+        "privateLog": "/home/dzz/.local/state/zhiqi-ra09/retention/3a63fc19aa/zhiqi-ra-pg2-3a63fc19aa.log",
         "image": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777"
       },
       {
-        "name": "mcpguard-ra-meta-cae7ab95e5",
+        "name": "zhiqi-ra-meta-cae7ab95e5",
         "run": "cae7ab95e5",
         "running": false,
         "retained": true,
-        "privateLog": "/home/dzz/.local/state/mcpguard-ra09/retention/cae7ab95e5/mcpguard-ra-meta-cae7ab95e5.log",
+        "privateLog": "/home/dzz/.local/state/zhiqi-ra09/retention/cae7ab95e5/zhiqi-ra-meta-cae7ab95e5.log",
         "image": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777"
       },
       {
-        "name": "mcpguard-ra-redis-cae7ab95e5",
+        "name": "zhiqi-ra-redis-cae7ab95e5",
         "run": "cae7ab95e5",
         "running": false,
         "retained": true,
-        "privateLog": "/home/dzz/.local/state/mcpguard-ra09/retention/cae7ab95e5/mcpguard-ra-redis-cae7ab95e5.log",
+        "privateLog": "/home/dzz/.local/state/zhiqi-ra09/retention/cae7ab95e5/zhiqi-ra-redis-cae7ab95e5.log",
         "image": "sha256:57e4255cc971b1c8d6f8a6ca283ac01bc3ecdd914273ef6bfaede87aaecd6541"
       },
       {
-        "name": "mcpguard-ra-pg1-cae7ab95e5",
+        "name": "zhiqi-ra-pg1-cae7ab95e5",
         "run": "cae7ab95e5",
         "running": false,
         "retained": true,
-        "privateLog": "/home/dzz/.local/state/mcpguard-ra09/retention/cae7ab95e5/mcpguard-ra-pg1-cae7ab95e5.log",
+        "privateLog": "/home/dzz/.local/state/zhiqi-ra09/retention/cae7ab95e5/zhiqi-ra-pg1-cae7ab95e5.log",
         "image": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777"
       },
       {
-        "name": "mcpguard-ra-pg2-cae7ab95e5",
+        "name": "zhiqi-ra-pg2-cae7ab95e5",
         "run": "cae7ab95e5",
         "running": false,
         "retained": true,
-        "privateLog": "/home/dzz/.local/state/mcpguard-ra09/retention/cae7ab95e5/mcpguard-ra-pg2-cae7ab95e5.log",
+        "privateLog": "/home/dzz/.local/state/zhiqi-ra09/retention/cae7ab95e5/zhiqi-ra-pg2-cae7ab95e5.log",
         "image": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777"
       },
       {
-        "name": "mcpguard-ra-meta-cdc8adcaca",
+        "name": "zhiqi-ra-meta-cdc8adcaca",
         "run": "cdc8adcaca",
         "running": false,
         "retained": true,
-        "privateLog": "/home/dzz/.local/state/mcpguard-ra09/retention/cdc8adcaca/mcpguard-ra-meta-cdc8adcaca.log",
+        "privateLog": "/home/dzz/.local/state/zhiqi-ra09/retention/cdc8adcaca/zhiqi-ra-meta-cdc8adcaca.log",
         "image": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777"
       },
       {
-        "name": "mcpguard-ra-redis-cdc8adcaca",
+        "name": "zhiqi-ra-redis-cdc8adcaca",
         "run": "cdc8adcaca",
         "running": false,
         "retained": true,
-        "privateLog": "/home/dzz/.local/state/mcpguard-ra09/retention/cdc8adcaca/mcpguard-ra-redis-cdc8adcaca.log",
+        "privateLog": "/home/dzz/.local/state/zhiqi-ra09/retention/cdc8adcaca/zhiqi-ra-redis-cdc8adcaca.log",
         "image": "sha256:57e4255cc971b1c8d6f8a6ca283ac01bc3ecdd914273ef6bfaede87aaecd6541"
       },
       {
-        "name": "mcpguard-ra-pg1-cdc8adcaca",
+        "name": "zhiqi-ra-pg1-cdc8adcaca",
         "run": "cdc8adcaca",
         "running": false,
         "retained": true,
-        "privateLog": "/home/dzz/.local/state/mcpguard-ra09/retention/cdc8adcaca/mcpguard-ra-pg1-cdc8adcaca.log",
+        "privateLog": "/home/dzz/.local/state/zhiqi-ra09/retention/cdc8adcaca/zhiqi-ra-pg1-cdc8adcaca.log",
         "image": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777"
       },
       {
-        "name": "mcpguard-ra-pg2-cdc8adcaca",
+        "name": "zhiqi-ra-pg2-cdc8adcaca",
         "run": "cdc8adcaca",
         "running": false,
         "retained": true,
-        "privateLog": "/home/dzz/.local/state/mcpguard-ra09/retention/cdc8adcaca/mcpguard-ra-pg2-cdc8adcaca.log",
+        "privateLog": "/home/dzz/.local/state/zhiqi-ra09/retention/cdc8adcaca/zhiqi-ra-pg2-cdc8adcaca.log",
         "image": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777"
       }
     ],
     "existingServicesAfterRetention": [
       {
-        "name": "mcpguard-local-gateway",
+        "name": "zhiqi-local-gateway",
         "running": true,
         "startedAt": "2026-10-26T01:34:32.809249147Z",
         "image": "sha256:bcef992b77b1e2031aaaa51da75cebc32da8e9c182e12e633ea79023c79d9eff"
       },
       {
-        "name": "mcpguard-local-demo-http",
+        "name": "zhiqi-local-demo-http",
         "running": true,
         "startedAt": "2026-10-26T01:34:32.811641085Z",
         "image": "sha256:bcef992b77b1e2031aaaa51da75cebc32da8e9c182e12e633ea79023c79d9eff"
       },
       {
-        "name": "mcpguard-local-redis",
+        "name": "zhiqi-local-redis",
         "running": true,
         "startedAt": "2026-10-26T01:34:32.804217782Z",
         "image": "sha256:57e4255cc971b1c8d6f8a6ca283ac01bc3ecdd914273ef6bfaede87aaecd6541"
       },
       {
-        "name": "mcpguard-local-verified-postgres",
+        "name": "zhiqi-local-verified-postgres",
         "running": true,
         "startedAt": "2026-10-26T01:34:32.813054279Z",
         "image": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777"
@@ -2312,13 +2312,13 @@
   "preservation": {
     "baselineFiles": 351,
     "baselineArchiveSha256": "86881972f0188207ac021dc4e2f06d226b3772b67c5684e8b5b93abe55a1188b",
-    "baselineArchive": "C:\\Users\\dzz\\AppData\\Local\\Temp\\mcpguard-ra09-7365e4cd\\source-before.zip",
+    "baselineArchive": "C:\\Users\\dzz\\AppData\\Local\\Temp\\zhiqi-ra09-7365e4cd\\source-before.zip",
     "unchangedFiles": 310,
     "changedFiles": [
       "README.md",
-      "cmd/mcpguard-catalog/main.go",
-      "cmd/mcpguard-credentials/main.go",
-      "cmd/mcpguard/main.go",
+      "cmd/zhiqi-catalog/main.go",
+      "cmd/zhiqi-credentials/main.go",
+      "cmd/zhiqi/main.go",
       "docs/README.md",
       "docs/contracts.md",
       "docs/credential-packages-local.md",

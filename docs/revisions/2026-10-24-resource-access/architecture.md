@@ -22,7 +22,7 @@ flowchart LR
 
 | 模块 | 责任与边界 |
 |---|---|
-| IdentityVerifier | 验证面向 MCPGuard 的员工身份；请求自报的用户名、组和设备名不能授予权限 |
+| IdentityVerifier | 验证面向 执契 的员工身份；请求自报的用户名、组和设备名不能授予权限 |
 | ResourceCatalog | 版本化端点、TLS、归属、可见性、允许的操作和权限套餐；公开视图不包含秘密 |
 | AccessService | 申请、申请决定、授权期限和撤权；与业务 Action 分开 |
 | ProvisioningProvider | 根据冻结开通计划建立或核验原生账号、权限与凭据绑定；独立受限管理身份，不使用业务查询角色开账号 |
@@ -62,7 +62,7 @@ PG 使用已配置角色、视图、对象权限和必要的 RLS 落实数据范
 ```mermaid
 sequenceDiagram
     participant C as Coding 客户端
-    participant G as MCPGuard
+    participant G as 执契
     participant O as 合格资源审批人
     participant P as 受限账号提供方
     participant D as 目标 PG
@@ -93,7 +93,7 @@ AccessRequest 的 APPROVED 只表示权限申请已获决定。原生账号开�
 
 AccessGrant 为 ACTIVE 后，申请人准备下载。网关重新核验授权，创建 CredentialLease 和唯一 CredentialPackage；文件只封装服务端可验证的加密引用，不放入原生密码。受控客户端组件经独立认证接口下载、保存及激活文件，后续模型只选择资源和非秘密 credentialId。
 
-一次配置连接同一 MCPGuard，可维护多个资源的激活绑定。客户端通过独立 CredentialContext 提交密文已领取的证明；服务端仍逐次检查包及授权。具体私有接口、HTTP helper 与 stdio 适配见 [凭据与客户端](credential-lifecycle.md)。
+一次配置连接同一 执契，可维护多个资源的激活绑定。客户端通过独立 CredentialContext 提交密文已领取的证明；服务端仍逐次检查包及授权。具体私有接口、HTTP helper 与 stdio 适配见 [凭据与客户端](credential-lifecycle.md)。
 
 下载成功不是授权激活、数据库连接或业务执行的证明。没有安全下载/激活能力的客户端可以发现资源、申请和查状态，但本增量的执行能力保持未验收，不能静默绕过文件要求。
 
@@ -154,6 +154,6 @@ AccessGrant 为 ACTIVE 后，申请人准备下载。网关重新核验授权，
 
 准备入口与私有领取通道分离。模型只提供 grantId/requestKey，服务端派生稳定包签发键，新 ticket 不能重新建号或续活租约；最终事务原子提交包/租约/ticket/幂等与关键审计，nonce 先行持久预留。短事务内消费 ticket，事务外发送文件，避免网络 I/O 持锁。
 
-私有通道要求当前员工与独立 credential:claim 授权，固定 mcpguard-delivery audience 并绑定主体/凭据指纹，只存 HMAC。没有可信客户端 Context 时使用 MANUAL_OWNER，不发布 MCP claim/decrypt 工具。消费后响应未知不改回 READY，新 ticket 仅交付原有效包；WRITE_COMPLETED 只指服务器 writer。
+私有通道要求当前员工与独立 credential:claim 授权，固定 zhiqi-delivery audience 并绑定主体/凭据指纹，只存 HMAC。没有可信客户端 Context 时使用 MANUAL_OWNER，不发布 MCP claim/decrypt 工具。消费后响应未知不改回 READY，新 ticket 仅交付原有效包；WRITE_COMPLETED 只指服务器 writer。
 
 私有组件输出与 MCP 返回不包含密文，Linux 私有文件不默认进入工作区；同系统用户可任意读取文件的模型进程仍需独立 OS 身份/代理隔离，不能用 0700/0600 宣称该边界完成。说明见[RA-08](../../private-downloads-local.md)。

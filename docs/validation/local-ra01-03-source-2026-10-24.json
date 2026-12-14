@@ -27,23 +27,23 @@
       "sha256": "9c1e81dc057a27d33f4c51829c92c93e1e73999bbd8f8077f694d4492891e41f"
     },
     {
-      "path": "cmd/mcpguard-catalog/main.go",
+      "path": "cmd/zhiqi-catalog/main.go",
       "sha256": "6b3fc788d9ff72bb0700efeb523d3d54a326b9551a15c84d2b295b5a8022486e"
     },
     {
-      "path": "cmd/mcpguard-connect/main.go",
+      "path": "cmd/zhiqi-connect/main.go",
       "sha256": "f74580eb28397895f759fdf3ddf730181f1cd253ab2fa0b89988b342f6220a74"
     },
     {
-      "path": "cmd/mcpguard-demo-http/main.go",
+      "path": "cmd/zhiqi-demo-http/main.go",
       "sha256": "f4436f0c33ec1cab9a2366133efd1a27cf57621054b2ae2dc103f126c76893b9"
     },
     {
-      "path": "cmd/mcpguard/main.go",
+      "path": "cmd/zhiqi/main.go",
       "sha256": "8c36e3ead6bbd3b6a965bfcd82587602c8317c089cdd38c87542a66a4baaae92"
     },
     {
-      "path": "configs/mcpguard.yaml",
+      "path": "configs/zhiqi.yaml",
       "sha256": "e3b3720a508f1c8a7daf700085fb0e250aeede0bd658c0bb931b0238098c8356"
     },
     {
@@ -708,9 +708,9 @@
     }
   ],
   "binaryHashes": {
-    "mcpguard": "3cee153b123d61e33f05725a0b25b426bed4975e86dcc5c5a634ccc312f032f8",
-    "mcpguard-catalog": "8826241a7467ad5947fcf7f1f473d22a25f8154c8ec5660e1dc4aaf37aa2dcb9",
-    "mcpguard-connect": "e35fb12c0263e39c8400a013f5e6e6f962fe0f0b2bc8f6b84ff55310f1ae6414",
-    "mcpguard-demo-http": "29400939bdc6e72e60edf7d01725f3ec96dda90836c302e795eed573c5bdf5c5"
+    "zhiqi": "3cee153b123d61e33f05725a0b25b426bed4975e86dcc5c5a634ccc312f032f8",
+    "zhiqi-catalog": "8826241a7467ad5947fcf7f1f473d22a25f8154c8ec5660e1dc4aaf37aa2dcb9",
+    "zhiqi-connect": "e35fb12c0263e39c8400a013f5e6e6f962fe0f0b2bc8f6b84ff55310f1ae6414",
+    "zhiqi-demo-http": "29400939bdc6e72e60edf7d01725f3ec96dda90836c302e795eed573c5bdf5c5"
   }
 }

@@ -24,7 +24,7 @@ RA-09 的缓存/同步/Context、RA-10 的原生客户端适配、RA-11 正式�
 
 ## 3 私有认证
 
-准备接口使用当前员工认证。私有状态和 claim 额外要求 `X-MCPGuard-Delivery-Token`：独立 256 位随机授权，audience 固定 `mcpguard-delivery`、scope 固定 `credential:claim`，绑定当前组织、主体及员工凭据指纹，有明确期限（1 至 3600 秒，且不超过员工身份期限）。只保存带域分隔的 verifier HMAC，不保存原始令牌。
+准备接口使用当前员工认证。私有状态和 claim 额外要求 `X-执契-Delivery-Token`：独立 256 位随机授权，audience 固定 `zhiqi-delivery`、scope 固定 `credential:claim`，绑定当前组织、主体及员工凭据指纹，有明确期限（1 至 3600 秒，且不超过员工身份期限）。只保存带域分隔的 verifier HMAC，不保存原始令牌。
 
 私有授权只通过服务器运维登记；没有模型可调用的登记或换取令牌接口。普通网关身份不能签发包或读取 blob；独立下载运行角色可处理包/ticket，不能读取原生秘密、创建开通任务或登记新私有授权。私有授权登记另需显式的 enrollment 数据库权限。
 
@@ -66,9 +66,9 @@ claim 是严格空 JSON 对象的 POST。服务端在短事务内核对当前主
 服务器管理入口新增：
 
 ```text
-mcpguard-catalog grant-delivery-runtime <dedicated-delivery-role>
-mcpguard-catalog grant-delivery-enrollment <trusted-server-enrollment-role>
-mcpguard-credentials enroll-delivery <ttlSeconds> <new-server-private-authorization-file>
+zhiqi-catalog grant-delivery-runtime <dedicated-delivery-role>
+zhiqi-catalog grant-delivery-enrollment <trusted-server-enrollment-role>
+zhiqi-credentials enroll-delivery <ttlSeconds> <new-server-private-authorization-file>
 ```
 
 `enroll-delivery` 要求当前员工认证、独立服务器元数据身份及现有服务器密钥配置；文件通过受控私有渠道交给本人组件，不能贴入模型或代码库。服务器命令输出不含私有授权内容。不要把服务器运维二进制作为 coding MCP 连接器。
@@ -76,14 +76,14 @@ mcpguard-credentials enroll-delivery <ttlSeconds> <new-server-private-authorizat
 可选网关配置，均需显式提供：
 
 ```text
-MCPGUARD_RESOURCE_CATALOG=enabled
-MCPGUARD_RESOURCE_ACCESS=enabled
-MCPGUARD_RESOURCE_CREDENTIALS=enabled
-MCPGUARD_CREDENTIAL_KEYS=<server-private-key-file>
-MCPGUARD_RESOURCE_DOWNLOADS=enabled
-MCPGUARD_DELIVERY_DSN=<dedicated-server-delivery-runtime>
-MCPGUARD_DOWNLOAD_TTL_SECONDS=<1..300>
-MCPGUARD_DOWNLOAD_MAX_READY=<1..50>
+ZHIQI_RESOURCE_CATALOG=enabled
+ZHIQI_RESOURCE_ACCESS=enabled
+ZHIQI_RESOURCE_CREDENTIALS=enabled
+ZHIQI_CREDENTIAL_KEYS=<server-private-key-file>
+ZHIQI_RESOURCE_DOWNLOADS=enabled
+ZHIQI_DELIVERY_DSN=<dedicated-server-delivery-runtime>
+ZHIQI_DOWNLOAD_TTL_SECONDS=<1..300>
+ZHIQI_DOWNLOAD_MAX_READY=<1..50>
 ```
 
 | 运行入口 | 认证/返回 |
@@ -93,14 +93,14 @@ MCPGUARD_DOWNLOAD_MAX_READY=<1..50>
 | GET /api/v2/credential-downloads/{id} | 当前员工 + 私有下载授权；本人 ticket 状态 |
 | POST /api/v2/credential-downloads/{id}/claim | 同上；一次二进制响应 |
 
-单次组件 `mcpguard-download` 不需要服务器密钥、元数据 DSN 或原生密码，当前交付 Linux/WSL 文件权限实现：
+单次组件 `zhiqi-download` 不需要服务器密钥、元数据 DSN 或原生密码，当前交付 Linux/WSL 文件权限实现：
 
 ```text
-mcpguard-download status -gateway <origin> -download-id <id> -auth-file <private-file>
-mcpguard-download claim -gateway <origin> -download-id <id> -auth-file <private-file> -directory <existing-private-directory>
+zhiqi-download status -gateway <origin> -download-id <id> -auth-file <private-file>
+zhiqi-download claim -gateway <origin> -download-id <id> -auth-file <private-file> -directory <existing-private-directory>
 ```
 
-当前员工 token 从 `MCPGUARD_TOKEN` 私有环境读取；本地测试另加 `-allow-loopback-http`。组件拒绝不安全的认证文件、符号链接及 Git 工作区内的目标目录，目录须为 0700；领取前已有同名文件时不消费 ticket、不覆盖。完整接收后核对固定格式/规范编码、文件名、长度和 SHA256，先写 0600 临时文件并同步，再用不可覆盖的原子链接发布。中断或校验失败不发布半文件。标准输出只有安全保存回执。
+当前员工 token 从 `ZHIQI_TOKEN` 私有环境读取；本地测试另加 `-allow-loopback-http`。组件拒绝不安全的认证文件、符号链接及 Git 工作区内的目标目录，目录须为 0700；领取前已有同名文件时不消费 ticket、不覆盖。完整接收后核对固定格式/规范编码、文件名、长度和 SHA256，先写 0600 临时文件并同步，再用不可覆盖的原子链接发布。中断或校验失败不发布半文件。标准输出只有安全保存回执。
 
 Windows 原生 ACL、本地缓存索引、自动任务同步、Context、激活和原生客户端配置仍按 RA-09/10 验收；当前 Windows 原生执行会拒绝该文件操作，不以 chmod 声称具备 Windows 隔离。
 
@@ -122,7 +122,7 @@ python3 scripts/download_fixture.py contracts
 
 新私有交付检查在 recovery-smoke 前完成，因为原 RA-06 最后的撤权反例会关闭基础夹具的一项申请资格；不恢复旧反例来凑通过。服务端重启后，测试会重新认证独立人工审批会话；持久下载授权、ticket 和消费状态则继续从数据库核对。
 
-私有状态位于 `~/.local/state/mcpguard-ra08/`，保留失败日志、授权文件、密文文件、网络中断证据及数据库；仓库 `.dev/ra08-build` 与选择指针为忽略项。结束只停止本轮自建容器，保留容器及卷。原始成绩与最终新场景的通过分别记录，见[验收](validation/local-ra08-2026-10-26.md)。
+私有状态位于 `~/.local/state/zhiqi-ra08/`，保留失败日志、授权文件、密文文件、网络中断证据及数据库；仓库 `.dev/ra08-build` 与选择指针为忽略项。结束只停止本轮自建容器，保留容器及卷。原始成绩与最终新场景的通过分别记录，见[验收](validation/local-ra08-2026-10-26.md)。
 
 
 ## 后续 RA-09 状态（2026-10-26）

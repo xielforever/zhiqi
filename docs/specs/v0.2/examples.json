@@ -674,7 +674,7 @@
       "authorizationId": "84000000-0000-4000-8000-000000000001",
       "ownerId": "20000000-0000-4000-8000-000000000001",
       "expiresAt": "2026-10-26T00:01:00Z",
-      "audience": "mcpguard-delivery",
+      "audience": "zhiqi-delivery",
       "scope": "credential:claim"
     }
   },

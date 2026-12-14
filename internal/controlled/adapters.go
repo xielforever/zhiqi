@@ -23,7 +23,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/xielforever/MCPGuard/internal/nativepg"
+	"github.com/xielforever/zhiqi/internal/nativepg"
 )
 
 type NativeConfig struct {
@@ -87,7 +87,7 @@ func OpenAdapters(ctx context.Context, path string) (*Adapters, error) {
 		c.MaxConns = 4
 		c.ConnConfig.ConnectTimeout = 2 * time.Second
 		c.ConnConfig.RuntimeParams["statement_timeout"] = "3000"
-		c.ConnConfig.RuntimeParams["application_name"] = "mcpguard-controlled-writer"
+		c.ConnConfig.RuntimeParams["application_name"] = "zhiqi-controlled-writer"
 		a.writer, e = pgxpool.NewWithConfig(ctx, c)
 		if e != nil {
 			return nil, e
@@ -254,7 +254,7 @@ func (a *Adapters) http(ctx context.Context, method, path string, body []byte, s
 		return nil, e
 	}
 	req.Header.Set("Authorization", "Bearer "+a.cfg.HTTPToken)
-	req.Header.Set("X-MCPGuard-Scope", scope)
+	req.Header.Set("X-zhiqi-Scope", scope)
 	req.Header.Set("Content-Type", "application/json")
 	resp, e := a.client.Do(req)
 	if e != nil {

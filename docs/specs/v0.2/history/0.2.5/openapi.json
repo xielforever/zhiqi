@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "MCPGuard resource access",
+    "title": "zhiqi resource access",
     "version": "0.2.5"
   },
   "servers": [
@@ -624,7 +624,7 @@
                   "type": "string"
                 }
               },
-              "X-MCPGuard-Package-SHA256": {
+              "X-zhiqi-Package-SHA256": {
                 "schema": {
                   "type": "string"
                 }
@@ -1256,13 +1256,13 @@
       "browser": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "mcpguard_console"
+        "name": "zhiqi_console"
       },
       "delivery": {
         "type": "apiKey",
         "in": "header",
-        "name": "X-MCPGuard-Delivery-Token",
-        "description": "Private credential:claim authorization, audience mcpguard-delivery; requires current employee authentication as well. Never sent to MCP."
+        "name": "X-zhiqi-Delivery-Token",
+        "description": "Private credential:claim authorization, audience zhiqi-delivery; requires current employee authentication as well. Never sent to MCP."
       }
     },
     "schemas": {
@@ -2227,7 +2227,7 @@
           },
           "audience": {
             "type": "string",
-            "const": "mcpguard-execution"
+            "const": "zhiqi-execution"
           },
           "issuedAt": {
             "$ref": "#/components/schemas/Timestamp"
@@ -4051,7 +4051,7 @@
           "audience": {
             "type": "string",
             "enum": [
-              "mcpguard-delivery"
+              "zhiqi-delivery"
             ]
           },
           "scope": {

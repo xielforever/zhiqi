@@ -59,7 +59,7 @@ func (p *Providers) buildPGPoolConfig(def Definition) (*pgxpool.Config, error) {
 	}
 	poolCfg.ConnConfig.DialFunc = p.policy.DialContext
 	poolCfg.ConnConfig.RuntimeParams = map[string]string{
-		"application_name":              "mcpguard-connector",
+		"application_name":              "zhiqi-connector",
 		"default_transaction_read_only": "on",
 		"statement_timeout":             "3000",
 		"search_path":                   "pg_catalog",
@@ -225,7 +225,7 @@ func (p *Providers) queryPG(ctx context.Context, def Definition, query string, l
 	if _, err := tx.Exec(ctx, "SELECT set_config('search_path', $1, true)", def.Config.Schema); err != nil {
 		return nil, postgresReadError(err)
 	}
-	wrapped := fmt.Sprintf("SELECT * FROM (%s) AS _mcpguard_q LIMIT $1", safeSQL)
+	wrapped := fmt.Sprintf("SELECT * FROM (%s) AS _zhiqi_q LIMIT $1", safeSQL)
 	rows, err := tx.Query(ctx, wrapped, limit+1)
 	if err != nil {
 		return nil, postgresReadError(err)

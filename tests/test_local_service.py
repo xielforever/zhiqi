@@ -11,7 +11,7 @@ import local_service as service
 
 class LocalServiceGuards(unittest.TestCase):
     def test_invalid_dsn_is_rejected_before_container_mutations(self):
-        cfg = {"container": service.DB, "MCPGUARD_LISTEN": "127.0.0.1:18080", "MCPGUARD_AUTH_MODE": "dev-tokens", "MCPGUARD_METADATA_DSN": "postgres://user:password@another-host/meta"}
+        cfg = {"container": service.DB, "ZHIQI_LISTEN": "127.0.0.1:18080", "ZHIQI_AUTH_MODE": "dev-tokens", "ZHIQI_METADATA_DSN": "postgres://user:password@another-host/meta"}
         with tempfile.TemporaryDirectory() as directory, patch.object(service, "STATE", Path(directory)), patch.object(service.dev, "load", return_value=cfg), patch.object(service.dev, "inspect") as inspect:
             with self.assertRaises(RuntimeError):
                 service.setup(18432)
@@ -28,7 +28,7 @@ class LocalServiceGuards(unittest.TestCase):
             service.owned({"Config": {"Labels": {"com.docker.compose.project": "other"}}}, "database")
 
     def test_accepts_only_fixture_or_managed_ownership(self):
-        service.owned({"Config": {"Labels": {"mcpguard.fixture": "read-slice"}}}, "database")
+        service.owned({"Config": {"Labels": {"zhiqi.fixture": "read-slice"}}}, "database")
         service.owned({"Config": {"Labels": {service.LABEL: "gateway"}}}, "gateway")
         with self.assertRaises(RuntimeError):
             service.owned({"Config": {"Labels": {service.LABEL: "database"}}}, "gateway")
@@ -43,15 +43,15 @@ class LocalServiceGuards(unittest.TestCase):
                 service.fixed_dsn(dsn, 18432)
 
     def test_refuses_public_or_oauth_fixture(self):
-        cfg = {"container": service.DB, "MCPGUARD_LISTEN": "127.0.0.1:18080", "MCPGUARD_AUTH_MODE": "dev-tokens"}
+        cfg = {"container": service.DB, "ZHIQI_LISTEN": "127.0.0.1:18080", "ZHIQI_AUTH_MODE": "dev-tokens"}
         service.validate_fixture(cfg)
-        for field, value in (("MCPGUARD_AUTH_MODE", "oauth-fixture"), ("MCPGUARD_LISTEN", "0.0.0.0:18080"), ("container", "other")):
+        for field, value in (("ZHIQI_AUTH_MODE", "oauth-fixture"), ("ZHIQI_LISTEN", "0.0.0.0:18080"), ("container", "other")):
             with self.subTest(field=field), self.assertRaises(RuntimeError):
                 service.validate_fixture({**cfg, field: value})
 
     def test_runtime_does_not_receive_admin_or_employee_credentials(self):
         cfg = {key: "runtime-only" for key in service.RUNTIME_KEYS}
-        cfg.update(admin_password="private-admin", alice_token="private-employee", MCPGUARD_MIGRATION_DSN="private-admin-dsn")
+        cfg.update(admin_password="private-admin", alice_token="private-employee", ZHIQI_MIGRATION_DSN="private-admin-dsn")
         rendered = service.runtime_text(cfg)
         self.assertNotIn("private-", rendered)
         self.assertEqual(len(rendered.splitlines()), len(service.RUNTIME_KEYS))

@@ -6,7 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/xielforever/MCPGuard/pkg/connectors"
+	"github.com/xielforever/zhiqi/pkg/connectors"
 )
 
 type customProvider struct{}

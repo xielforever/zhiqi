@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 	"strconv"
 	"time"
 )
@@ -17,7 +17,7 @@ func (s *AccessService) readGrant(ctx context.Context, tx pgx.Tx, org, id string
 	if s.Catalog.SchemaVersion >= 3 {
 		accountColumns = "v.account_id::text,v.binding_id::text"
 	}
-	e := tx.QueryRow(ctx, `SELECT v.grant_id::text,v.request_id::text,v.decision_id::text,v.subject_id::text,v.resource_id::text,v.resource_version::text,v.profile_id::text,v.profile_version::text,v.version::text,v.expires_at,h.state,h.revision::text,h.auth_epoch::text,`+accountColumns+` FROM mcpguard_ra.access_grant_versions v JOIN mcpguard_ra.access_grant_heads h ON (h.org_id,h.grant_id,h.version)=(v.org_id,v.grant_id,v.version) WHERE v.org_id=$1 AND v.grant_id=$2`, org, id).Scan(&g.GrantID, &g.RequestID, &g.DecisionID, &g.SubjectID, &g.ResourceID, &g.ResourceVersion, &g.ProfileID, &g.ProfileVersion, &g.GrantVersion, &expiry, &g.State, &g.Revision, &g.AuthEpoch, &g.AccountID, &g.BindingID)
+	e := tx.QueryRow(ctx, `SELECT v.grant_id::text,v.request_id::text,v.decision_id::text,v.subject_id::text,v.resource_id::text,v.resource_version::text,v.profile_id::text,v.profile_version::text,v.version::text,v.expires_at,h.state,h.revision::text,h.auth_epoch::text,`+accountColumns+` FROM zhiqi_ra.access_grant_versions v JOIN zhiqi_ra.access_grant_heads h ON (h.org_id,h.grant_id,h.version)=(v.org_id,v.grant_id,v.version) WHERE v.org_id=$1 AND v.grant_id=$2`, org, id).Scan(&g.GrantID, &g.RequestID, &g.DecisionID, &g.SubjectID, &g.ResourceID, &g.ResourceVersion, &g.ProfileID, &g.ProfileVersion, &g.GrantVersion, &expiry, &g.State, &g.Revision, &g.AuthEpoch, &g.AccountID, &g.BindingID)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return nil, ErrDenied
 	}
@@ -53,10 +53,10 @@ func (s *AccessService) refreshGrant(ctx context.Context, tx pgx.Tx, p metadata.
 		return nil
 	}
 	var epoch int64
-	if e = tx.QueryRow(ctx, "SELECT mcpguard_ra.advance_access_epoch($1)", p.OrgID).Scan(&epoch); e != nil {
+	if e = tx.QueryRow(ctx, "SELECT zhiqi_ra.advance_access_epoch($1)", p.OrgID).Scan(&epoch); e != nil {
 		return e
 	}
-	tag, e := tx.Exec(ctx, "UPDATE mcpguard_ra.access_grant_heads SET state=$3,revision=revision+1,auth_epoch=$4 WHERE org_id=$1 AND grant_id=$2 AND state=$5", p.OrgID, g.GrantID, next, epoch, g.State)
+	tag, e := tx.Exec(ctx, "UPDATE zhiqi_ra.access_grant_heads SET state=$3,revision=revision+1,auth_epoch=$4 WHERE org_id=$1 AND grant_id=$2 AND state=$5", p.OrgID, g.GrantID, next, epoch, g.State)
 	if e != nil || tag.RowsAffected() != 1 {
 		return ErrConflict
 	}
@@ -67,7 +67,7 @@ func (s *AccessService) refreshGrant(ctx context.Context, tx pgx.Tx, p metadata.
 }
 func (s *AccessService) grantForRequest(ctx context.Context, tx pgx.Tx, p metadata.Principal, r *accessRequest) (*v02.AccessGrant, error) {
 	var id string
-	e := tx.QueryRow(ctx, "SELECT grant_id::text FROM mcpguard_ra.access_grant_versions WHERE org_id=$1 AND request_id=$2 ORDER BY version DESC LIMIT 1", p.OrgID, r.View.RequestID).Scan(&id)
+	e := tx.QueryRow(ctx, "SELECT grant_id::text FROM zhiqi_ra.access_grant_versions WHERE org_id=$1 AND request_id=$2 ORDER BY version DESC LIMIT 1", p.OrgID, r.View.RequestID).Scan(&id)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -129,7 +129,7 @@ func (s *AccessService) page(p metadata.Principal, kind string, epoch int64, aft
 }
 func currentEpoch(ctx context.Context, tx pgx.Tx, org string) (int64, error) {
 	var epoch int64
-	e := tx.QueryRow(ctx, "SELECT auth_epoch FROM mcpguard.authorization_heads WHERE org_id=$1", org).Scan(&epoch)
+	e := tx.QueryRow(ctx, "SELECT auth_epoch FROM zhiqi.authorization_heads WHERE org_id=$1", org).Scan(&epoch)
 	return epoch, e
 }
 func (s *AccessService) Grants(ctx context.Context, p metadata.Principal, in v02.ListGrantsInput) (v02.ListGrantsResult, error) {
@@ -154,7 +154,7 @@ func (s *AccessService) Grants(ctx context.Context, p metadata.Principal, in v02
 	if e != nil {
 		return out, e
 	}
-	ids, e := accessIDs(ctx, tx, `SELECT v.grant_id::text FROM mcpguard_ra.access_grant_versions v JOIN mcpguard_ra.access_grant_heads h ON (h.org_id,h.grant_id,h.version)=(v.org_id,v.grant_id,v.version) WHERE v.org_id=$1 AND v.subject_id=$2 AND ($3='' OR v.resource_id::text=$3) AND ($4::uuid IS NULL OR v.grant_id>$4) ORDER BY v.grant_id LIMIT $5`, p.OrgID, p.ID, resource, last, limit+1)
+	ids, e := accessIDs(ctx, tx, `SELECT v.grant_id::text FROM zhiqi_ra.access_grant_versions v JOIN zhiqi_ra.access_grant_heads h ON (h.org_id,h.grant_id,h.version)=(v.org_id,v.grant_id,v.version) WHERE v.org_id=$1 AND v.subject_id=$2 AND ($3='' OR v.resource_id::text=$3) AND ($4::uuid IS NULL OR v.grant_id>$4) ORDER BY v.grant_id LIMIT $5`, p.OrgID, p.ID, resource, last, limit+1)
 	if e != nil {
 		return out, e
 	}
@@ -208,7 +208,7 @@ func (s *AccessService) ReviewQueue(ctx context.Context, p metadata.Principal, i
 	if e != nil {
 		return out, e
 	}
-	ids, e := accessIDs(ctx, tx, `SELECT r.request_id::text FROM mcpguard_ra.access_requests r JOIN mcpguard_ra.access_reviewers a ON (a.org_id,a.resource_id)=(r.org_id,r.resource_id) WHERE r.org_id=$1 AND a.principal_id=$2 AND a.can_approve AND r.subject_id<>$2 AND r.state='PENDING_APPROVAL' AND ($3='' OR r.resource_id::text=$3) AND ($4::uuid IS NULL OR r.request_id>$4) ORDER BY r.request_id LIMIT $5`, p.OrgID, p.ID, resource, last, limit+1)
+	ids, e := accessIDs(ctx, tx, `SELECT r.request_id::text FROM zhiqi_ra.access_requests r JOIN zhiqi_ra.access_reviewers a ON (a.org_id,a.resource_id)=(r.org_id,r.resource_id) WHERE r.org_id=$1 AND a.principal_id=$2 AND a.can_approve AND r.subject_id<>$2 AND r.state='PENDING_APPROVAL' AND ($3='' OR r.resource_id::text=$3) AND ($4::uuid IS NULL OR r.request_id>$4) ORDER BY r.request_id LIMIT $5`, p.OrgID, p.ID, resource, last, limit+1)
 	if e != nil {
 		return out, e
 	}
@@ -245,12 +245,12 @@ func (s *AccessService) Decorate(ctx context.Context, p metadata.Principal, view
 	defer rollback(tx)
 	for i := range views {
 		var requestable bool
-		if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM mcpguard_ra.resource_heads h JOIN mcpguard_ra.resource_access a ON (a.org_id,a.resource_id)=(h.org_id,h.resource_id) JOIN mcpguard_ra.access_policy_heads ph ON (ph.org_id,ph.resource_id,ph.resource_version)=(h.org_id,h.resource_id,h.version) JOIN mcpguard_ra.tool_bindings t ON (t.org_id,t.resource_id,t.resource_version,t.profile_id,t.profile_version)=(ph.org_id,ph.resource_id,ph.resource_version,ph.profile_id,ph.profile_version) WHERE h.org_id=$1 AND h.resource_id=$2 AND a.principal_id=$3 AND a.can_discover AND a.can_request AND h.enabled AND ph.enabled)`, p.OrgID, views[i].ResourceID, p.ID).Scan(&requestable); e != nil {
+		if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM zhiqi_ra.resource_heads h JOIN zhiqi_ra.resource_access a ON (a.org_id,a.resource_id)=(h.org_id,h.resource_id) JOIN zhiqi_ra.access_policy_heads ph ON (ph.org_id,ph.resource_id,ph.resource_version)=(h.org_id,h.resource_id,h.version) JOIN zhiqi_ra.tool_bindings t ON (t.org_id,t.resource_id,t.resource_version,t.profile_id,t.profile_version)=(ph.org_id,ph.resource_id,ph.resource_version,ph.profile_id,ph.profile_version) WHERE h.org_id=$1 AND h.resource_id=$2 AND a.principal_id=$3 AND a.can_discover AND a.can_request AND h.enabled AND ph.enabled)`, p.OrgID, views[i].ResourceID, p.ID).Scan(&requestable); e != nil {
 			return 0, ErrUnavailable
 		}
 		views[i].CanRequest = views[i].CanRequest && requestable
 		var id string
-		e = tx.QueryRow(ctx, "SELECT request_id::text FROM mcpguard_ra.access_requests WHERE org_id=$1 AND subject_id=$2 AND resource_id=$3 ORDER BY created_at DESC,request_id DESC LIMIT 1", p.OrgID, p.ID, views[i].ResourceID).Scan(&id)
+		e = tx.QueryRow(ctx, "SELECT request_id::text FROM zhiqi_ra.access_requests WHERE org_id=$1 AND subject_id=$2 AND resource_id=$3 ORDER BY created_at DESC,request_id DESC LIMIT 1", p.OrgID, p.ID, views[i].ResourceID).Scan(&id)
 		if errors.Is(e, pgx.ErrNoRows) {
 			continue
 		}

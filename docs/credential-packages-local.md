@@ -17,7 +17,7 @@ RA-08 的下载准备/一次 claim/私有交付、RA-09 的本地缓存/Context�
 AAD 是以下紧凑 JSON 数组的 UTF-8 字节，其中 issuer/keyId 替换为服务端已登记值：
 
 ```json
-["mcpguard-reference","1","issuer","keyId","mcpguard-execution"]
+["zhiqi-reference","1","issuer","keyId","zhiqi-execution"]
 ```
 
 引用绑定 orgId、subjectId、resourceId/resourceVersion、grantId/grantVersion、bindingId/bindingVersion、profileId/profileVersion、credentialId、leaseId、issuer/issuerEpoch、audience、签发时间和到期时间。服务端验证完整引用与持久化记录一致，并校验整个规范包的 SHA256。
@@ -52,20 +52,20 @@ nonce 在调用 Seal 前先以 `(key fingerprint, nonce)` 唯一键持久预留�
 
 增量资源迁移为 `005_credential_packages.sql`，001 至 004 以及原生提供方 001/002、元数据 1 至 4 不改写。新增 issuer/policy 及其追加历史、密钥登记/计数、nonce 预留、包/租约/blob、命令幂等和关键审计。v4 升级不制造凭据包，不改写旧授权、计划、账号、恢复租约和尝试审计。
 
-独立服务器运维二进制 `mcpguard-credentials` 使用独立元数据角色、当前发起人 token、元数据密钥和服务端包密钥，提供以下操作；输出只有安全状态，失败诊断不包含包、引用明文或连接秘密：
+独立服务器运维二进制 `zhiqi-credentials` 使用独立元数据角色、当前发起人 token、元数据密钥和服务端包密钥，提供以下操作；输出只有安全状态，失败诊断不包含包、引用明文或连接秘密：
 
 ```text
-mcpguard-credentials issue <grantId> <requestKey>
-mcpguard-credentials status <credentialId>
-mcpguard-credentials check <resourceId> <credentialId> <server-private-file>
-mcpguard-credentials revoke <credentialId> <expectedRevision> <requestKey> <reason>
+zhiqi-credentials issue <grantId> <requestKey>
+zhiqi-credentials status <credentialId>
+zhiqi-credentials check <resourceId> <credentialId> <server-private-file>
+zhiqi-credentials revoke <credentialId> <expectedRevision> <requestKey> <reason>
 ```
 
-这不是 coding 客户端连接器，不能把上述服务端环境或密钥复制到客户端。配置环境为 `MCPGUARD_METADATA_DSN`、`MCPGUARD_ENCRYPTION_KEY`、`MCPGUARD_PLAN_KEY`、`MCPGUARD_CREDENTIAL_KEYS`、`MCPGUARD_TOKEN`。不要把 token 或密钥直接写进终端命令、公开日志或仓库。
+这不是 coding 客户端连接器，不能把上述服务端环境或密钥复制到客户端。配置环境为 `ZHIQI_METADATA_DSN`、`ZHIQI_ENCRYPTION_KEY`、`ZHIQI_PLAN_KEY`、`ZHIQI_CREDENTIAL_KEYS`、`ZHIQI_TOKEN`。不要把 token 或密钥直接写进终端命令、公开日志或仓库。
 
 管理命令新增 `import-credentials`、`grant-credential-runtime`、`grant-credential-status-runtime`。独立凭据运行角色没有原生秘密读取、账号开通或公开配置修改权限。状态角色只能读取必要元数据、关闭本人失效租约及写关键审计，不能读取 blob、预留、计数和幂等存储。重跑旧的 grant-runtime/access/provision 命令也不会开放这些新增加密存储表。数据库管理账号仍在信任边界内。
 
-网关默认关闭本阶段入口。只有同时启用 `MCPGUARD_RESOURCE_CATALOG=enabled`、`MCPGUARD_RESOURCE_ACCESS=enabled`、`MCPGUARD_RESOURCE_CREDENTIALS=enabled` 并配置 `MCPGUARD_CREDENTIAL_KEYS` 时才注册：
+网关默认关闭本阶段入口。只有同时启用 `ZHIQI_RESOURCE_CATALOG=enabled`、`ZHIQI_RESOURCE_ACCESS=enabled`、`ZHIQI_RESOURCE_CREDENTIALS=enabled` 并配置 `ZHIQI_CREDENTIAL_KEYS` 时才注册：
 
 | 入口 | 返回 |
 |---|---|
@@ -89,7 +89,7 @@ python3 scripts/credential_fixture.py recovery-smoke
 python3 scripts/credential_fixture.py contracts
 ```
 
-新 credential smoke 在 recovery-smoke 前运行，因为既有 RA-06 最后一个撤权反例会关闭基础夹具的一项申请资格；不通过恢复该授权掩盖旧反例。私有状态位于 WSL 的 `~/.local/state/mcpguard-ra07/`，权限目录 0700、文件 0600；仓库 `.dev/ra07-build` 与指针为忽略项。结束时停止本轮自建容器并保留容器、数据库、私有文件和日志，不能将这个清理动作解释为真实资源撤权验收。
+新 credential smoke 在 recovery-smoke 前运行，因为既有 RA-06 最后一个撤权反例会关闭基础夹具的一项申请资格；不通过恢复该授权掩盖旧反例。私有状态位于 WSL 的 `~/.local/state/zhiqi-ra07/`，权限目录 0700、文件 0600；仓库 `.dev/ra07-build` 与指针为忽略项。结束时停止本轮自建容器并保留容器、数据库、私有文件和日志，不能将这个清理动作解释为真实资源撤权验收。
 
 
 ## 后续 RA-08 状态（2026-10-26）

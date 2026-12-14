@@ -18,7 +18,7 @@
 | AccessGrant | grantId、subjectId、resource/version、profile/version、accountId、bindingId、state、grantVersion、expiresAt、authEpoch | 只有开通核验后 ACTIVE 才允许签发或执行；批准本身不代表 ACTIVE |
 | CredentialBinding | bindingId、subjectId、resourceId、accountId、nativeIdentity、bindingVersion、secretRef、secretVersion、enabled | 身份绑定版本与秘密轮换版本分开；秘密值不进入领域公开视图 |
 | CredentialLease | leaseId、grantId/version、credentialId、expiresAt、state、revision | 记录包的服务端使用期限与撤销状态；有效期不超过授权及资源策略上限 |
-| CredentialPackage | credentialId、leaseId、issuer/issuerEpoch、subjectId、resourceId、bindingId/version、formatVersion、keyId、blobRef、digest、state | .mcpguard 密文文件；只封装引用，digest 用于传输完整性，不是授权证明 |
+| CredentialPackage | credentialId、leaseId、issuer/issuerEpoch、subjectId、resourceId、bindingId/version、formatVersion、keyId、blobRef、digest、state | .zhiqi 密文文件；只封装引用，digest 用于传输完整性，不是授权证明 |
 | DownloadTicket | downloadId、credentialId、ownerId、clientInstanceId?、expiresAt、state、requestKey | 短期一次领取状态；有可信上下文时绑定该客户端，无时仅支持本人认证后手动领取；不会返回免认证下载 URL |
 | CredentialContext | contextId、ownerId、clientInstanceId、expiresAt、verifierHash、state | 独立于 MCP session；随机上下文令牌仅对已认证用户有效，不返回模型 |
 | ContextActivation | contextId、credentialId、resourceId、activatedAt、state | 激活证明该客户端递交过有效密文；每次执行仍查当前授权和包状态 |

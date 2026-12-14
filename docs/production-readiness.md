@@ -1,6 +1,6 @@
 # 生产就绪清单
 
-本清单记录 MCPGuard 首版生产发布前的配置与运维要求。外部 Secret 管理器（External Secrets / Vault）暂不可用时，先按本清单执行。
+本清单记录 执契 首版生产发布前的配置与运维要求。外部 Secret 管理器（External Secrets / Vault）暂不可用时，先按本清单执行。
 
 ## 密钥与权限
 

@@ -10,8 +10,8 @@ COPY pkg/ ./pkg/
 RUN --mount=type=secret,id=proxy_ca \
     if [ -f /run/secrets/proxy_ca ]; then export SSL_CERT_FILE=/run/secrets/proxy_ca; fi; \
     go mod download && \
-    CGO_ENABLED=0 go build -trimpath -o /out/mcpguard ./cmd/mcpguard && \
-    CGO_ENABLED=0 go build -trimpath -o /out/mcpguard-connect ./cmd/mcpguard-connect && \
+    CGO_ENABLED=0 go build -trimpath -o /out/zhiqi ./cmd/zhiqi && \
+    CGO_ENABLED=0 go build -trimpath -o /out/zhiqi-connect ./cmd/zhiqi-connect && \
     printf 'nonroot:x:65532:65532:nonroot:/nonexistent:/sbin/nologin\n' > /out/passwd && \
     printf 'nonroot:x:65532:\n' > /out/group
 
@@ -19,7 +19,7 @@ FROM scratch
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /out/passwd /etc/passwd
 COPY --from=build /out/group /etc/group
-COPY --from=build /out/mcpguard /usr/local/bin/mcpguard
-COPY --from=build /out/mcpguard-connect /usr/local/bin/mcpguard-connect
+COPY --from=build /out/zhiqi /usr/local/bin/zhiqi
+COPY --from=build /out/zhiqi-connect /usr/local/bin/zhiqi-connect
 USER 65532:65532
-ENTRYPOINT ["/usr/local/bin/mcpguard"]
+ENTRYPOINT ["/usr/local/bin/zhiqi"]

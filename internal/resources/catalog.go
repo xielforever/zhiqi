@@ -15,8 +15,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 var (
@@ -61,12 +61,12 @@ func (c *Catalog) begin(ctx context.Context, p metadata.Principal) (pgx.Tx, int6
 		return nil, 0, fmt.Errorf("begin tx: %w", err)
 	}
 	var epoch int64
-	if err = tx.QueryRow(ctx, "SELECT mcpguard.lock_auth_epoch($1)", p.OrgID).Scan(&epoch); err != nil {
+	if err = tx.QueryRow(ctx, "SELECT zhiqi.lock_auth_epoch($1)", p.OrgID).Scan(&epoch); err != nil {
 		rollback(tx)
 		return nil, 0, fmt.Errorf("begin lock: %w", err)
 	}
 	var current bool
-	err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM mcpguard.principals WHERE org_id=$1 AND id=$2 AND token_hash=$3 AND enabled AND expires_at>clock_timestamp())", p.OrgID, p.ID, p.TokenHash).Scan(&current)
+	err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM zhiqi.principals WHERE org_id=$1 AND id=$2 AND token_hash=$3 AND enabled AND expires_at>clock_timestamp())", p.OrgID, p.ID, p.TokenHash).Scan(&current)
 	if err != nil {
 		rollback(tx)
 		return nil, 0, fmt.Errorf("begin principal: %w", err)
@@ -116,9 +116,9 @@ func (c *Catalog) parseCursor(raw string, want catalogCursor) (string, error) {
 }
 
 const resourceSelect = `SELECT v.definition,h.revision::text,h.enabled,a.can_request
- FROM mcpguard_ra.resource_heads h
- JOIN mcpguard_ra.resource_versions v ON (v.org_id,v.resource_id,v.version)=(h.org_id,h.resource_id,h.version)
- JOIN mcpguard_ra.resource_access a ON (a.org_id,a.resource_id)=(h.org_id,h.resource_id)
+ FROM zhiqi_ra.resource_heads h
+ JOIN zhiqi_ra.resource_versions v ON (v.org_id,v.resource_id,v.version)=(h.org_id,h.resource_id,h.version)
+ JOIN zhiqi_ra.resource_access a ON (a.org_id,a.resource_id)=(h.org_id,h.resource_id)
  WHERE h.org_id=$1 AND a.principal_id=$2 AND a.can_discover`
 
 func resourceView(raw []byte, revision string, enabled, request bool) (v02.ResourceView, error) {
@@ -223,7 +223,7 @@ func (c *Catalog) Get(ctx context.Context, p metadata.Principal, in v02.GetResou
 	if err != nil {
 		return out, err
 	}
-	rows, err := tx.Query(ctx, `SELECT DISTINCT p.definition FROM mcpguard_ra.profile_versions p JOIN mcpguard_ra.tool_bindings b
+	rows, err := tx.Query(ctx, `SELECT DISTINCT p.definition FROM zhiqi_ra.profile_versions p JOIN zhiqi_ra.tool_bindings b
  ON (b.org_id,b.resource_id,b.profile_id,b.profile_version)=(p.org_id,p.resource_id,p.profile_id,p.version)
  WHERE b.org_id=$1 AND b.resource_id=$2 AND b.resource_version=$3 ORDER BY p.definition`, p.OrgID, in.ResourceID, out.Resource.Version)
 	if err != nil {
@@ -269,7 +269,7 @@ func (c *Catalog) snapshot(ctx context.Context, tx pgx.Tx, p metadata.Principal,
 // name that operation is exposed through.
 func (c *Catalog) bindingOperation(ctx context.Context, tx pgx.Tx, org, resourceID, profileID, profileVersion string) (string, string, error) {
 	var raw []byte
-	if e := tx.QueryRow(ctx, `SELECT definition FROM mcpguard_ra.profile_versions WHERE org_id=$1 AND resource_id=$2 AND profile_id=$3 AND version=$4`, org, resourceID, profileID, profileVersion).Scan(&raw); e != nil {
+	if e := tx.QueryRow(ctx, `SELECT definition FROM zhiqi_ra.profile_versions WHERE org_id=$1 AND resource_id=$2 AND profile_id=$3 AND version=$4`, org, resourceID, profileID, profileVersion).Scan(&raw); e != nil {
 		return "", "", ErrUnavailable
 	}
 	var profile v02.PermissionProfile
@@ -306,9 +306,9 @@ func (c *Catalog) snapshotBound(ctx context.Context, tx pgx.Tx, p metadata.Princ
 	// Look up the highest version BEFORE testing enabled. Never fall back to an
 	// older enabled binding after a newer version has been disabled.
 	if profileID == "" {
-		e = tx.QueryRow(ctx, `SELECT definition,enabled FROM mcpguard_ra.identity_bindings WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3 ORDER BY binding_version DESC LIMIT 1`, p.OrgID, p.ID, resourceID).Scan(&raw, &enabled)
+		e = tx.QueryRow(ctx, `SELECT definition,enabled FROM zhiqi_ra.identity_bindings WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3 ORDER BY binding_version DESC LIMIT 1`, p.OrgID, p.ID, resourceID).Scan(&raw, &enabled)
 	} else {
-		e = tx.QueryRow(ctx, `SELECT definition,enabled FROM mcpguard_ra.identity_bindings WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3 AND profile_id=$4 AND profile_version=$5 ORDER BY binding_version DESC LIMIT 1`, p.OrgID, p.ID, resourceID, profileID, profileVersion).Scan(&raw, &enabled)
+		e = tx.QueryRow(ctx, `SELECT definition,enabled FROM zhiqi_ra.identity_bindings WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3 AND profile_id=$4 AND profile_version=$5 ORDER BY binding_version DESC LIMIT 1`, p.OrgID, p.ID, resourceID, profileID, profileVersion).Scan(&raw, &enabled)
 	}
 	if errors.Is(e, pgx.ErrNoRows) {
 		return snap, ErrDenied
@@ -325,7 +325,7 @@ func (c *Catalog) snapshotBound(ctx context.Context, tx pgx.Tx, p metadata.Princ
 	if snap.Binding.OrgID != p.OrgID || snap.Binding.PrincipalID != p.ID || snap.Binding.ResourceID != resourceID || snap.Binding.ResourceVersion != snap.Resource.Version {
 		return snap, ErrDenied
 	}
-	e = tx.QueryRow(ctx, `SELECT p.definition FROM mcpguard_ra.profile_versions p JOIN mcpguard_ra.tool_bindings t
+	e = tx.QueryRow(ctx, `SELECT p.definition FROM zhiqi_ra.profile_versions p JOIN zhiqi_ra.tool_bindings t
  ON (t.org_id,t.resource_id,t.profile_id,t.profile_version)=(p.org_id,p.resource_id,p.profile_id,p.version)
  WHERE t.org_id=$1 AND t.resource_id=$2 AND t.resource_version=$3 AND t.profile_id=$4 AND t.profile_version=$5 AND t.tool_name=$6 AND t.operation_id=$7 AND t.tool_version=1`, p.OrgID, resourceID, snap.Resource.Version, snap.Binding.ProfileID, snap.Binding.ProfileVersion, toolName, operation).Scan(&raw)
 	if errors.Is(e, pgx.ErrNoRows) {
@@ -349,7 +349,7 @@ func (c *Catalog) snapshotBound(ctx context.Context, tx pgx.Tx, p metadata.Princ
 			return snap, ErrDenied
 		}
 		var requestID string
-		e = tx.QueryRow(ctx, `SELECT v.request_id::text FROM mcpguard_ra.access_grant_versions v JOIN mcpguard_ra.access_grant_heads h ON (h.org_id,h.grant_id,h.version)=(v.org_id,v.grant_id,v.version) WHERE v.org_id=$1 AND v.subject_id=$2 AND v.resource_id=$3 AND v.account_id=$4 AND v.binding_id=$5 AND v.binding_version=$6 AND h.state='ACTIVE' AND v.expires_at>clock_timestamp()`, p.OrgID, p.ID, resourceID, *snap.Binding.AccountID, snap.Binding.BindingID, snap.Binding.BindingVersion).Scan(&requestID)
+		e = tx.QueryRow(ctx, `SELECT v.request_id::text FROM zhiqi_ra.access_grant_versions v JOIN zhiqi_ra.access_grant_heads h ON (h.org_id,h.grant_id,h.version)=(v.org_id,v.grant_id,v.version) WHERE v.org_id=$1 AND v.subject_id=$2 AND v.resource_id=$3 AND v.account_id=$4 AND v.binding_id=$5 AND v.binding_version=$6 AND h.state='ACTIVE' AND v.expires_at>clock_timestamp()`, p.OrgID, p.ID, resourceID, *snap.Binding.AccountID, snap.Binding.BindingID, snap.Binding.BindingVersion).Scan(&requestID)
 		if errors.Is(e, pgx.ErrNoRows) {
 			return snap, ErrDenied
 		}
@@ -405,12 +405,12 @@ func (c *Catalog) ClaimRead(ctx context.Context, p metadata.Principal, in v02.Fi
 		Snapshot  Snapshot
 		Input     v02.FixtureReadInput
 	}{p.ID, snap, in})
-	_, e = tx.Exec(ctx, `INSERT INTO mcpguard_ra.fixture_reads(org_id,principal_id,id,resource_id,resource_version,binding_id,binding_version,native_identity,secret_version,auth_epoch,plan_hash,state)
+	_, e = tx.Exec(ctx, `INSERT INTO zhiqi_ra.fixture_reads(org_id,principal_id,id,resource_id,resource_version,binding_id,binding_version,native_identity,secret_version,auth_epoch,plan_hash,state)
  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'RUNNING')`, p.OrgID, p.ID, id, in.ResourceID, snap.Resource.Version, snap.Binding.BindingID, snap.Binding.BindingVersion, snap.Binding.NativeIdentity, snap.Binding.SecretVersion, epoch, c.Store.Vault.Hash(plan))
 	if e != nil {
 		return snap, "", ErrUnavailable
 	}
-	_, e = tx.Exec(ctx, "INSERT INTO mcpguard_ra.fixture_audit(org_id,principal_id,execution_id,event_type) VALUES($1,$2,$3,'READ_INTENT')", p.OrgID, p.ID, id)
+	_, e = tx.Exec(ctx, "INSERT INTO zhiqi_ra.fixture_audit(org_id,principal_id,execution_id,event_type) VALUES($1,$2,$3,'READ_INTENT')", p.OrgID, p.ID, id)
 	if e != nil || tx.Commit(ctx) != nil {
 		return snap, "", ErrUnavailable
 	}
@@ -426,11 +426,11 @@ func (c *Catalog) FinishRead(ctx context.Context, p metadata.Principal, id, stat
 	}
 	defer rollback(tx)
 	cipher := c.Store.Vault.Seal(result, "ra-read/"+p.OrgID+"/"+p.ID+"/"+id)
-	tag, e := tx.Exec(ctx, "UPDATE mcpguard_ra.fixture_reads SET state=$4,result_ciphertext=$5 WHERE org_id=$1 AND principal_id=$2 AND id=$3 AND state='RUNNING'", p.OrgID, p.ID, id, state, cipher)
+	tag, e := tx.Exec(ctx, "UPDATE zhiqi_ra.fixture_reads SET state=$4,result_ciphertext=$5 WHERE org_id=$1 AND principal_id=$2 AND id=$3 AND state='RUNNING'", p.OrgID, p.ID, id, state, cipher)
 	if e != nil || tag.RowsAffected() != 1 {
 		return ErrUnavailable
 	}
-	if _, e = tx.Exec(ctx, "INSERT INTO mcpguard_ra.fixture_audit(org_id,principal_id,execution_id,event_type) VALUES($1,$2,$3,$4)", p.OrgID, p.ID, id, state); e != nil {
+	if _, e = tx.Exec(ctx, "INSERT INTO zhiqi_ra.fixture_audit(org_id,principal_id,execution_id,event_type) VALUES($1,$2,$3,$4)", p.OrgID, p.ID, id, state); e != nil {
 		return ErrUnavailable
 	}
 	if tx.Commit(ctx) != nil {

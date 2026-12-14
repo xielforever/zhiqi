@@ -15,7 +15,7 @@
   },
   "source": {
     "commit": "d1f18f723ff7b9a8467a9b4339cb1f05b4a9de21",
-    "repository": "https://github.com/xielforever/MCPGuard",
+    "repository": "https://github.com/xielforever/zhiqi",
     "branch": "codex/zhiqi-brand"
   },
   "image": {
@@ -49,9 +49,9 @@
       }
     },
     "probes": {
-      "startup": "/usr/local/bin/mcpguard probe live",
-      "liveness": "/usr/local/bin/mcpguard probe live",
-      "readiness": "/usr/local/bin/mcpguard probe ready"
+      "startup": "/usr/local/bin/zhiqi probe live",
+      "liveness": "/usr/local/bin/zhiqi probe live",
+      "readiness": "/usr/local/bin/zhiqi probe ready"
     }
   },
   "nacos": {
@@ -83,7 +83,7 @@
     "plan": null,
     "apply": null,
     "backup": null,
-    "backupFile": "C:\\dev\\projects\\MCPGuard\\.dev\\zhiqi-cce-xyc\\evidence\\zhiqi-pre-migration.dump"
+    "backupFile": "C:\\dev\\projects\\zhiqi\\.dev\\zhiqi-cce-xyc\\evidence\\zhiqi-pre-migration.dump"
   },
   "jenkins": {
     "service": "infra-jenkins",

@@ -36,7 +36,7 @@ def redis_reply(conn, response, *arguments):
 
 
 def start_redis(stack, scratch, run_id, log):
-    container = f"mcpguard-connectors-redis-{run_id}"
+    container = f"zhiqi-connectors-redis-{run_id}"
     label = f"connectors-redis-{run_id}"
     setup_password, read_password = (secrets.token_hex(24) for _ in range(2))
     acl = scratch / "connector-redis.acl"
@@ -49,7 +49,7 @@ def start_redis(stack, scratch, run_id, log):
     stack.callback(stop_container, container, label, log)
     dev.docker(
         "run", "--pull", "never", "-d", "--name", container,
-        "--label", f"mcpguard.fixture={label}", "--user", f"{os.getuid()}:{os.getgid()}",
+        "--label", f"zhiqi.fixture={label}", "--user", f"{os.getuid()}:{os.getgid()}",
         "-p", "127.0.0.1::6379", "--workdir", "/tmp",
         "--mount", f"type=bind,src={acl},dst=/tmp/users.acl,readonly",
         REDIS_IMAGE, "redis-server", "--aclfile", "/tmp/users.acl", "--save", "", "--appendonly", "no",
@@ -124,11 +124,11 @@ def kubernetes_resources(namespace, deployment, account):
 
 
 def start_kubernetes(stack, scratch, run_id, log):
-    container = f"mcpguard-connectors-k8s-{run_id}"
+    container = f"zhiqi-connectors-k8s-{run_id}"
     label = f"connectors-k8s-{run_id}"
     stack.callback(stop_container, container, label, log)
     dev.docker(
-        "run", "--pull", "never", "-d", "--name", container, "--label", f"mcpguard.fixture={label}",
+        "run", "--pull", "never", "-d", "--name", container, "--label", f"zhiqi.fixture={label}",
         "-p", "127.0.0.1::6443",
         KUBERNETES_IMAGE, "server", "--disable-agent",
         "--disable=traefik,servicelb,local-storage,metrics-server,coredns",
@@ -146,7 +146,7 @@ def start_kubernetes(stack, scratch, run_id, log):
             return False
 
     wait_for(ready, "Agentless Kubernetes API did not become ready", 120)
-    account = "mcpguard-workload-reader"
+    account = "zhiqi-workload-reader"
     manifest = json.dumps(kubernetes_resources(KUBERNETES_NAMESPACE, KUBERNETES_DEPLOYMENT, account)).encode()
     dev.docker("exec", "-i", container, "kubectl", "create", "-f", "-", input=manifest,
                stdout=log, stderr=log, timeout=30)

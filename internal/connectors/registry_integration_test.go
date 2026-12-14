@@ -12,13 +12,13 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/xielforever/MCPGuard/internal/metadata"
-	"github.com/xielforever/MCPGuard/internal/runtimeconfig"
-	connector "github.com/xielforever/MCPGuard/pkg/connectors"
+	"github.com/xielforever/zhiqi/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/runtimeconfig"
+	connector "github.com/xielforever/zhiqi/pkg/connectors"
 )
 
 func TestRegistryLifecycle(t *testing.T) {
-	dsn := os.Getenv("MCPGUARD_TEST_METADATA_ADMIN_DSN")
+	dsn := os.Getenv("ZHIQI_TEST_METADATA_ADMIN_DSN")
 	if dsn == "" {
 		t.Skip("isolated metadata fixture required")
 	}
@@ -55,18 +55,18 @@ func TestRegistryLifecycle(t *testing.T) {
 	}
 	org, otherOrg := uuid.NewString(), uuid.NewString()
 	for _, id := range []string{org, otherOrg} {
-		seed("INSERT INTO mcpguard.authorization_heads(org_id) VALUES($1)", id)
-		seed("INSERT INTO mcpguard.control_heads(org_id) VALUES($1)", id)
+		seed("INSERT INTO zhiqi.authorization_heads(org_id) VALUES($1)", id)
+		seed("INSERT INTO zhiqi.control_heads(org_id) VALUES($1)", id)
 	}
 	newActor := func(org, displayName string, isAdmin, canRead bool) metadata.Principal {
 		t.Helper()
 		id := uuid.NewString()
 		token := uuid.NewString() + uuid.NewString()
 		hash := sha256.Sum256([]byte(token))
-		seed(`INSERT INTO mcpguard.principals(org_id,id,display_name,token_hash,expires_at,can_read,scope_id)
+		seed(`INSERT INTO zhiqi.principals(org_id,id,display_name,token_hash,expires_at,can_read,scope_id)
 			VALUES($1,$2,$3,$4,clock_timestamp()+interval '1 hour',$5,'connector_test')`, org, id, displayName, hash[:], canRead)
 		if isAdmin {
-			seed("INSERT INTO mcpguard.control_members(org_id,principal_id,is_admin) VALUES($1,$2,true)", org, id)
+			seed("INSERT INTO zhiqi.control_members(org_id,principal_id,is_admin) VALUES($1,$2,true)", org, id)
 		}
 		actor, err := store.VerifyToken(ctx, token)
 		if err != nil {

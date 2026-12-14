@@ -21,8 +21,8 @@ class LocalCredentialGuards(unittest.TestCase):
         self.stack.enter_context(patch.object(credentials, "STATE", self.state))
         self.stack.enter_context(patch.object(credentials, "_next_check", 0.0))
         self.stack.enter_context(patch.object(credentials, "_last_status", None))
-        self.cfg = {"container": credentials.DB, "MCPGUARD_AUTH_MODE": "dev-tokens",
-                    "MCPGUARD_LISTEN": "127.0.0.1:18080", "alice_token": "unit-test-private-token-" + "a" * 32}
+        self.cfg = {"container": credentials.DB, "ZHIQI_AUTH_MODE": "dev-tokens",
+                    "ZHIQI_LISTEN": "127.0.0.1:18080", "alice_token": "unit-test-private-token-" + "a" * 32}
         self.policy = credentials.default_policy(self.cfg)
 
     def enroll(self):
@@ -40,8 +40,8 @@ class LocalCredentialGuards(unittest.TestCase):
         self.assertNotIn(self.cfg["alice_token"], (self.state / credentials.POLICY).read_text())
 
     def test_refuses_other_server_or_auth_mode(self):
-        for key, value in (("container", "another-project"), ("MCPGUARD_LISTEN", "0.0.0.0:18080"),
-                           ("MCPGUARD_AUTH_MODE", "oauth-fixture"), ("alice_token", "short")):
+        for key, value in (("container", "another-project"), ("ZHIQI_LISTEN", "0.0.0.0:18080"),
+                           ("ZHIQI_AUTH_MODE", "oauth-fixture"), ("alice_token", "short")):
             with self.subTest(key=key), self.assertRaises(RuntimeError):
                 credentials.default_policy({**self.cfg, key: value})
 

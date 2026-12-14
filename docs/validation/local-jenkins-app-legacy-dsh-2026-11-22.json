@@ -6,10 +6,10 @@
     "transport": "streamable-http",
     "runtimeVersion": "0.2.2-rc.5",
     "registeredTools": [
-      "mcp__mcpguard_ra18__jenkins_describe_job_aa91f4733628",
-      "mcp__mcpguard_ra18__jenkins_get_queue_55510e29e503",
-      "mcp__mcpguard_ra18__jenkins_list_jobs_537dbfa3ca5c",
-      "mcp__mcpguard_ra18__jenkins_submit_build_7ddc847837be"
+      "mcp__zhiqi_ra18__jenkins_describe_job_aa91f4733628",
+      "mcp__zhiqi_ra18__jenkins_get_queue_55510e29e503",
+      "mcp__zhiqi_ra18__jenkins_list_jobs_537dbfa3ca5c",
+      "mcp__zhiqi_ra18__jenkins_submit_build_7ddc847837be"
     ]
   },
   "parameterNames": {

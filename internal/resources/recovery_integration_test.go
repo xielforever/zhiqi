@@ -15,13 +15,13 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 func newRecoveryFixture(t *testing.T) *provisionFixture {
 	t.Helper()
-	path := os.Getenv("MCPGUARD_RA_CONFIG")
+	path := os.Getenv("ZHIQI_RA_CONFIG")
 	if path == "" {
 		t.Skip("explicit RA-06 fixture required")
 	}
@@ -46,13 +46,13 @@ func recoveryDue(t *testing.T, f *provisionFixture, out v02.AccessStatusResult) 
 	defer rollback(tx)
 	// Fault injection uses only the isolated fixture administrator. Workers do
 	// not have DDL rights or an API for shortening leases/backoff.
-	if _, e = tx.Exec(f.ctx, "ALTER TABLE mcpguard_ra.provision_recovery DISABLE TRIGGER provision_recovery_guard"); e != nil {
+	if _, e = tx.Exec(f.ctx, "ALTER TABLE zhiqi_ra.provision_recovery DISABLE TRIGGER provision_recovery_guard"); e != nil {
 		t.Fatal(e)
 	}
-	if _, e = tx.Exec(f.ctx, `UPDATE mcpguard_ra.provision_recovery l SET lease_until=clock_timestamp()-interval '1 second',next_attempt_at=clock_timestamp()-interval '1 second' FROM mcpguard_ra.provisioning_jobs j WHERE (j.org_id,j.job_id)=(l.org_id,l.job_id) AND j.org_id=$1 AND j.grant_id=$2`, out.Request.OrgID, out.Grant.GrantID); e != nil {
+	if _, e = tx.Exec(f.ctx, `UPDATE zhiqi_ra.provision_recovery l SET lease_until=clock_timestamp()-interval '1 second',next_attempt_at=clock_timestamp()-interval '1 second' FROM zhiqi_ra.provisioning_jobs j WHERE (j.org_id,j.job_id)=(l.org_id,l.job_id) AND j.org_id=$1 AND j.grant_id=$2`, out.Request.OrgID, out.Grant.GrantID); e != nil {
 		t.Fatal(e)
 	}
-	if _, e = tx.Exec(f.ctx, "ALTER TABLE mcpguard_ra.provision_recovery ENABLE TRIGGER provision_recovery_guard"); e != nil {
+	if _, e = tx.Exec(f.ctx, "ALTER TABLE zhiqi_ra.provision_recovery ENABLE TRIGGER provision_recovery_guard"); e != nil {
 		t.Fatal(e)
 	}
 	if tx.Commit(f.ctx) != nil {
@@ -68,7 +68,7 @@ func frozenWork(t *testing.T, f *provisionFixture, out v02.AccessStatusResult) *
 	defer rollback(tx)
 	work := &provisionWork{Plan: v02.ProvisioningPlan{OrgID: out.Request.OrgID, GrantID: out.Grant.GrantID}}
 	var cipher []byte
-	if e = tx.QueryRow(f.ctx, "SELECT job_id::text,account_id::text,plan_hash,plan_ciphertext FROM mcpguard_ra.provisioning_jobs WHERE org_id=$1 AND grant_id=$2", out.Request.OrgID, out.Grant.GrantID).Scan(&work.Plan.JobID, &work.Plan.AccountID, &work.Hash, &cipher); e != nil {
+	if e = tx.QueryRow(f.ctx, "SELECT job_id::text,account_id::text,plan_hash,plan_ciphertext FROM zhiqi_ra.provisioning_jobs WHERE org_id=$1 AND grant_id=$2", out.Request.OrgID, out.Grant.GrantID).Scan(&work.Plan.JobID, &work.Plan.AccountID, &work.Hash, &cipher); e != nil {
 		t.Fatal(e)
 	}
 	if e = f.worker.loadFrozenWork(f.ctx, tx, work, cipher); e != nil {
@@ -162,15 +162,15 @@ func faults(f *provisionFixture) *recoveryFaultProvider {
 // This entry point exists only in test binaries. No production crash hooks,
 // caller-selected management operation or marker path are exposed by the CLI.
 func TestRecoveryCrashProcessHelper(t *testing.T) {
-	mode := os.Getenv("MCPGUARD_RECOVERY_HELPER")
+	mode := os.Getenv("ZHIQI_RECOVERY_HELPER")
 	if mode == "" {
 		return
 	}
-	key, e := base64.StdEncoding.DecodeString(os.Getenv("MCPGUARD_ENCRYPTION_KEY"))
+	key, e := base64.StdEncoding.DecodeString(os.Getenv("ZHIQI_ENCRYPTION_KEY"))
 	if e != nil {
 		t.Fatal("private helper key unavailable")
 	}
-	planKey, e := base64.StdEncoding.DecodeString(os.Getenv("MCPGUARD_PLAN_KEY"))
+	planKey, e := base64.StdEncoding.DecodeString(os.Getenv("ZHIQI_PLAN_KEY"))
 	if e != nil {
 		t.Fatal("private helper key unavailable")
 	}
@@ -179,7 +179,7 @@ func TestRecoveryCrashProcessHelper(t *testing.T) {
 		t.Fatal("private helper vault unavailable")
 	}
 	ctx := context.Background()
-	store, e := metadata.Open(ctx, os.Getenv("MCPGUARD_TEST_PROVISIONER_DSN"), vault)
+	store, e := metadata.Open(ctx, os.Getenv("ZHIQI_TEST_PROVISIONER_DSN"), vault)
 	if e != nil {
 		t.Fatal("helper metadata unavailable")
 	}
@@ -188,7 +188,7 @@ func TestRecoveryCrashProcessHelper(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	private, e := LoadProviderPrivate(os.Getenv("MCPGUARD_RA_PROVISION_CONFIG"))
+	private, e := LoadProviderPrivate(os.Getenv("ZHIQI_RA_PROVISION_CONFIG"))
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -196,7 +196,7 @@ func TestRecoveryCrashProcessHelper(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	org, grant := os.Getenv("MCPGUARD_RECOVERY_ORG"), os.Getenv("MCPGUARD_RECOVERY_GRANT")
+	org, grant := os.Getenv("ZHIQI_RECOVERY_ORG"), os.Getenv("ZHIQI_RECOVERY_GRANT")
 	var work *provisionWork
 	if mode == "after_cleanup" {
 		claim, e := w.claimRecovery(ctx, org, grant)
@@ -224,7 +224,7 @@ func TestRecoveryCrashProcessHelper(t *testing.T) {
 		}
 	}
 	raw, _ := json.Marshal(map[string]string{"jobId": work.Plan.JobID, "accountId": work.Plan.AccountID, "planHash": work.Hash})
-	if os.WriteFile(os.Getenv("MCPGUARD_RECOVERY_MARKER"), raw, 0600) != nil {
+	if os.WriteFile(os.Getenv("ZHIQI_RECOVERY_MARKER"), raw, 0600) != nil {
 		t.Fatal("helper checkpoint unavailable")
 	}
 	<-time.NewTimer(10 * time.Minute).C
@@ -237,7 +237,7 @@ func crashHelper(t *testing.T, f *provisionFixture, out v02.AccessStatusResult, 
 	}
 	marker := filepath.Join(t.TempDir(), "checkpoint.json")
 	cmd := exec.Command(binary, "-test.run=^TestRecoveryCrashProcessHelper$")
-	cmd.Env = append(os.Environ(), "MCPGUARD_RECOVERY_HELPER="+mode, "MCPGUARD_RECOVERY_ORG="+out.Request.OrgID, "MCPGUARD_RECOVERY_GRANT="+out.Grant.GrantID, "MCPGUARD_RECOVERY_MARKER="+marker)
+	cmd.Env = append(os.Environ(), "ZHIQI_RECOVERY_HELPER="+mode, "ZHIQI_RECOVERY_ORG="+out.Request.OrgID, "ZHIQI_RECOVERY_GRANT="+out.Grant.GrantID, "ZHIQI_RECOVERY_MARKER="+marker)
 	log, e := os.Create(filepath.Join(t.TempDir(), "crashed-process.log"))
 	if e != nil {
 		t.Fatal(e)
@@ -320,7 +320,7 @@ func TestProvisionRecoveryIntegration(t *testing.T) {
 		recoveryDue(t, f, out)
 		recovered(t, f, out, "VERIFIED")
 		var n int
-		if f.native[1].QueryRow(f.ctx, "SELECT count(*) FROM mcpguard_provision.accounts WHERE account_id=$1", work.Plan.AccountID).Scan(&n) != nil || n != 1 || wrapped.creates.Load() != 1 {
+		if f.native[1].QueryRow(f.ctx, "SELECT count(*) FROM zhiqi_provision.accounts WHERE account_id=$1", work.Plan.AccountID).Scan(&n) != nil || n != 1 || wrapped.creates.Load() != 1 {
 			t.Fatal("unknown outcome created another native identity")
 		}
 	})
@@ -383,7 +383,7 @@ func TestProvisionRecoveryIntegration(t *testing.T) {
 		if wrapped.inspects.Load() != 1 || wrapped.creates.Load() != 0 || job.Recovery.Attempts != 1 {
 			t.Fatal("concurrent recovery duplicated native work")
 		}
-		if _, e = f.worker.Access.Catalog.Store.Pool.Exec(f.ctx, "UPDATE mcpguard_ra.provisioning_jobs SET failure_code='STALE' WHERE org_id=$1 AND job_id=$2", out.Request.OrgID, work.Plan.JobID); e == nil {
+		if _, e = f.worker.Access.Catalog.Store.Pool.Exec(f.ctx, "UPDATE zhiqi_ra.provisioning_jobs SET failure_code='STALE' WHERE org_id=$1 AND job_id=$2", out.Request.OrgID, work.Plan.JobID); e == nil {
 			t.Fatal("unleased result mutation succeeded")
 		}
 	})
@@ -455,12 +455,12 @@ func TestProvisionRecoveryIntegration(t *testing.T) {
 			}
 			switch mode {
 			case "access_removed":
-				_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.resource_access SET can_request=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", out.Request.OrgID, out.Grant.SubjectID, out.Grant.ResourceID)
+				_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.resource_access SET can_request=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", out.Request.OrgID, out.Grant.SubjectID, out.Grant.ResourceID)
 			case "target_changed":
 				f.config.Targets[index].Version = "2"
 				f.apply(t)
 			case "subject_disabled":
-				_, e = f.admin.Exec(f.ctx, "UPDATE mcpguard.principals SET enabled=false WHERE org_id=$1 AND id=$2", out.Request.OrgID, out.Grant.SubjectID)
+				_, e = f.admin.Exec(f.ctx, "UPDATE zhiqi.principals SET enabled=false WHERE org_id=$1 AND id=$2", out.Request.OrgID, out.Grant.SubjectID)
 			case "expired":
 				f.awaitDeadline(t, out.Grant.ExpiresAt)
 			}
@@ -472,7 +472,7 @@ func TestProvisionRecoveryIntegration(t *testing.T) {
 			recovered(t, f, out, "CLEANED")
 			assertOwnedCleaned(t, f, work, index)
 			var state string
-			if f.admin.QueryRow(f.ctx, "SELECT state FROM mcpguard_ra.access_grant_heads WHERE org_id=$1 AND grant_id=$2", out.Request.OrgID, out.Grant.GrantID).Scan(&state) != nil || (state != "REVOKED" && state != "EXPIRED") {
+			if f.admin.QueryRow(f.ctx, "SELECT state FROM zhiqi_ra.access_grant_heads WHERE org_id=$1 AND grant_id=$2", out.Request.OrgID, out.Grant.GrantID).Scan(&state) != nil || (state != "REVOKED" && state != "EXPIRED") {
 				t.Fatal("late account escaped authorization termination")
 			}
 		})
@@ -489,7 +489,7 @@ func TestProvisionRecoveryIntegration(t *testing.T) {
 		}
 		wrapped := faults(f)
 		wrapped.afterInspect = func() {
-			if _, e := f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.resource_access SET can_request=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", out.Request.OrgID, out.Grant.SubjectID, out.Grant.ResourceID); e != nil {
+			if _, e := f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.resource_access SET can_request=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", out.Request.OrgID, out.Grant.SubjectID, out.Grant.ResourceID); e != nil {
 				t.Fatal(e)
 			}
 		}
@@ -509,7 +509,7 @@ func TestProvisionRecoveryIntegration(t *testing.T) {
 				t.Fatal(e)
 			}
 			if revoked {
-				if _, e := f.admin.Exec(f.ctx, "UPDATE mcpguard_ra.resource_access SET can_request=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", out.Request.OrgID, out.Grant.SubjectID, out.Grant.ResourceID); e != nil {
+				if _, e := f.admin.Exec(f.ctx, "UPDATE zhiqi_ra.resource_access SET can_request=false WHERE org_id=$1 AND principal_id=$2 AND resource_id=$3", out.Request.OrgID, out.Grant.SubjectID, out.Grant.ResourceID); e != nil {
 					t.Fatal(e)
 				}
 			}
@@ -613,7 +613,7 @@ func TestProvisionRecoveryIntegration(t *testing.T) {
 		wrapped.rejectVerify = false
 		work := frozenWork(t, f, out)
 		suffix := strings.ReplaceAll(out.Request.OrgID, "-", "")
-		sql := `CREATE FUNCTION mcpguard_ra.fail_recovery_` + suffix + `() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.org_id='` + out.Request.OrgID + `' AND NEW.event_type='OWNED_TEMPLATE_PRIVILEGES_REMOVED' THEN RAISE EXCEPTION 'injected recovery audit failure';END IF;RETURN NEW;END $$;CREATE TRIGGER fail_recovery_` + suffix + ` BEFORE INSERT ON mcpguard_ra.provision_attempt_events FOR EACH ROW EXECUTE FUNCTION mcpguard_ra.fail_recovery_` + suffix + `();`
+		sql := `CREATE FUNCTION zhiqi_ra.fail_recovery_` + suffix + `() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.org_id='` + out.Request.OrgID + `' AND NEW.event_type='OWNED_TEMPLATE_PRIVILEGES_REMOVED' THEN RAISE EXCEPTION 'injected recovery audit failure';END IF;RETURN NEW;END $$;CREATE TRIGGER fail_recovery_` + suffix + ` BEFORE INSERT ON zhiqi_ra.provision_attempt_events FOR EACH ROW EXECUTE FUNCTION zhiqi_ra.fail_recovery_` + suffix + `();`
 		if _, e := f.admin.Exec(f.ctx, sql); e != nil {
 			t.Fatal("recovery fault setup failed")
 		}
@@ -623,11 +623,11 @@ func TestProvisionRecoveryIntegration(t *testing.T) {
 		}
 		assertOwnedCleaned(t, f, work, 0)
 		var state string
-		_ = f.admin.QueryRow(f.ctx, "SELECT state FROM mcpguard_ra.provisioning_jobs WHERE org_id=$1 AND job_id=$2", out.Request.OrgID, work.Plan.JobID).Scan(&state)
+		_ = f.admin.QueryRow(f.ctx, "SELECT state FROM zhiqi_ra.provisioning_jobs WHERE org_id=$1 AND job_id=$2", out.Request.OrgID, work.Plan.JobID).Scan(&state)
 		if state != "CLEANUP_PENDING" {
 			t.Fatal("unaudited cleanup result committed")
 		}
-		if _, e := f.admin.Exec(f.ctx, "DROP TRIGGER fail_recovery_"+suffix+" ON mcpguard_ra.provision_attempt_events"); e != nil {
+		if _, e := f.admin.Exec(f.ctx, "DROP TRIGGER fail_recovery_"+suffix+" ON zhiqi_ra.provision_attempt_events"); e != nil {
 			t.Fatal(e)
 		}
 		recoveryDue(t, f, out)

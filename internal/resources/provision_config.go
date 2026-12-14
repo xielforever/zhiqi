@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
 )
 
 // ImportProvisioning is administrative only. Management secrets are supplied to
@@ -27,7 +27,7 @@ func ImportProvisioning(ctx context.Context, dsn string, raw []byte) error {
 	}
 	defer rollback(tx)
 	var epoch int64
-	if e = tx.QueryRow(ctx, "SELECT mcpguard.lock_auth_epoch_exclusive($1)", org).Scan(&epoch); e != nil {
+	if e = tx.QueryRow(ctx, "SELECT zhiqi.lock_auth_epoch_exclusive($1)", org).Scan(&epoch); e != nil {
 		return e
 	}
 	for _, target := range cfg.Targets {
@@ -35,7 +35,7 @@ func ImportProvisioning(ctx context.Context, dsn string, raw []byte) error {
 			return ErrDenied
 		}
 		var resourceRaw, profileRaw []byte
-		e = tx.QueryRow(ctx, `SELECT r.definition,p.definition FROM mcpguard_ra.resource_versions r JOIN mcpguard_ra.profile_versions p ON (p.org_id,p.resource_id)=(r.org_id,r.resource_id) WHERE r.org_id=$1 AND r.resource_id=$2 AND r.version=$3 AND p.profile_id=$4 AND p.version=$5`, org, target.ResourceID, target.ResourceVersion, target.ProfileID, target.ProfileVersion).Scan(&resourceRaw, &profileRaw)
+		e = tx.QueryRow(ctx, `SELECT r.definition,p.definition FROM zhiqi_ra.resource_versions r JOIN zhiqi_ra.profile_versions p ON (p.org_id,p.resource_id)=(r.org_id,r.resource_id) WHERE r.org_id=$1 AND r.resource_id=$2 AND r.version=$3 AND p.profile_id=$4 AND p.version=$5`, org, target.ResourceID, target.ResourceVersion, target.ProfileID, target.ProfileVersion).Scan(&resourceRaw, &profileRaw)
 		var r v02.ResourceVersion
 		var p v02.PermissionProfile
 		if e != nil || v02.Decode("ResourceVersion", resourceRaw, &r) != nil || v02.Decode("PermissionProfile", profileRaw, &p) != nil {
@@ -58,7 +58,7 @@ func ImportProvisioning(ctx context.Context, dsn string, raw []byte) error {
 			return ErrDenied
 		}
 		var targetExists bool
-		e = tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM mcpguard_ra.provision_targets WHERE org_id=$1 AND resource_id=$2 AND resource_version=$3 AND profile_id=$4 AND profile_version=$5)", org, registration.ResourceID, registration.ResourceVersion, registration.ProfileID, registration.ProfileVersion).Scan(&targetExists)
+		e = tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM zhiqi_ra.provision_targets WHERE org_id=$1 AND resource_id=$2 AND resource_version=$3 AND profile_id=$4 AND profile_version=$5)", org, registration.ResourceID, registration.ResourceVersion, registration.ProfileID, registration.ProfileVersion).Scan(&targetExists)
 		if e != nil || !targetExists {
 			return ErrDenied
 		}
@@ -81,7 +81,7 @@ func putProvisionConfig(ctx context.Context, tx pgx.Tx, table string, key []any,
 	var same bool
 	idx := len(key) + 1
 	args := append(append([]any{}, key...), value)
-	e := tx.QueryRow(ctx, "SELECT version,definition=$"+strconvI(idx)+"::jsonb FROM mcpguard_ra."+table+" WHERE "+where, args...).Scan(&oldVersion, &same)
+	e := tx.QueryRow(ctx, "SELECT version,definition=$"+strconvI(idx)+"::jsonb FROM zhiqi_ra."+table+" WHERE "+where, args...).Scan(&oldVersion, &same)
 	if e == nil {
 		if same {
 			return nil
@@ -90,7 +90,7 @@ func putProvisionConfig(ctx context.Context, tx pgx.Tx, table string, key []any,
 			return ErrConflict
 		}
 		values := append(append([]any{}, key...), version, enabled, value)
-		_, e = tx.Exec(ctx, "UPDATE mcpguard_ra."+table+" SET version=$"+strconvI(idx)+",enabled=$"+strconvI(idx+1)+",definition=$"+strconvI(idx+2)+" WHERE "+where, values...)
+		_, e = tx.Exec(ctx, "UPDATE zhiqi_ra."+table+" SET version=$"+strconvI(idx)+",enabled=$"+strconvI(idx+1)+",definition=$"+strconvI(idx+2)+" WHERE "+where, values...)
 		return e
 	}
 	if !errors.Is(e, pgx.ErrNoRows) {
@@ -104,6 +104,6 @@ func putProvisionConfig(ctx context.Context, tx pgx.Tx, table string, key []any,
 		}
 		marks += "$" + strconvI(i+1)
 	}
-	_, e = tx.Exec(ctx, "INSERT INTO mcpguard_ra."+table+"("+columns+",version,enabled,definition) VALUES("+marks+")", values...)
+	_, e = tx.Exec(ctx, "INSERT INTO zhiqi_ra."+table+"("+columns+",version,enabled,definition) VALUES("+marks+")", values...)
 	return e
 }

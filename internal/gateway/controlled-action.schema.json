@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "MCPGuard action control tools output v1",
+  "title": "zhiqi action control tools output v1",
   "description": "Public structured results of action.status/resume/cancel. Distinct from business ToolResult; an in-progress execution returns an ActionView, never a fake FINAL result.",
   "type": "object",
   "oneOf": [
@@ -427,7 +427,7 @@
     },
     "toolResult": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "title": "MCPGuard business tool structured result v1",
+      "title": "zhiqi business tool structured result v1",
       "description": "Design contract only. Validates structuredContent, not the MCP wire wrapper or authorization. No remote schema retrieval.",
       "oneOf": [
         {
@@ -1015,7 +1015,7 @@
     },
     "actionView": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "title": "MCPGuard authorized ActionView v1",
+      "title": "zhiqi authorized ActionView v1",
       "type": "object",
       "additionalProperties": false,
       "required": [

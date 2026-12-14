@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 func TestNotificationSSRFValidation(t *testing.T) {
@@ -43,7 +43,7 @@ func TestNotificationSSRFValidation(t *testing.T) {
 		"https://open.feishu.cn/open-apis/bot/v2/hook/123456",
 		"https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=abc",
 		"https://oapi.dingtalk.com/robot/send?access_token=xyz",
-		"https://hooks.example.com/mcpguard",
+		"https://hooks.example.com/zhiqi",
 	}
 	for _, raw := range allowed {
 		if err := validateNotificationURL(raw, false); err != nil {
@@ -210,8 +210,8 @@ func TestChannelDeliverAllProviders(t *testing.T) {
 		var gotBody []byte
 		var gotTS, gotSig string
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			gotTS = r.Header.Get("X-MCPGuard-Timestamp")
-			gotSig = r.Header.Get("X-MCPGuard-Signature")
+			gotTS = r.Header.Get("X-zhiqi-Timestamp")
+			gotSig = r.Header.Get("X-zhiqi-Signature")
 			gotBody, _ = io.ReadAll(r.Body)
 			w.WriteHeader(http.StatusAccepted)
 		}))

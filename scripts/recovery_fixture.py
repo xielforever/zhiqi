@@ -5,12 +5,12 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('provision_base',ROOT/'scripts/provision_fixture.py')
 provision=importlib.util.module_from_spec(spec);spec.loader.exec_module(provision);base=provision.base
-STATE_ROOT=Path.home()/'.local/state/mcpguard-ra06';STATE_ROOT.mkdir(parents=True,exist_ok=True,mode=0o700);os.chmod(STATE_ROOT,0o700)
+STATE_ROOT=Path.home()/'.local/state/zhiqi-ra06';STATE_ROOT.mkdir(parents=True,exist_ok=True,mode=0o700);os.chmod(STATE_ROOT,0o700)
 base.BUILD=ROOT/'.dev/ra06-build';base.POINTER=ROOT/'.dev/ra06-latest';base.Path=lambda *parts:STATE_ROOT if parts==('/tmp',) else Path(*parts)
 def build():
     base.BUILD.mkdir(parents=True,exist_ok=True)
     commands=['python3 scripts/generate_v02_contracts.py --check']
-    for name in ('mcpguard','mcpguard-catalog','mcpguard-connect','mcpguard-demo-http','mcpguard-provision'):
+    for name in ('zhiqi','zhiqi-catalog','zhiqi-connect','zhiqi-demo-http','zhiqi-provision'):
         commands.append(f'go build -p 2 -o .dev/ra06-build/{name} ./cmd/{name}')
     commands.append('go test -c -o .dev/ra06-build/resources.test ./internal/resources')
     provision.original_runner(['sh','-c',' && '.join(commands)])
@@ -20,7 +20,7 @@ def prepare():
     print(json.dumps({'phase':'RA-06','runId':cfg['runId'],'privateState':str(state),'legacyScenesChanged':False}))
 def smoke():
     state,cfg=base.selected();env=base.dev.runtime_env(cfg)
-    env|={'MCPGUARD_TEST_STATE':str(state),'MCPGUARD_TEST_BINARY':str(base.BUILD/'mcpguard'),'MCPGUARD_TEST_CONNECT_BINARY':str(base.BUILD/'mcpguard-connect'),'MCPGUARD_TEST_PROVISION_BINARY':str(base.BUILD/'mcpguard-provision'),'MCPGUARD_TEST_RECOVERY_PROBE':str(base.BUILD/'resources.test')}
+    env|={'ZHIQI_TEST_STATE':str(state),'ZHIQI_TEST_BINARY':str(base.BUILD/'zhiqi'),'ZHIQI_TEST_CONNECT_BINARY':str(base.BUILD/'zhiqi-connect'),'ZHIQI_TEST_PROVISION_BINARY':str(base.BUILD/'zhiqi-provision'),'ZHIQI_TEST_RECOVERY_PROBE':str(base.BUILD/'resources.test')}
     result=subprocess.run([sys.executable,'tests/recovery_e2e.py'],cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     log=state/('recovery-wire-'+str(time.time_ns())+'.log');base.dev.write_private(log,result.stdout)
     if result.returncode:raise SystemExit('RA-06 process verification failed; private evidence: '+str(log))

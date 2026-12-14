@@ -62,7 +62,7 @@ func WriteNew(dir, name string, data []byte) error {
 	if CheckNew(dir, name) != nil {
 		return ErrPrivate
 	}
-	f, e := os.CreateTemp(dir, ".mcpguard-incoming-*")
+	f, e := os.CreateTemp(dir, ".zhiqi-incoming-*")
 	if e != nil {
 		return ErrPrivate
 	}
@@ -126,7 +126,7 @@ func Replace(dir, name string, data []byte) error {
 	} else if !os.IsNotExist(e) {
 		return ErrPrivate
 	}
-	f, e := os.CreateTemp(dir, ".mcpguard-state-*")
+	f, e := os.CreateTemp(dir, ".zhiqi-state-*")
 	if e != nil {
 		return ErrPrivate
 	}
@@ -151,7 +151,7 @@ func Lock(dir string) (func(), error) {
 	if CheckDir(dir) != nil {
 		return nil, ErrPrivate
 	}
-	path := filepath.Join(dir, ".mcpguard-cache.lock")
+	path := filepath.Join(dir, ".zhiqi-cache.lock")
 	if info, e := os.Lstat(path); e == nil {
 		if !info.Mode().IsRegular() || reparse(path) || privateSecurity(path, info) != nil {
 			return nil, ErrPrivate
@@ -189,7 +189,7 @@ func CleanupTemps(dir string, max int) error {
 		return ErrPrivate
 	}
 	for _, item := range items {
-		if !strings.HasPrefix(item.Name(), ".mcpguard-incoming-") && !strings.HasPrefix(item.Name(), ".mcpguard-state-") {
+		if !strings.HasPrefix(item.Name(), ".zhiqi-incoming-") && !strings.HasPrefix(item.Name(), ".zhiqi-state-") {
 			continue
 		}
 		path := filepath.Join(dir, item.Name())

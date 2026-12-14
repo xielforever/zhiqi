@@ -17,9 +17,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/xielforever/MCPGuard/internal/controlled"
-	"github.com/xielforever/MCPGuard/internal/metadata"
-	"github.com/xielforever/MCPGuard/internal/runtimeconfig"
+	"github.com/xielforever/zhiqi/internal/controlled"
+	"github.com/xielforever/zhiqi/internal/metadata"
+	"github.com/xielforever/zhiqi/internal/runtimeconfig"
 )
 
 type fixture struct {
@@ -34,7 +34,7 @@ type fixture struct {
 
 func setup(t *testing.T) *fixture {
 	t.Helper()
-	if os.Getenv("MCPGUARD_NATIVE_CONFIG") == "" || os.Getenv("MCPGUARD_TEST_METADATA_ADMIN_DSN") == "" {
+	if os.Getenv("ZHIQI_NATIVE_CONFIG") == "" || os.Getenv("ZHIQI_TEST_METADATA_ADMIN_DSN") == "" {
 		t.Skip("isolated controlled fixture required")
 	}
 	ctx := context.Background()
@@ -51,22 +51,22 @@ func setup(t *testing.T) *fixture {
 		t.Fatal(e)
 	}
 	t.Cleanup(store.Close)
-	admin, e := pgx.Connect(ctx, os.Getenv("MCPGUARD_TEST_METADATA_ADMIN_DSN"))
+	admin, e := pgx.Connect(ctx, os.Getenv("ZHIQI_TEST_METADATA_ADMIN_DSN"))
 	if e != nil {
 		t.Fatal(e)
 	}
 	t.Cleanup(func() { admin.Close(ctx) })
-	business, e := pgx.Connect(ctx, os.Getenv("MCPGUARD_TEST_BUSINESS_ADMIN_DSN"))
+	business, e := pgx.Connect(ctx, os.Getenv("ZHIQI_TEST_BUSINESS_ADMIN_DSN"))
 	if e != nil {
 		t.Fatal(e)
 	}
 	t.Cleanup(func() { business.Close(ctx) })
 	org := uuid.NewString()
-	_, e = admin.Exec(ctx, `INSERT INTO mcpguard.authorization_heads(org_id) VALUES($1);`, org)
+	_, e = admin.Exec(ctx, `INSERT INTO zhiqi.authorization_heads(org_id) VALUES($1);`, org)
 	if e != nil {
 		t.Fatal(e)
 	}
-	_, e = admin.Exec(ctx, `INSERT INTO mcpguard.control_heads(org_id) VALUES($1)`, org)
+	_, e = admin.Exec(ctx, `INSERT INTO zhiqi.control_heads(org_id) VALUES($1)`, org)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -79,7 +79,7 @@ func setup(t *testing.T) *fixture {
 		hash := sha256.Sum256([]byte(token))
 		scope := "t_" + strings.ReplaceAll(uuid.NewString(), "-", "")[:16]
 		can := i != 2
-		_, e = admin.Exec(ctx, `INSERT INTO mcpguard.principals(org_id,id,display_name,token_hash,expires_at,can_read,scope_id) VALUES($1,$2,$3,$4,clock_timestamp()+interval '1 day',$5,$6)`, org, id, name, hash[:], can, scope)
+		_, e = admin.Exec(ctx, `INSERT INTO zhiqi.principals(org_id,id,display_name,token_hash,expires_at,can_read,scope_id) VALUES($1,$2,$3,$4,clock_timestamp()+interval '1 day',$5,$6)`, org, id, name, hash[:], can, scope)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -104,12 +104,12 @@ func setup(t *testing.T) *fixture {
 		}
 	}
 	for _, resource := range []string{"demo.pg", "demo.redis", "demo.directory", "demo.inventory"} {
-		_, e = admin.Exec(ctx, `INSERT INTO mcpguard.control_resources VALUES($1,$2,$3,true)`, org, resource, uuid.NewString())
+		_, e = admin.Exec(ctx, `INSERT INTO zhiqi.control_resources VALUES($1,$2,$3,true)`, org, resource, uuid.NewString())
 		if e != nil {
 			t.Fatal(e)
 		}
 		for _, review := range []metadata.Principal{ps[0], ps[2]} {
-			_, e = admin.Exec(ctx, `INSERT INTO mcpguard.reviewer_grants VALUES($1,$2,$3,true)`, org, review.ID, resource)
+			_, e = admin.Exec(ctx, `INSERT INTO zhiqi.reviewer_grants VALUES($1,$2,$3,true)`, org, review.ID, resource)
 			if e != nil {
 				t.Fatal(e)
 			}
@@ -117,14 +117,14 @@ func setup(t *testing.T) *fixture {
 	}
 	for _, p := range ps[:2] {
 		for _, tool := range []string{"pg.update_demo_note", "redis.get_demo_note", "redis.set_demo_note", "directory.get_demo_office", "inventory.reserve_demo"} {
-			_, e = admin.Exec(ctx, `INSERT INTO mcpguard.tool_grants VALUES($1,$2,$3,true)`, org, p.ID, tool)
+			_, e = admin.Exec(ctx, `INSERT INTO zhiqi.tool_grants VALUES($1,$2,$3,true)`, org, p.ID, tool)
 			if e != nil {
 				t.Fatal(e)
 			}
 		}
 	}
 	for _, p := range []metadata.Principal{ps[0], ps[2]} {
-		_, e = admin.Exec(ctx, `INSERT INTO mcpguard.control_members VALUES($1,$2,true)`, org, p.ID)
+		_, e = admin.Exec(ctx, `INSERT INTO zhiqi.control_members VALUES($1,$2,true)`, org, p.ID)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -214,7 +214,7 @@ func TestControlledIntegration(t *testing.T) {
 			t.Fatal("key collision", e)
 		}
 		var count int
-		if e = f.admin.QueryRow(f.ctx, `SELECT count(*) FROM mcpguard.managed_executions WHERE org_id=$1 AND action_id=$2`, f.p.OrgID, id).Scan(&count); e != nil || count != 0 {
+		if e = f.admin.QueryRow(f.ctx, `SELECT count(*) FROM zhiqi.managed_executions WHERE org_id=$1 AND action_id=$2`, f.p.OrgID, id).Scan(&count); e != nil || count != 0 {
 			t.Fatal("approval dispatched", count, e)
 		}
 		var wg sync.WaitGroup
@@ -234,7 +234,7 @@ func TestControlledIntegration(t *testing.T) {
 		if e = f.business.QueryRow(f.ctx, `SELECT note,version::text FROM demo.items WHERE scope_id=$1 AND item_id='item_demo_1'`, f.p.ScopeID).Scan(&note, &version); e != nil || note != "approved value" || version != "2" {
 			t.Fatal(note, version, e)
 		}
-		if e = f.admin.QueryRow(f.ctx, `SELECT count(*) FROM mcpguard.managed_executions WHERE org_id=$1 AND action_id=$2`, f.p.OrgID, id).Scan(&count); e != nil || count != 1 {
+		if e = f.admin.QueryRow(f.ctx, `SELECT count(*) FROM zhiqi.managed_executions WHERE org_id=$1 AND action_id=$2`, f.p.OrgID, id).Scan(&count); e != nil || count != 1 {
 			t.Fatal(count, e)
 		}
 		for range 3 {
@@ -308,12 +308,12 @@ func TestControlledIntegration(t *testing.T) {
 					t.Fatal(e)
 				}
 			case "expire": // Use a transaction-local database trigger pause only in the isolated admin fixture.
-				_, e := f.admin.Exec(f.ctx, `ALTER TABLE mcpguard.managed_actions DISABLE TRIGGER managed_action_guard`)
+				_, e := f.admin.Exec(f.ctx, `ALTER TABLE zhiqi.managed_actions DISABLE TRIGGER managed_action_guard`)
 				if e != nil {
 					t.Fatal(e)
 				}
-				_, e = f.admin.Exec(f.ctx, `UPDATE mcpguard.managed_actions SET expires_at=clock_timestamp()-interval '1 second' WHERE org_id=$1 AND id=$2`, f.p.OrgID, id)
-				_, enable := f.admin.Exec(f.ctx, `ALTER TABLE mcpguard.managed_actions ENABLE TRIGGER managed_action_guard`)
+				_, e = f.admin.Exec(f.ctx, `UPDATE zhiqi.managed_actions SET expires_at=clock_timestamp()-interval '1 second' WHERE org_id=$1 AND id=$2`, f.p.OrgID, id)
+				_, enable := f.admin.Exec(f.ctx, `ALTER TABLE zhiqi.managed_actions ENABLE TRIGGER managed_action_guard`)
 				if e != nil || enable != nil {
 					t.Fatal(e, enable)
 				}
@@ -328,7 +328,7 @@ func TestControlledIntegration(t *testing.T) {
 		r := create(t, f, "redis.set_demo_note", map[string]any{"noteId": "help", "value": "never dispatch", "ttlSeconds": 60})
 		id := r["actionId"].(string)
 		approve(t, f, id)
-		_, e := f.admin.Exec(f.ctx, `UPDATE mcpguard.tool_grants SET allowed=false WHERE org_id=$1 AND principal_id=$2 AND tool_name='redis.set_demo_note'`, f.p.OrgID, f.p.ID)
+		_, e := f.admin.Exec(f.ctx, `UPDATE zhiqi.tool_grants SET allowed=false WHERE org_id=$1 AND principal_id=$2 AND tool_name='redis.set_demo_note'`, f.p.OrgID, f.p.ID)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -336,14 +336,14 @@ func TestControlledIntegration(t *testing.T) {
 		if e != nil || v["outcome"] != "NOT_RESUMABLE" {
 			t.Fatal(v, e)
 		}
-		_, e = f.admin.Exec(f.ctx, `UPDATE mcpguard.tool_grants SET allowed=true WHERE org_id=$1 AND principal_id=$2 AND tool_name='redis.set_demo_note'`, f.p.OrgID, f.p.ID)
+		_, e = f.admin.Exec(f.ctx, `UPDATE zhiqi.tool_grants SET allowed=true WHERE org_id=$1 AND principal_id=$2 AND tool_name='redis.set_demo_note'`, f.p.OrgID, f.p.ID)
 		if e != nil {
 			t.Fatal(e)
 		}
 	})
 	t.Run("deny-wins-and-allow-never-skips-write-approval", func(t *testing.T) {
 		id := uuid.NewString()
-		_, e := f.admin.Exec(f.ctx, `INSERT INTO mcpguard.control_rules VALUES($1,$2,'redis.set_demo_note','ALLOW','',true)`, f.p.OrgID, id)
+		_, e := f.admin.Exec(f.ctx, `INSERT INTO zhiqi.control_rules VALUES($1,$2,'redis.set_demo_note','ALLOW','',true)`, f.p.OrgID, id)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -352,14 +352,14 @@ func TestControlledIntegration(t *testing.T) {
 			t.Fatal(r)
 		}
 		deny := uuid.NewString()
-		_, e = f.admin.Exec(f.ctx, `INSERT INTO mcpguard.control_rules VALUES($1,$2,'redis.set_demo_note','DENY','',true)`, f.p.OrgID, deny)
+		_, e = f.admin.Exec(f.ctx, `INSERT INTO zhiqi.control_rules VALUES($1,$2,'redis.set_demo_note','DENY','',true)`, f.p.OrgID, deny)
 		if e != nil {
 			t.Fatal(e)
 		}
 		if _, e = f.s.Create(f.ctx, f.p, "redis.set_demo_note", []byte(`{"noteId":"help","value":"blocked","ttlSeconds":60}`)); !errors.Is(e, controlled.ErrDenied) {
 			t.Fatal(e)
 		}
-		_, e = f.admin.Exec(f.ctx, `DELETE FROM mcpguard.control_rules WHERE org_id=$1`, f.p.OrgID)
+		_, e = f.admin.Exec(f.ctx, `DELETE FROM zhiqi.control_rules WHERE org_id=$1`, f.p.OrgID)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -424,13 +424,13 @@ func TestControlledIntegration(t *testing.T) {
 	t.Run("database-guards", func(t *testing.T) {
 		r := create(t, f, "redis.set_demo_note", map[string]any{"noteId": "help", "value": "guard", "ttlSeconds": 60})
 		id := r["actionId"].(string)
-		if _, e := f.admin.Exec(f.ctx, `UPDATE mcpguard.managed_actions SET scope_id='scope_b' WHERE org_id=$1 AND id=$2`, f.p.OrgID, id); e == nil {
+		if _, e := f.admin.Exec(f.ctx, `UPDATE zhiqi.managed_actions SET scope_id='scope_b' WHERE org_id=$1 AND id=$2`, f.p.OrgID, id); e == nil {
 			t.Fatal("plan mutable")
 		}
-		if _, e := f.admin.Exec(f.ctx, `UPDATE mcpguard.managed_actions SET state='READY',revision=revision+1 WHERE org_id=$1 AND id=$2`, f.p.OrgID, id); e == nil {
+		if _, e := f.admin.Exec(f.ctx, `UPDATE zhiqi.managed_actions SET state='READY',revision=revision+1 WHERE org_id=$1 AND id=$2`, f.p.OrgID, id); e == nil {
 			t.Fatal("missing approval accepted")
 		}
-		if _, e := f.store.Pool.Exec(f.ctx, `DELETE FROM mcpguard.managed_audit WHERE org_id=$1`, f.p.OrgID); e == nil {
+		if _, e := f.store.Pool.Exec(f.ctx, `DELETE FROM zhiqi.managed_audit WHERE org_id=$1`, f.p.OrgID); e == nil {
 			t.Fatal("audit deletable")
 		}
 	})
@@ -571,17 +571,17 @@ func TestTelegramOutbox(t *testing.T) {
 	}
 	var state string
 	var attempts int
-	if e = f.admin.QueryRow(f.ctx, `SELECT state,attempts FROM mcpguard.notification_outbox WHERE org_id=$1 AND action_id=$2`, f.p.OrgID, id).Scan(&state, &attempts); e != nil || state != "PENDING" || attempts != 1 {
+	if e = f.admin.QueryRow(f.ctx, `SELECT state,attempts FROM zhiqi.notification_outbox WHERE org_id=$1 AND action_id=$2`, f.p.OrgID, id).Scan(&state, &attempts); e != nil || state != "PENDING" || attempts != 1 {
 		t.Fatal(state, attempts, e)
 	}
-	_, e = f.admin.Exec(f.ctx, `UPDATE mcpguard.notification_outbox SET next_at=clock_timestamp() WHERE org_id=$1 AND action_id=$2`, f.p.OrgID, id)
+	_, e = f.admin.Exec(f.ctx, `UPDATE zhiqi.notification_outbox SET next_at=clock_timestamp() WHERE org_id=$1 AND action_id=$2`, f.p.OrgID, id)
 	if e != nil {
 		t.Fatal(e)
 	}
 	if e = n.Deliver(f.ctx); e != nil {
 		t.Fatal(e)
 	}
-	if e = f.admin.QueryRow(f.ctx, `SELECT state FROM mcpguard.notification_outbox WHERE org_id=$1 AND action_id=$2`, f.p.OrgID, id).Scan(&state); e != nil || state != "SENT" || calls.Load() != 2 {
+	if e = f.admin.QueryRow(f.ctx, `SELECT state FROM zhiqi.notification_outbox WHERE org_id=$1 AND action_id=$2`, f.p.OrgID, id).Scan(&state); e != nil || state != "SENT" || calls.Load() != 2 {
 		t.Fatal(state, calls.Load(), e)
 	}
 }

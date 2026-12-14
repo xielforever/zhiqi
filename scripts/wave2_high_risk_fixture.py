@@ -27,7 +27,7 @@ import ra18_client_fixture as suite
 
 
 ROOT = suite.ROOT
-BUILD = Path(os.environ.get('MCPGUARD_WAVE2_BUILD_DIR', ROOT / '.dev/wave2-high-risk-build')).resolve()
+BUILD = Path(os.environ.get('ZHIQI_WAVE2_BUILD_DIR', ROOT / '.dev/wave2-high-risk-build')).resolve()
 NATIVE_FIXTURE = ROOT / 'scripts/fixtures/w2_high_risk_orders.sql'
 RESOURCE = '40000000-0000-4000-8000-000000000001'
 CODE_TTL_SECONDS = 180
@@ -55,10 +55,10 @@ def startup_timeout(name, default):
 
 def configure(entry):
     fixture = suite.fixture
-    fixture.STATE_ROOT = Path.home() / '.local/state/mcpguard-wave2-high-risk'
+    fixture.STATE_ROOT = Path.home() / '.local/state/zhiqi-wave2-high-risk'
     fixture.BUILD = suite.BUILD = BUILD
-    if 'mcpguard-http-helper' not in fixture.BINARIES:
-        fixture.BINARIES += ('mcpguard-http-helper',)
+    if 'zhiqi-http-helper' not in fixture.BINARIES:
+        fixture.BINARIES += ('zhiqi-http-helper',)
     fixture.configure_fixture(False)
     fixture.base.POINTER = ROOT / '.dev' / f'wave2-high-risk-{entry}-latest'
 
@@ -68,19 +68,19 @@ class Scenario(suite.Scenario):
         super().__init__(state, config, entry, None)
         self.harness_install = harness_install
         self.receiver = receiver
-        self.gateway_startup_seconds = startup_timeout('MCPGUARD_WAVE2_GATEWAY_STARTUP_SECONDS', 45)
-        self.harness_startup_seconds = startup_timeout('MCPGUARD_WAVE2_HARNESS_STARTUP_SECONDS', 30)
+        self.gateway_startup_seconds = startup_timeout('ZHIQI_WAVE2_GATEWAY_STARTUP_SECONDS', 45)
+        self.harness_startup_seconds = startup_timeout('ZHIQI_WAVE2_HARNESS_STARTUP_SECONDS', 30)
         self.channel = 'WECOM' if entry == 'http' else 'FEISHU'
         origin = f'http://127.0.0.1:{receiver.server_port}'
         self.env.update({
-            'MCPGUARD_CONTEXT_TTL_SECONDS': str(CONTEXT_TTL_SECONDS),
-            'MCPGUARD_HIGH_RISK_WRITES': 'enabled',
-            'MCPGUARD_HIGH_RISK_RESOURCE_ID': RESOURCE,
-            'MCPGUARD_HIGH_RISK_REVIEWER_ID': self.report['reviewerId'],
-            'MCPGUARD_HIGH_RISK_CHANNEL': self.channel,
-            'MCPGUARD_HIGH_RISK_WECOM_URL': origin + '/wecom',
-            'MCPGUARD_HIGH_RISK_FEISHU_URL': origin + '/feishu',
-            'MCPGUARD_HIGH_RISK_CODE_TTL': f'{CODE_TTL_SECONDS}s',
+            'ZHIQI_CONTEXT_TTL_SECONDS': str(CONTEXT_TTL_SECONDS),
+            'ZHIQI_HIGH_RISK_WRITES': 'enabled',
+            'ZHIQI_HIGH_RISK_RESOURCE_ID': RESOURCE,
+            'ZHIQI_HIGH_RISK_REVIEWER_ID': self.report['reviewerId'],
+            'ZHIQI_HIGH_RISK_CHANNEL': self.channel,
+            'ZHIQI_HIGH_RISK_WECOM_URL': origin + '/wecom',
+            'ZHIQI_HIGH_RISK_FEISHU_URL': origin + '/feishu',
+            'ZHIQI_HIGH_RISK_CODE_TTL': f'{CODE_TTL_SECONDS}s',
         })
         self.report.update(clientSurface='DeepSeek Harness native MCP executor and private SDK handoff',
                            channel=self.channel, operations=[], codeTTLSeconds=CODE_TTL_SECONDS,
@@ -91,14 +91,14 @@ class Scenario(suite.Scenario):
     @contextmanager
     def harness_client(self):
         if self.entry == 'http':
-            result = self.invoke('mcpguard-http-helper', [
+            result = self.invoke('zhiqi-http-helper', [
                 'headers', *self.tool_args, '--auth-file', str(self.auth), '--directory', str(self.profile),
-            ], self.client_env | {'MCPGUARD_TOKEN': self.cfg['alice_token']})
+            ], self.client_env | {'ZHIQI_TOKEN': self.cfg['alice_token']})
             config = {'transport': 'streamable-http', 'url': self.endpoint, 'headers': json.loads(result.stdout)}
         else:
             config = {'transport': 'stdio', 'command': r'C:\Windows\System32\wsl.exe', 'args': [
                 '-d', 'Ubuntu-24.04', '--exec', '/usr/bin/python3', '-B', '-c', suite.HOST_LAUNCHER,
-                str(self.state / 'env.json'), str(BUILD / 'mcpguard-connect'), *self.tool_args,
+                str(self.state / 'env.json'), str(BUILD / 'zhiqi-connect'), *self.tool_args,
                 '--private-auth-file', str(self.auth), '--private-directory', str(self.profile),
             ]}
         self.transport = config
@@ -113,17 +113,17 @@ class Scenario(suite.Scenario):
         identity = 'mg_' + UUID(access['accountId']).hex
         self.check(identity == access['identity'], 'native fixture uses the provisioned write identity')
         self.query(NATIVE_FIXTURE.read_text(encoding='utf-8'), pg=0)
-        self.query(f'''GRANT USAGE ON SCHEMA mcpguard_w2_fixture TO {identity};
-          GRANT EXECUTE ON FUNCTION mcpguard_w2_fixture.update_order_amount(text,bigint),
-            mcpguard_w2_fixture.create_orders_index(text),
-            mcpguard_w2_fixture.delete_cancelled_order(text,bigint) TO {identity};''', pg=0)
+        self.query(f'''GRANT USAGE ON SCHEMA zhiqi_w2_fixture TO {identity};
+          GRANT EXECUTE ON FUNCTION zhiqi_w2_fixture.update_order_amount(text,bigint),
+            zhiqi_w2_fixture.create_orders_index(text),
+            zhiqi_w2_fixture.delete_cancelled_order(text,bigint) TO {identity};''', pg=0)
 
     def native_snapshot(self):
         return json.loads(self.query('''SELECT jsonb_build_object(
-          'orders',(SELECT jsonb_agg(to_jsonb(o) ORDER BY tenant_id,order_id) FROM mcpguard_w2_fixture.orders o),
+          'orders',(SELECT jsonb_agg(to_jsonb(o) ORDER BY tenant_id,order_id) FROM zhiqi_w2_fixture.orders o),
           'index',(SELECT jsonb_build_object('definition',pg_get_indexdef(i.indexrelid),'valid',i.indisvalid AND i.indisready)
-            FROM pg_index i WHERE i.indexrelid=to_regclass('mcpguard_w2_fixture.orders_shipping_lookup_idx')
-              AND i.indrelid=to_regclass('mcpguard_w2_fixture.orders')))''', pg=0))
+            FROM pg_index i WHERE i.indexrelid=to_regclass('zhiqi_w2_fixture.orders_shipping_lookup_idx')
+              AND i.indrelid=to_regclass('zhiqi_w2_fixture.orders')))''', pg=0))
 
     def plan(self, client, access, operation, target, version):
         plan = self.tool(client, 'pg.plan_high_risk', {
@@ -226,7 +226,7 @@ class Scenario(suite.Scenario):
         return {'transport': 'stdio', 'command': self.transport['command'], 'args': [
             '-d', 'Ubuntu-24.04', '--exec', '/usr/bin/python3', '-B', '-c',
             suite.HOST_LAUNCHER.replace('alice_token', 'bob_token'), str(self.state / 'env.json'),
-            str(BUILD / 'mcpguard-connect'), *self.tool_args,
+            str(BUILD / 'zhiqi-connect'), *self.tool_args,
         ]}
 
     def prepare_action(self, client, access, operation, target, version, reviewer, applicant, check_pending=False):
@@ -318,7 +318,7 @@ class Scenario(suite.Scenario):
         self.report['expiredCode'] = {'toolReceipt': private, 'audit': evidence}
 
     def run(self):
-        self.check(self.query("SELECT to_regnamespace('mcpguard_w2_fixture') IS NULL", pg=0) == 't',
+        self.check(self.query("SELECT to_regnamespace('zhiqi_w2_fixture') IS NULL", pg=0) == 't',
                    'the isolated orders database has no Wave 2 changes before this run')
         self.enroll()
         with self.gateway(startup_timeout=self.gateway_startup_seconds), self.harness_client() as client:
@@ -329,7 +329,7 @@ class Scenario(suite.Scenario):
             self.tool(client, 'pg.plan_high_risk', {'resourceId': access['resourceId'], 'credentialId': access['credentialId'],
                                                   'operation': OPERATIONS[0][0], 'target': OPERATIONS[0][1], 'expectedVersion': 1,
                                                   'note': 'cannot change the frozen operation'}, True)
-            self.check(self.native_snapshot() == before and self.query("SELECT count(*) FROM mcpguard_ra.high_risk_writes") == '0',
+            self.check(self.native_snapshot() == before and self.query("SELECT count(*) FROM zhiqi_ra.high_risk_writes") == '0',
                        'an extra tool argument is rejected before creating an action or changing native state')
             expiry_action, expiring_code, expiry = self.prepare_expiring_action(client, access, reviewer, applicant)
             for op, target, version in OPERATIONS:
@@ -355,7 +355,7 @@ def expected_snapshot(before, operation, target):
         row = next(row for row in after['orders'] if (row['tenant_id'], row['order_id']) == ('tenant_a', target))
         row.update(amount=120, version=2)
     elif operation == 'CREATE_ORDERS_INDEX':
-        after['index'] = {'definition': 'CREATE INDEX orders_shipping_lookup_idx ON mcpguard_w2_fixture.orders USING btree (shipping_code)',
+        after['index'] = {'definition': 'CREATE INDEX orders_shipping_lookup_idx ON zhiqi_w2_fixture.orders USING btree (shipping_code)',
                           'valid': True}
     elif operation == 'DELETE_CANCELLED_ORDER':
         after['orders'] = [row for row in after['orders'] if (row['tenant_id'], row['order_id']) != ('tenant_a', target)]
@@ -363,7 +363,7 @@ def expected_snapshot(before, operation, target):
 
 
 def fingerprints():
-    paths = tuple(BUILD / name for name in ('mcpguard', 'mcpguard-connect', 'mcpguard-http-helper')) + (NATIVE_FIXTURE,)
+    paths = tuple(BUILD / name for name in ('zhiqi', 'zhiqi-connect', 'zhiqi-http-helper')) + (NATIVE_FIXTURE,)
     paths += tuple(ROOT / 'scripts' / name for name in (
         'dsh-private-resume.mjs', 'dsh-tool-host.mjs', 'dsh_client.py', 'high_risk_notification_receiver.py',
         'ra18_client_fixture.py', 'wave2_high_risk_fixture.py',
@@ -400,7 +400,7 @@ def main():
         return
     harness = install_path()
     if not (harness / EXECUTABLE).is_file():
-        raise SystemExit('DeepSeek Harness installation unavailable; set MCPGUARD_DSH_INSTALL to its WSL path.')
+        raise SystemExit('DeepSeek Harness installation unavailable; set ZHIQI_DSH_INSTALL to its WSL path.')
     state, config = suite.fixture.base.selected()
     suite.fixture.base.dev.STATE = state
     candidate = fingerprints()

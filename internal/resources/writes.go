@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	v02 "github.com/xielforever/MCPGuard/internal/contracts/v02"
-	"github.com/xielforever/MCPGuard/internal/metadata"
+	v02 "github.com/xielforever/zhiqi/internal/contracts/v02"
+	"github.com/xielforever/zhiqi/internal/metadata"
 )
 
 // WriteStatus is the safe view of one controlled resource write. It never
@@ -121,7 +121,7 @@ func (s *WriteService) plan(ctx context.Context, p metadata.Principal, in v02.Up
 	}
 	planHash := s.Catalog.Store.Vault.Hash(plan)
 	expected, _ := strconv.ParseInt(string(in.ExpectedVersion), 10, 64)
-	_, e = tx.Exec(ctx, `INSERT INTO mcpguard_ra.write_requests(org_id,request_id,subject_id,resource_id,resource_version,binding_id,binding_version,credential_id,credential_revision,native_identity,secret_version,item_id,expected_version,auth_epoch,plan_hash,plan_ciphertext,state,request_key)
+	_, e = tx.Exec(ctx, `INSERT INTO zhiqi_ra.write_requests(org_id,request_id,subject_id,resource_id,resource_version,binding_id,binding_version,credential_id,credential_revision,native_identity,secret_version,item_id,expected_version,auth_epoch,plan_hash,plan_ciphertext,state,request_key)
  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'DEFERRED',$17)`,
 		p.OrgID, id, p.ID, in.ResourceID, snap.Resource.Version, snap.Binding.BindingID, snap.Binding.BindingVersion, in.CredentialID, row.revision, snap.Binding.NativeIdentity, snap.Binding.SecretVersion, in.ItemID, expected, epoch, planHash, s.Catalog.Store.Vault.Seal(plan, writeAAD(p, id)), requestKey)
 	if e != nil {
@@ -154,16 +154,16 @@ func (s *WriteService) Approve(ctx context.Context, p metadata.Principal, id str
 	}
 	defer rollback(tx)
 	var subject, resource, planHash, state string
-	if tx.QueryRow(ctx, `SELECT subject_id::text,resource_id::text,plan_hash,state FROM mcpguard_ra.write_requests WHERE org_id=$1 AND request_id=$2 FOR UPDATE`, p.OrgID, id).Scan(&subject, &resource, &planHash, &state) != nil {
+	if tx.QueryRow(ctx, `SELECT subject_id::text,resource_id::text,plan_hash,state FROM zhiqi_ra.write_requests WHERE org_id=$1 AND request_id=$2 FOR UPDATE`, p.OrgID, id).Scan(&subject, &resource, &planHash, &state) != nil {
 		return out, fmt.Errorf("approve load: %w", ErrDenied)
 	}
 	if subject == p.ID {
 		return out, fmt.Errorf("approve self: %w", ErrDenied)
 	}
 	var allowed bool
-	if tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM mcpguard_ra.access_reviewers WHERE org_id=$1 AND resource_id=$2 AND principal_id=$3 AND can_approve)`, p.OrgID, resource, p.ID).Scan(&allowed) != nil || !allowed {
+	if tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM zhiqi_ra.access_reviewers WHERE org_id=$1 AND resource_id=$2 AND principal_id=$3 AND can_approve)`, p.OrgID, resource, p.ID).Scan(&allowed) != nil || !allowed {
 		var total int
-		_ = tx.QueryRow(ctx, `SELECT count(*) FROM mcpguard_ra.access_reviewers WHERE org_id=$1 AND resource_id=$2`, p.OrgID, resource).Scan(&total)
+		_ = tx.QueryRow(ctx, `SELECT count(*) FROM zhiqi_ra.access_reviewers WHERE org_id=$1 AND resource_id=$2`, p.OrgID, resource).Scan(&total)
 		return out, fmt.Errorf("approve reviewer (org=%s resource=%s principal=%s total=%d): %w", p.OrgID, resource, p.ID, total, ErrDenied)
 	}
 	next, event := "REJECTED", "REJECTED"
@@ -180,7 +180,7 @@ func (s *WriteService) Approve(ctx context.Context, p metadata.Principal, id str
 	if e = s.recordHighRiskDecision(ctx, tx, p, id, subject, resource, planHash, approve); e != nil {
 		return out, e
 	}
-	tag, e := tx.Exec(ctx, `UPDATE mcpguard_ra.write_requests SET state=$3,decided_by=$4,decided_at=clock_timestamp(),decision_reason=$5 WHERE org_id=$1 AND request_id=$2 AND state='DEFERRED' AND subject_id<>$4`, p.OrgID, id, next, p.ID, reasonValue)
+	tag, e := tx.Exec(ctx, `UPDATE zhiqi_ra.write_requests SET state=$3,decided_by=$4,decided_at=clock_timestamp(),decision_reason=$5 WHERE org_id=$1 AND request_id=$2 AND state='DEFERRED' AND subject_id<>$4`, p.OrgID, id, next, p.ID, reasonValue)
 	if e != nil {
 		return out, fmt.Errorf("approve update: %w", e)
 	}
@@ -203,7 +203,7 @@ func (s *WriteService) Cancel(ctx context.Context, p metadata.Principal, id stri
 		return WriteStatus{SchemaVersion: "0.2"}, ErrUnavailable
 	}
 	defer rollback(tx)
-	tag, e := tx.Exec(ctx, `UPDATE mcpguard_ra.write_requests SET state='CANCELLED' WHERE org_id=$1 AND request_id=$2 AND subject_id=$3 AND state='DEFERRED'`, p.OrgID, id, p.ID)
+	tag, e := tx.Exec(ctx, `UPDATE zhiqi_ra.write_requests SET state='CANCELLED' WHERE org_id=$1 AND request_id=$2 AND subject_id=$3 AND state='DEFERRED'`, p.OrgID, id, p.ID)
 	if e != nil {
 		return WriteStatus{SchemaVersion: "0.2"}, ErrUnavailable
 	}
@@ -258,10 +258,10 @@ func (s *WriteService) resume(ctx context.Context, p metadata.Principal, id stri
 		return out, ErrUnavailable
 	}
 	var subject string
-	if e = tx.QueryRow(ctx, `UPDATE mcpguard_ra.write_requests SET state='EXECUTING' WHERE org_id=$1 AND request_id=$2 AND subject_id=$3 AND state='APPROVED' RETURNING subject_id::text`, p.OrgID, id, p.ID).Scan(&subject); e != nil {
+	if e = tx.QueryRow(ctx, `UPDATE zhiqi_ra.write_requests SET state='EXECUTING' WHERE org_id=$1 AND request_id=$2 AND subject_id=$3 AND state='APPROVED' RETURNING subject_id::text`, p.OrgID, id, p.ID).Scan(&subject); e != nil {
 		rollback(tx)
 		var state string
-		_ = s.Catalog.Store.Pool.QueryRow(ctx, `SELECT state FROM mcpguard_ra.write_requests WHERE org_id=$1 AND request_id=$2`, p.OrgID, id).Scan(&state)
+		_ = s.Catalog.Store.Pool.QueryRow(ctx, `SELECT state FROM zhiqi_ra.write_requests WHERE org_id=$1 AND request_id=$2`, p.OrgID, id).Scan(&state)
 		return out, fmt.Errorf("resume claim (state=%s): %w", state, ErrDenied)
 	}
 	if e = writeAudit(ctx, tx, p, id, "DISPATCH_INTENT"); e != nil {
@@ -347,7 +347,7 @@ func (s *WriteService) nativeUpdate(ctx context.Context, p metadata.Principal, s
 	if e != nil || snap.Binding.AccountID == nil ||
 		tx.QueryRow(call, writeRoleCheck, time.Now().UTC()).Scan(&login, &effective, &db, &oid, &safe) != nil ||
 		!safe || login != snap.Binding.NativeIdentity || effective != login || db != endpoint.Database ||
-		s.Catalog.Store.Pool.QueryRow(call, "SELECT role_oid::text FROM mcpguard_ra.native_observations WHERE org_id=$1 AND account_id=$2 ORDER BY observed_at LIMIT 1", p.OrgID, *snap.Binding.AccountID).Scan(&recordedOID) != nil || oid != recordedOID {
+		s.Catalog.Store.Pool.QueryRow(call, "SELECT role_oid::text FROM zhiqi_ra.native_observations WHERE org_id=$1 AND account_id=$2 ORDER BY observed_at LIMIT 1", p.OrgID, *snap.Binding.AccountID).Scan(&recordedOID) != nil || oid != recordedOID {
 		return "", ErrDenied
 	}
 	expected, e := strconv.ParseInt(string(in.ExpectedVersion), 10, 64)
@@ -415,7 +415,7 @@ func (s *WriteService) current(ctx context.Context, p metadata.Principal, snap S
 
 func (s *WriteService) row(ctx context.Context, p metadata.Principal, id string) (*writeRow, error) {
 	var r writeRow
-	e := s.Catalog.Store.Pool.QueryRow(ctx, `SELECT `+writeColumns+` FROM mcpguard_ra.write_requests WHERE org_id=$1 AND request_id=$2`, p.OrgID, id).Scan(&r.SubjectID, &r.ResourceID, &r.CredentialID, &r.ItemID, &r.ExpectedVersion, &r.NativeIdentity, &r.SecretVersion, &r.BindingID, &r.BindingVersion, &r.ResourceVersion, &r.CredentialRevision, &r.AuthEpoch, &r.State, &r.PlanCipher, &r.DecidedBy)
+	e := s.Catalog.Store.Pool.QueryRow(ctx, `SELECT `+writeColumns+` FROM zhiqi_ra.write_requests WHERE org_id=$1 AND request_id=$2`, p.OrgID, id).Scan(&r.SubjectID, &r.ResourceID, &r.CredentialID, &r.ItemID, &r.ExpectedVersion, &r.NativeIdentity, &r.SecretVersion, &r.BindingID, &r.BindingVersion, &r.ResourceVersion, &r.CredentialRevision, &r.AuthEpoch, &r.State, &r.PlanCipher, &r.DecidedBy)
 	if e != nil {
 		return nil, ErrDenied
 	}
@@ -424,7 +424,7 @@ func (s *WriteService) row(ctx context.Context, p metadata.Principal, id string)
 
 func (s *WriteService) OwnsAction(ctx context.Context, p metadata.Principal, id string) (bool, error) {
 	var owned bool
-	e := s.Catalog.Store.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM mcpguard_ra.write_requests WHERE org_id=$1 AND subject_id=$2 AND request_id=$3)`, p.OrgID, p.ID, id).Scan(&owned)
+	e := s.Catalog.Store.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM zhiqi_ra.write_requests WHERE org_id=$1 AND subject_id=$2 AND request_id=$3)`, p.OrgID, p.ID, id).Scan(&owned)
 	if e != nil {
 		return false, ErrUnavailable
 	}
@@ -441,11 +441,11 @@ func (s *WriteService) Status(ctx context.Context, p metadata.Principal, id stri
 	e := s.Catalog.Store.Pool.QueryRow(ctx, `SELECT w.state,w.resource_id::text,w.credential_id::text,w.item_id,w.expected_version,w.decided_by::text,
  w.created_at,l.expires_at,w.plan_hash,w.result_ciphertext IS NOT NULL,
  CASE WHEN h.auth_epoch=w.auth_epoch AND w.subject_id=$3 THEN w.result_ciphertext END
- FROM mcpguard_ra.write_requests w JOIN mcpguard_ra.credential_leases l USING(org_id,credential_id)
- JOIN mcpguard.authorization_heads h USING(org_id)
+ FROM zhiqi_ra.write_requests w JOIN zhiqi_ra.credential_leases l USING(org_id,credential_id)
+ JOIN zhiqi.authorization_heads h USING(org_id)
  WHERE w.org_id=$1 AND w.request_id=$2 AND (w.subject_id=$3 OR EXISTS(
-   SELECT FROM mcpguard_ra.access_reviewers a WHERE a.org_id=w.org_id AND a.resource_id=w.resource_id AND a.principal_id=$3 AND a.can_approve))
- AND EXISTS(SELECT FROM mcpguard.principals p WHERE p.org_id=w.org_id AND p.id=$3 AND p.token_hash=$4 AND p.enabled AND p.expires_at>clock_timestamp())`,
+   SELECT FROM zhiqi_ra.access_reviewers a WHERE a.org_id=w.org_id AND a.resource_id=w.resource_id AND a.principal_id=$3 AND a.can_approve))
+ AND EXISTS(SELECT FROM zhiqi.principals p WHERE p.org_id=w.org_id AND p.id=$3 AND p.token_hash=$4 AND p.enabled AND p.expires_at>clock_timestamp())`,
 		p.OrgID, id, p.ID, p.TokenHash).Scan(&out.State, &out.ResourceID, &out.CredentialID, &out.ItemID, &expected, &out.DecidedBy,
 		&out.CreatedAt, &out.ExpiresAt, &out.PlanHash, &out.HasResult, &cipher)
 	if errors.Is(e, pgx.ErrNoRows) {
@@ -467,7 +467,7 @@ func (s *WriteService) Status(ctx context.Context, p metadata.Principal, id stri
 	if s.HighRisk != nil {
 		var preview HighRiskPlanPreview
 		err := s.Catalog.Store.Pool.QueryRow(ctx, `SELECT a.detail->'plan',h.dispatch_at IS NOT NULL
- FROM mcpguard_ra.high_risk_audit a JOIN mcpguard_ra.high_risk_writes h USING(org_id,action_id)
+ FROM zhiqi_ra.high_risk_audit a JOIN zhiqi_ra.high_risk_writes h USING(org_id,action_id)
  WHERE a.org_id=$1 AND a.action_id=$2 AND a.event_kind='PLANNED'`, p.OrgID, id).Scan(&preview, &out.DispatchIntent)
 		switch {
 		case err == nil:
@@ -495,7 +495,7 @@ func (s *WriteService) finishWrite(p metadata.Principal, id, state string, resul
 	if result != nil {
 		cipher = s.Catalog.Store.Vault.Seal(result, writeAAD(p, id))
 	}
-	tag, e := tx.Exec(ctx, `UPDATE mcpguard_ra.write_requests SET state=$3,result_ciphertext=$4 WHERE org_id=$1 AND request_id=$2 AND state='EXECUTING'`, p.OrgID, id, state, cipher)
+	tag, e := tx.Exec(ctx, `UPDATE zhiqi_ra.write_requests SET state=$3,result_ciphertext=$4 WHERE org_id=$1 AND request_id=$2 AND state='EXECUTING'`, p.OrgID, id, state, cipher)
 	if e != nil {
 		return ErrUnavailable
 	}
@@ -514,7 +514,7 @@ func (s *WriteService) finishWrite(p metadata.Principal, id, state string, resul
 }
 
 func writeAudit(ctx context.Context, tx pgx.Tx, p metadata.Principal, id, event string) error {
-	_, e := tx.Exec(ctx, `INSERT INTO mcpguard_ra.write_audit(org_id,subject_id,request_id,event_type) VALUES($1,$2,$3,$4)`, p.OrgID, p.ID, id, event)
+	_, e := tx.Exec(ctx, `INSERT INTO zhiqi_ra.write_audit(org_id,subject_id,request_id,event_type) VALUES($1,$2,$3,$4)`, p.OrgID, p.ID, id, event)
 	return e
 }
 

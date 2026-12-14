@@ -2,15 +2,15 @@
 -- keep their SELECT-only guarantees; this template creates a role that may
 -- UPDATE only its own rows through the row policy below. No definer function
 -- and no other table privilege is granted.
-CREATE OR REPLACE FUNCTION mcpguard_provision.create_write_account(target uuid,account uuid,hash text,password text,expiry timestamptz)
+CREATE OR REPLACE FUNCTION zhiqi_provision.create_write_account(target uuid,account uuid,hash text,password text,expiry timestamptz)
 RETURNS oid LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp SET password_encryption='scram-sha-256' AS $$
-DECLARE identity name:='mg_'||replace(account::text,'-','');prior mcpguard_provision.accounts;created oid;
+DECLARE identity name:='mg_'||replace(account::text,'-','');prior zhiqi_provision.accounts;created oid;
 BEGIN
  IF target IS NULL OR account IS NULL OR hash IS NULL OR password IS NULL OR expiry IS NULL
  OR length(hash)<>43 OR password !~ '^[A-Za-z0-9_-]{43,128}$' OR expiry<=clock_timestamp() OR expiry>clock_timestamp()+interval '366 days'
- OR NOT EXISTS(SELECT FROM mcpguard_provision.targets WHERE target_id=target AND definition->>'template'='PG_OWNER_UPDATE_V1' AND (definition->>'enabled')::boolean) THEN RAISE EXCEPTION 'invalid fixed write provisioning plan';END IF;
+ OR NOT EXISTS(SELECT FROM zhiqi_provision.targets WHERE target_id=target AND definition->>'template'='PG_OWNER_UPDATE_V1' AND (definition->>'enabled')::boolean) THEN RAISE EXCEPTION 'invalid fixed write provisioning plan';END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended(account::text,529402));
- SELECT * INTO prior FROM mcpguard_provision.accounts WHERE account_id=account;
+ SELECT * INTO prior FROM zhiqi_provision.accounts WHERE account_id=account;
  IF FOUND THEN
   IF prior.target_id<>target OR prior.plan_hash<>hash OR prior.expires_at<>expiry THEN RAISE EXCEPTION 'account plan conflict';END IF;
   RETURN prior.role_oid;
@@ -23,7 +23,7 @@ BEGIN
  EXECUTE format('GRANT USAGE ON SCHEMA resource_demo TO %I',identity);
  EXECUTE format('GRANT SELECT,UPDATE ON resource_demo.items TO %I',identity);
  SELECT oid INTO STRICT created FROM pg_roles WHERE rolname=identity;
- INSERT INTO mcpguard_provision.accounts(account_id,target_id,plan_hash,native_identity,role_oid,expires_at) VALUES(account,target,hash,identity,created,expiry);
+ INSERT INTO zhiqi_provision.accounts(account_id,target_id,plan_hash,native_identity,role_oid,expires_at) VALUES(account,target,hash,identity,created,expiry);
  RETURN created;
 END $$;
 DO $$
@@ -34,4 +34,4 @@ BEGIN
 END $$;
 -- New functions default to PUBLIC EXECUTE; native identities must keep zero
 -- definer-function privileges, so revoke before the manager grant is applied.
-REVOKE ALL ON FUNCTION mcpguard_provision.create_write_account(uuid,uuid,text,text,timestamptz) FROM PUBLIC;
+REVOKE ALL ON FUNCTION zhiqi_provision.create_write_account(uuid,uuid,text,text,timestamptz) FROM PUBLIC;
